@@ -1,0 +1,162 @@
+# Guia de uso
+
+Este guia percorre o LitScape do primeiro mapa à exportação. Os nomes entre aspas são os textos da interface.
+
+## Sumário
+
+1. [Visão geral da janela](#1-visão-geral-da-janela)
+2. [Criar um mapa](#2-criar-um-mapa)
+3. [Abrir mapas existentes](#3-abrir-mapas-existentes)
+4. [Visualização em rede](#4-visualização-em-rede)
+5. [Visualização por sobreposição](#5-visualização-por-sobreposição)
+6. [Visualização por densidade](#6-visualização-por-densidade)
+7. [Explorar itens e clusters](#7-explorar-itens-e-clusters)
+8. [Limpar o mapa: renomear e mesclar](#8-limpar-o-mapa-renomear-e-mesclar)
+9. [Comparar dois períodos](#9-comparar-dois-períodos)
+10. [Painéis de ajuste](#10-painéis-de-ajuste)
+11. [Exportar](#11-exportar)
+12. [Atalhos de teclado](#12-atalhos-de-teclado)
+
+## 1. Visão geral da janela
+
+![Tela inicial](img/inicio.png)
+
+A janela tem três áreas:
+
+- **Painel esquerdo**, com a logo e três abas: **Arquivo** (criar, abrir, salvar, exportar, comparar), **Itens** (lista e busca de itens) e **Análise** (posicionamento, agrupamento, girar e espelhar, histórico).
+- **Área central**, com as abas **Rede**, **Sobreposição** e **Densidade**, e no canto os botões desfazer, refazer, **Tabela**, **Clusters** e **?**.
+- **Painel direito**, com a visão geral do mapa e as opções de aparência da aba ativa. Sem mapa aberto, mostra um resumo de como começar e os atalhos.
+
+Você pode **arrastar arquivos** para a janela em vez de usar os botões.
+
+## 2. Criar um mapa
+
+Clique em **Criar…** para abrir o assistente.
+
+![Assistente Criar mapa](img/criar.png)
+
+1. **Origem dos dados.** Escolha entre arquivo (Scopus, Web of Science, RIS, JSON do OpenAlex ou do Crossref, ou texto com um documento por linha), busca no OpenAlex ou busca no Crossref.
+2. **Busca online.** Digite os termos de busca e o número máximo de documentos. O e-mail é opcional e serve de cortesia às APIs; no OpenAlex também há um campo para chave de API. A busca é feita direto pelo programa, sem servidor intermediário.
+3. **Tipo de análise:**
+
+   | Análise | Itens do mapa | A força do link é... |
+   |---|---|---|
+   | Palavras-chave (autor + índice) | palavras-chave | o número de documentos em que aparecem juntas |
+   | Palavras-chave do autor | palavras-chave dos autores | idem |
+   | Coautoria | autores | o número de documentos escritos juntos |
+   | Termos de título e resumo | termos extraídos do texto | o número de documentos em que aparecem juntos |
+   | Acoplamento bibliográfico | documentos | o número de referências em comum |
+   | Cocitação | referências citadas | o número de documentos que citam as duas |
+
+4. **Parâmetros.** O número mínimo de ocorrências (ou, no acoplamento e na cocitação, o mínimo de citações) e o número máximo de itens controlam o tamanho do mapa. Para termos de texto, também há idioma, fração de termos mantidos por relevância e o máximo de palavras por termo. Veja [Métodos](metodos.md).
+5. Clique em **Criar mapa**. O posicionamento e o agrupamento rodam em segundo plano.
+
+O acoplamento e a cocitação precisam das **referências citadas**. Se os dados não as trazem, o programa avisa e diz o que incluir na exportação (a coluna *References* no Scopus, *Cited References* na Web of Science).
+
+## 3. Abrir mapas existentes
+
+**Abrir…** lê um arquivo de mapa e, opcionalmente, o de rede (formato de texto do VOSviewer). **Abrir exemplo** carrega um mapa de periódicos de economia e pesquisa operacional para você experimentar. Esses mapas não têm os documentos de origem; por isso a lista de documentos, a mesclagem exata e a comparação de períodos só funcionam em mapas criados a partir de documentos.
+
+## 4. Visualização em rede
+
+![Visualização em rede](img/rede.png)
+
+- **Círculo = item.** Quanto maior o círculo e o texto, maior o peso do item (por exemplo, o número de documentos).
+- **Distância.** Itens próximos têm relação forte; os eixos não têm significado, e o mapa pode ser girado ou espelhado sem mudar a leitura.
+- **Cor = cluster.** Grupos de itens muito conectados entre si. As áreas suaves atrás dos círculos delimitam cada cluster.
+- **Linhas** ligam itens relacionados; as mais grossas indicam relação mais forte. **Mostrar linhas** permite ver todas, só as dentro dos clusters ou só as mais fortes.
+- **Legenda de clusters.** Um clique isola um cluster; um duplo clique o renomeia. Os nomes ficam só na legenda, e é possível mostrá-los também no mapa.
+- **Zoom e movimento.** Roda do mouse ou **+** e **−** dão zoom; arrastar move; **0** recentraliza.
+
+## 5. Visualização por sobreposição
+
+![Visualização por sobreposição](img/sobreposicao.png)
+
+A posição continua a mesma da rede; só a cor muda. Em **Pontuações**, escolha o que colorir (por exemplo, *Ano médio de publicação* ou *Citações médias*) e o **Esquema de cores**. Os campos **Valor mínimo** e **Valor máximo** ajustam a faixa; **Faixa automática** a restaura. A barra de cores aparece no canto do mapa.
+
+## 6. Visualização por densidade
+
+![Visualização por densidade](img/densidade.png)
+
+A cor mostra onde há mais itens de peso alto: do tom mais escuro (poucos) ao mais claro (muitos). Regiões claras são os temas centrais; as escuras, os periféricos. É possível calcular a densidade por clusters, e a largura do kernel controla a suavização.
+
+## 7. Explorar itens e clusters
+
+**Detalhes do item.** Clique num item para abrir o cartão com cluster, pesos, pontuações, os itens mais ligados a ele e os documentos em que aparece, com link para o DOI.
+
+![Painel de detalhes](img/detalhe.png)
+
+**Clusters separados.** O botão **Clusters** mostra cada grupo ampliado, só com seus itens e ligações internas. Clique num quadro para isolá-lo no mapa.
+
+![Clusters separados](img/separados.png)
+
+**Tabela.** A tecla **T** (ou o botão **Tabela**) abre a tabela de itens ou de documentos. Clique no cabeçalho para ordenar, use o filtro e exporte em CSV.
+
+![Tabela](img/tabela.png)
+
+**Como ler este mapa.** A tecla **?** abre uma explicação que muda conforme a aba, a análise e os dados.
+
+![Como ler este mapa](img/como-ler.png)
+
+A aba **Itens** do painel esquerdo lista todos os itens, com filtro e agrupamento por cluster. A caixa **Buscar item…** acima do mapa localiza um item (**Ctrl+F** ou **Cmd+F**).
+
+## 8. Limpar o mapa: renomear e mesclar
+
+- **Renomear** um item ou um cluster: no cartão de detalhes, ou por duplo clique na legenda.
+- **Mesclar** itens sinônimos (por exemplo, singular e plural, ou siglas): no cartão de detalhes, **Mesclar com…**. Nos mapas criados a partir de documentos, a mesclagem é exata: une os documentos dos itens, recalcula pesos, pontuações e ligações.
+- **Desfazer e refazer** (Ctrl+Z e Ctrl+Shift+Z) valem para renomear itens, mesclar, atualizar o layout, girar, espelhar e reagrupar.
+
+As renomeações e mesclagens ficam na sessão, mas ainda **não são gravadas** nos arquivos de mapa e rede.
+
+## 9. Comparar dois períodos
+
+Em **Arquivo > Comparar dois períodos…** (disponível em mapas criados a partir de documentos), escolha o ano de corte.
+
+![Comparação de períodos](img/comparar.png)
+
+O programa divide os documentos em período A (até o ano de corte) e período B (depois), cria um mapa para cada um e colore os itens: **laranja** só no período A, **verde-água** só no B, **cinza-azulado** nos dois. Abaixo, a lista dos itens exclusivos de cada período. A posição em cada mapa é independente; compare as cores, não as coordenadas.
+
+## 10. Painéis de ajuste
+
+**Painel direito** (varia com a aba):
+
+| Grupo | Opções |
+|---|---|
+| Aparência | Escala, tamanho dos itens, pesos, forma (círculos ou caixas) |
+| Rótulos | Contorno claro no texto, variação do tamanho, máximo de caracteres |
+| Linhas | Variação da espessura, força mínima, número máximo de linhas, linhas coloridas e curvas, modo de exibição |
+| Clusters | Áreas suaves, nome do cluster no mapa |
+| Cores | Fundo preto, paleta de clusters, paleta para daltonismo, cor de cada cluster |
+| Pontuações / Densidade | Pontuação e esquema de cores, faixa de valores, largura do kernel |
+
+**Aba Análise** (painel esquerdo):
+
+| Grupo | Opções |
+|---|---|
+| Posicionamento | Normalização (força de associação, fracionamento, LinLog/modularidade ou nenhuma), atração, repulsão, cálculo (automático, exato ou aproximado), restaurar padrões, atualizar layout |
+| Agrupamento | Resolução, tamanho mínimo do cluster, juntar clusters pequenos, atualizar agrupamento |
+| Girar e espelhar | Ângulo, espelhar na horizontal e na vertical |
+| Histórico | Desfazer e refazer |
+
+Grupos recolhíveis (como **Cores** e **Linhas**) começam fechados; clique no título para abrir.
+
+## 11. Exportar
+
+- **Salvar mapa e rede…** grava os dois arquivos de texto no formato do VOSviewer. Veja [Formatos](formatos.md).
+- **Exportar imagem (PNG)** gera a imagem em resolução dobrada, com a legenda de clusters.
+- **Exportar imagem (SVG)** gera a imagem vetorial na aba de rede, com os nomes atuais dos clusters.
+- **Tabela > Exportar CSV** salva a tabela de itens ou de documentos.
+
+A sessão (opções e cores) é guardada no navegador ou no aplicativo e restaurada na próxima abertura.
+
+## 12. Atalhos de teclado
+
+| Atalho | Ação |
+|---|---|
+| **T** | Abrir a tabela |
+| **?** | Como ler este mapa |
+| **+** / **−** | Zoom |
+| **0** | Centralizar o mapa |
+| **Ctrl+Z** / **Ctrl+Shift+Z** | Desfazer / refazer (Cmd no Mac) |
+| **Ctrl+O** | Abrir arquivos |
+| **Ctrl+F** | Buscar item |

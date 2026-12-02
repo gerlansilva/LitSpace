@@ -1,0 +1,8 @@
+# Changelog
+
+## 0.1.0 (primeira publicação)
+- Programa em pt-BR inspirado no VOSviewer: posicionamento VOS (exato até 400 itens, aproximado acima), agrupamento por modularidade, rede, sobreposição e densidade.
+- Criação de mapas a partir de Scopus, Web of Science, RIS, OpenAlex e Crossref; co-ocorrência de termos, coautoria, palavras-chave, acoplamento bibliográfico e cocitação.
+- Clusters separados, comparação de períodos, mesclagem de itens, tabela de documentos, exportação PNG e SVG, desfazer e refazer.
+- Paletas e escalas próprias (Tinta e Maré como padrão).
+- Identidade visual LitScape, aplicativo Tauri 2 e fluxo de empacotamento.

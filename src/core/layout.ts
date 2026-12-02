@@ -1,0 +1,352 @@
+import type { Link } from "./tipos";
+import { criarAleatorio } from "./aleatorio";
+
+export type Normalizacao = "nenhuma" | "forca-associacao" | "fracionamento";
+
+export interface OpcoesLayout {
+  /** Expoente de atração (−9…10). */
+  atracao: number;
+  /** Expoente de repulsão (−10…9); precisa ser menor que a atração. */
+  repulsao: number;
+  normalizacao: Normalizacao;
+  inicios: number;
+  iteracoesMax: number;
+  passoInicial: number;
+  reducaoPasso: number;
+  convergenciaPasso: number;
+  semente: number;
+  /** "auto": usa a versão aproximada (Barnes-Hut + atração esparsa) quando n > 400; "sempre"/"nunca" forçam. */
+  aproximar: "auto" | "sempre" | "nunca";
+}
+
+export const LAYOUT_PADRAO: OpcoesLayout = {
+  atracao: 2,
+  repulsao: 1,
+  normalizacao: "forca-associacao",
+  inicios: 1,
+  iteracoesMax: 1000,
+  passoInicial: 1,
+  reducaoPasso: 0.75,
+  convergenciaPasso: 0.001,
+  semente: 0,
+  aproximar: "auto",
+};
+
+/** Acima deste número de itens o modo "auto" usa a versão aproximada. */
+export const LIMITE_EXATO = 400;
+
+/** Normaliza as forças dos links. Retorna matriz densa n×n (simétrica). */
+export function normalizarForcas(n: number, links: Link[], tipo: Normalizacao): Float64Array {
+  const s = new Float64Array(n * n);
+  const grau = new Float64Array(n);
+  let total = 0;
+  for (const l of links) {
+    grau[l.a] += l.forca;
+    grau[l.b] += l.forca;
+    total += l.forca;
+  }
+  const m2 = 2 * total;
+  for (const l of links) {
+    let v = l.forca;
+    if (tipo === "forca-associacao") v = (m2 * l.forca) / (grau[l.a] * grau[l.b]);
+    else if (tipo === "fracionamento") v = l.forca * (1 / grau[l.a] + 1 / grau[l.b]);
+    s[l.a * n + l.b] += v;
+    s[l.b * n + l.a] += v;
+  }
+  return s;
+}
+
+function termoRepulsao(d: number, r: number): number {
+  return r === 0 ? Math.log(d) : (d ** r) / r;
+}
+
+/** Energia total: Σ_{i<j} [ s_ij d^a / a − d^r / r ] (ln d quando r = 0). */
+export function energia(x: Float64Array, y: Float64Array, s: Float64Array, a: number, r: number): number {
+  const n = x.length;
+  let e = 0;
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const d = Math.max(1e-9, Math.hypot(x[i] - x[j], y[i] - y[j]));
+      e += (s[i * n + j] * d ** a) / a - termoRepulsao(d, r);
+    }
+  }
+  return e;
+}
+
+function gradiente(x: Float64Array, y: Float64Array, s: Float64Array, a: number, r: number, gx: Float64Array, gy: Float64Array) {
+  const n = x.length;
+  gx.fill(0);
+  gy.fill(0);
+  for (let i = 0; i < n; i++) {
+    for (let j = i + 1; j < n; j++) {
+      const dx = x[i] - x[j];
+      const dy = y[i] - y[j];
+      const d = Math.max(1e-9, Math.hypot(dx, dy));
+      const k = s[i * n + j] * d ** (a - 2) - d ** (r - 2);
+      gx[i] += k * dx;
+      gy[i] += k * dy;
+      gx[j] -= k * dx;
+      gy[j] -= k * dy;
+    }
+  }
+}
+
+
+// ---------- versão aproximada para mapas grandes ----------
+
+/** Forças normalizadas por link (mesmas fórmulas de normalizarForcas, sem matriz densa). */
+function forcasEsparsas(n: number, links: Link[], tipo: Normalizacao): Float64Array {
+  const grau = new Float64Array(n);
+  let total = 0;
+  for (const l of links) { grau[l.a] += l.forca; grau[l.b] += l.forca; total += l.forca; }
+  const m2 = 2 * total;
+  const v = new Float64Array(links.length);
+  links.forEach((l, k) => {
+    v[k] = tipo === "forca-associacao" ? (m2 * l.forca) / (grau[l.a] * grau[l.b]) : tipo === "fracionamento" ? l.forca * (1 / grau[l.a] + 1 / grau[l.b]) : l.forca;
+  });
+  return v;
+}
+
+/** Quadtree de Barnes-Hut em arrays tipados (reutilizável entre iterações). */
+class Arvore {
+  cap: number;
+  filho: Int32Array; // 4 por nó, -1 = vazio
+  corpo: Int32Array; // índice do corpo se folha com 1 corpo, -1 vazio/interno
+  massa: Float64Array;
+  sx: Float64Array;
+  sy: Float64Array;
+  x0: Float64Array;
+  y0: Float64Array;
+  lado: Float64Array;
+  nos = 0;
+  pilha = new Int32Array(256);
+  constructor(n: number) {
+    this.cap = Math.max(16, 8 * n);
+    this.filho = new Int32Array(4 * this.cap);
+    this.corpo = new Int32Array(this.cap);
+    this.massa = new Float64Array(this.cap);
+    this.sx = new Float64Array(this.cap);
+    this.sy = new Float64Array(this.cap);
+    this.x0 = new Float64Array(this.cap);
+    this.y0 = new Float64Array(this.cap);
+    this.lado = new Float64Array(this.cap);
+  }
+  private novo(x0: number, y0: number, lado: number): number {
+    const k = this.nos++;
+    this.filho.fill(-1, 4 * k, 4 * k + 4);
+    this.corpo[k] = -1;
+    this.massa[k] = 0;
+    this.sx[k] = 0;
+    this.sy[k] = 0;
+    this.x0[k] = x0;
+    this.y0[k] = y0;
+    this.lado[k] = lado;
+    return k;
+  }
+  construir(x: Float64Array, y: Float64Array) {
+    const n = x.length;
+    let minx = Infinity, miny = Infinity, maxx = -Infinity, maxy = -Infinity;
+    for (let i = 0; i < n; i++) {
+      if (x[i] < minx) minx = x[i];
+      if (x[i] > maxx) maxx = x[i];
+      if (y[i] < miny) miny = y[i];
+      if (y[i] > maxy) maxy = y[i];
+    }
+    const lado = Math.max(maxx - minx, maxy - miny, 1e-9) * 1.0001;
+    this.nos = 0;
+    const raiz = this.novo(minx, miny, lado);
+    for (let i = 0; i < n; i++) this.inserir(raiz, i, x, y);
+  }
+  private inserir(raiz: number, i: number, x: Float64Array, y: Float64Array) {
+    let k = raiz;
+    for (let prof = 0; prof < 48; prof++) {
+      this.massa[k] += 1;
+      this.sx[k] += x[i];
+      this.sy[k] += y[i];
+      const eFolhaVazia = this.massa[k] === 1;
+      if (eFolhaVazia) { this.corpo[k] = i; return; }
+      // nó já tinha corpo(s): se era folha com um corpo, empurra-o para um filho
+      const j = this.corpo[k];
+      if (j >= 0) {
+        this.corpo[k] = -1;
+        const q = this.quadrante(k, x[j], y[j]);
+        const c = this.filhoDe(k, q);
+        this.massa[c] += 1; this.sx[c] += x[j]; this.sy[c] += y[j]; this.corpo[c] = j;
+      }
+      k = this.filhoDe(k, this.quadrante(k, x[i], y[i]));
+    }
+  }
+  private quadrante(k: number, px: number, py: number) {
+    const m = this.lado[k] / 2;
+    return (px >= this.x0[k] + m ? 1 : 0) + (py >= this.y0[k] + m ? 2 : 0);
+  }
+  private filhoDe(k: number, q: number): number {
+    let c = this.filho[4 * k + q];
+    if (c < 0) {
+      const m = this.lado[k] / 2;
+      c = this.novo(this.x0[k] + (q & 1 ? m : 0), this.y0[k] + (q & 2 ? m : 0), m);
+      this.filho[4 * k + q] = c;
+    }
+    return c;
+  }
+}
+
+const THETA = 0.7;
+
+/** Repulsão aproximada: soma o gradiente (em g) e devolve o termo de energia −Σ_{i<j} d^r/r. */
+function repulsaoAprox(arv: Arvore, x: Float64Array, y: Float64Array, r: number, gx: Float64Array, gy: Float64Array, comEnergia: boolean): number {
+  const n = x.length;
+  let en = 0;
+  let pilha = arv.pilha;
+  for (let i = 0; i < n; i++) {
+    let sp = 0;
+    pilha[sp++] = 0;
+    const xi = x[i], yi = y[i];
+    while (sp > 0) {
+      const k = pilha[--sp];
+      const m = arv.massa[k];
+      if (m === 0) continue;
+      const folha = arv.corpo[k] >= 0;
+      let mx: number, my: number, mm = m;
+      if (folha) {
+        if (arv.corpo[k] === i) continue;
+        mx = arv.sx[k]; my = arv.sy[k];
+      } else {
+        mx = arv.sx[k] / m; my = arv.sy[k] / m;
+        const dx0 = xi - mx, dy0 = yi - my;
+        const d0 = Math.hypot(dx0, dy0);
+        if (arv.lado[k] > THETA * d0 || (xi >= arv.x0[k] && xi <= arv.x0[k] + arv.lado[k] && yi >= arv.y0[k] && yi <= arv.y0[k] + arv.lado[k])) {
+          if (sp + 4 > pilha.length) { const np = new Int32Array(pilha.length * 2); np.set(pilha); pilha = np; arv.pilha = np; }
+          for (let q = 0; q < 4; q++) { const c = arv.filho[4 * k + q]; if (c >= 0) pilha[sp++] = c; }
+          continue;
+        }
+      }
+      if (folha) { mx = arv.sx[k]; my = arv.sy[k]; mm = m; }
+      const dx = xi - mx, dy = yi - my;
+      const d = Math.max(1e-9, Math.hypot(dx, dy));
+      const kk = -(d ** (r - 2)) * mm;
+      gx[i] += kk * dx;
+      gy[i] += kk * dy;
+      if (comEnergia) en -= mm * termoRepulsao(d, r);
+    }
+  }
+  return en / 2;
+}
+
+function gradienteAprox(arv: Arvore, x: Float64Array, y: Float64Array, links: Link[], sv: Float64Array, a: number, r: number, gx: Float64Array, gy: Float64Array) {
+  gx.fill(0);
+  gy.fill(0);
+  arv.construir(x, y);
+  repulsaoAprox(arv, x, y, r, gx, gy, false);
+  // atração: só pares com link (s_ij = 0 nos demais); a repulsão acima já deu a cada corpo a sua parte
+  for (let k = 0; k < links.length; k++) {
+    const i = links[k].a, j = links[k].b;
+    const dx = x[i] - x[j], dy = y[i] - y[j];
+    const d = Math.max(1e-9, Math.hypot(dx, dy));
+    const c = sv[k] * d ** (a - 2);
+    gx[i] += c * dx; gy[i] += c * dy;
+    gx[j] -= c * dx; gy[j] -= c * dy;
+  }
+}
+
+function energiaAprox(arv: Arvore, x: Float64Array, y: Float64Array, links: Link[], sv: Float64Array, a: number, r: number): number {
+  arv.construir(x, y);
+  const dummyx = new Float64Array(x.length), dummyy = new Float64Array(x.length);
+  let e = repulsaoAprox(arv, x, y, r, dummyx, dummyy, true);
+  for (let k = 0; k < links.length; k++) {
+    const d = Math.max(1e-9, Math.hypot(x[links[k].a] - x[links[k].b], y[links[k].a] - y[links[k].b]));
+    e += (sv[k] * d ** a) / a;
+  }
+  return e;
+}
+
+/** Centraliza e escala para que a distância média entre os itens seja 1. */
+export function normalizarCoordenadas(x: Float64Array, y: Float64Array): void {
+  const n = x.length;
+  if (n < 2) return;
+  const cx = x.reduce((s, v) => s + v, 0) / n;
+  const cy = y.reduce((s, v) => s + v, 0) / n;
+  let soma = 0;
+  let pares = 0;
+  for (let i = 0; i < n; i++) {
+    x[i] -= cx;
+    y[i] -= cy;
+  }
+  if (n <= 3000) {
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++, pares++) soma += Math.hypot(x[i] - x[j], y[i] - y[j]);
+  } else {
+    // amostra determinística de pares (a média exata custaria O(n²))
+    const rnd = criarAleatorio(12345);
+    for (; pares < 1_000_000; pares++) {
+      const i = Math.floor(rnd() * n);
+      let j = Math.floor(rnd() * n);
+      if (j === i) j = (j + 1) % n;
+      soma += Math.hypot(x[i] - x[j], y[i] - y[j]);
+    }
+  }
+  const f = soma / pares;
+  if (f > 0) for (let i = 0; i < n; i++) (x[i] /= f), (y[i] /= f);
+}
+
+/** Calcula o posicionamento (layout) pela técnica de minimização de energia. */
+export function calcularLayout(n: number, links: Link[], opcoes: Partial<OpcoesLayout> = {}) {
+  const o = { ...LAYOUT_PADRAO, ...opcoes };
+  if (o.repulsao >= o.atracao) throw new Error("A repulsão deve ser menor que a atração.");
+  const aprox = o.aproximar === "sempre" || (o.aproximar === "auto" && n > LIMITE_EXATO);
+  const s = aprox ? new Float64Array(0) : normalizarForcas(n, links, o.normalizacao);
+  const sv = aprox ? forcasEsparsas(n, links, o.normalizacao) : new Float64Array(0);
+  const arv = aprox ? new Arvore(n) : null;
+  const fEnergia = (px: Float64Array, py: Float64Array) => (aprox ? energiaAprox(arv!, px, py, links, sv, o.atracao, o.repulsao) : energia(px, py, s, o.atracao, o.repulsao));
+  const fGrad = (px: Float64Array, py: Float64Array, gx: Float64Array, gy: Float64Array) => (aprox ? gradienteAprox(arv!, px, py, links, sv, o.atracao, o.repulsao, gx, gy) : gradiente(px, py, s, o.atracao, o.repulsao, gx, gy));
+  const rnd = criarAleatorio(o.semente);
+  let melhor: { x: Float64Array; y: Float64Array; e: number } | null = null;
+  for (let ini = 0; ini < Math.max(1, o.inicios); ini++) {
+    const x = new Float64Array(n);
+    const y = new Float64Array(n);
+    for (let i = 0; i < n; i++) {
+      const ang = rnd() * 2 * Math.PI;
+      const rad = Math.sqrt(rnd());
+      x[i] = rad * Math.cos(ang);
+      y[i] = rad * Math.sin(ang);
+    }
+    const gx = new Float64Array(n);
+    const gy = new Float64Array(n);
+    const nx = new Float64Array(n);
+    const ny = new Float64Array(n);
+    let e = fEnergia(x, y);
+    let passo = o.passoInicial;
+    for (let it = 0; it < o.iteracoesMax && passo > o.convergenciaPasso; it++) {
+      fGrad(x, y, gx, gy);
+      let norma = 0;
+      for (let i = 0; i < n; i++) norma = Math.max(norma, Math.hypot(gx[i], gy[i]));
+      if (norma === 0) break;
+      // passo máximo = `passo` (distância máxima percorrida por um item)
+      const f = passo / norma;
+      for (let i = 0; i < n; i++) {
+        nx[i] = x[i] - f * gx[i];
+        ny[i] = y[i] - f * gy[i];
+      }
+      const en = fEnergia(nx, ny);
+      if (en < e) {
+        x.set(nx);
+        y.set(ny);
+        e = en;
+      } else passo *= o.reducaoPasso;
+    }
+    if (!melhor || e < melhor.e) melhor = { x, y, e };
+  }
+  normalizarCoordenadas(melhor!.x, melhor!.y);
+  return { x: melhor!.x, y: melhor!.y, energia: melhor!.e };
+}
+
+/** Rotaciona (graus) em torno da origem. */
+export function rotacionar(x: Float64Array, y: Float64Array, graus: number): void {
+  const t = (graus * Math.PI) / 180;
+  const c = Math.cos(t);
+  const sn = Math.sin(t);
+  for (let i = 0; i < x.length; i++) {
+    const nx = x[i] * c - y[i] * sn;
+    y[i] = x[i] * sn + y[i] * c;
+    x[i] = nx;
+  }
+}

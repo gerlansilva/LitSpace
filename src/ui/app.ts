@@ -12,6 +12,7 @@ import { abrirComparacao } from "./comparar";
 import { abrirClustersSeparados } from "./separados";
 import { aplicarOpcoes, carregarSessao, salvarSessao } from "./sessao";
 import { buscarCrossref, buscarOpenAlex, lerJsonApi, resolverRotulosOpenAlex } from "../core/apis";
+import { lerVocabulario } from "../core/vocabulario";
 import { type Registro, detectarFormato, lerRegistros, mapaBibliografico, type Analise, type FormatoBib } from "../core/bibliografia";
 import { lerDocumentos, mapaDeTermos, TERMOS_PADRAO, type OpcoesTermos } from "../core/termos";
 import { agrupar, CLUSTER_PADRAO } from "../core/cluster";
@@ -625,6 +626,17 @@ export function iniciar(raiz: HTMLElement) {
   function abrirAssistente() {
     const op: OpcoesTermos = { ...TERMOS_PADRAO };
     const bib = { analise: "palavras-chave" as Analise, minOcorrencias: 2, maxItens: 200, maxAutoresPorDoc: 25 };
+    const CHAVE_VOC = "litscape:vocabulario:v1";
+    const voc = { apelidos: "", excluir: "" };
+    try { Object.assign(voc, JSON.parse(localStorage.getItem(CHAVE_VOC) ?? "{}")); } catch { /* sem armazenamento */ }
+    const salvarVoc = () => { try { localStorage.setItem(CHAVE_VOC, JSON.stringify(voc)); } catch { /* ignora */ } };
+    const caixa = (valor: string, dica: string, on: (v: string) => void) => {
+      const t = h("textarea", { rows: "4", placeholder: dica, spellcheck: "false" }) as HTMLTextAreaElement;
+      t.value = valor;
+      t.style.cssText = "width:100%;box-sizing:border-box;font:12px/1.4 ui-monospace,Menlo,monospace;resize:vertical";
+      t.oninput = () => { on(t.value); salvarVoc(); };
+      return t;
+    };
     const NOMES: Record<string, Analise> = { "Palavras-chave (autor + índice)": "palavras-chave", "Palavras-chave do autor": "palavras-chave-autor", "Coautoria (autores)": "coautoria", "Termos de título e resumo": "termos", "Acoplamento bibliográfico (documentos)": "acoplamento", "Cocitação (referências citadas)": "cocitacao" };
     const FORMATOS: Record<string, string> = { "scopus-csv": "Scopus (CSV)", "wos-tab": "Web of Science (tab-delimited)", ris: "RIS", corpus: "Arquivo de texto (um documento por linha)" };
     let texto = "";
@@ -657,6 +669,10 @@ export function iniciar(raiz: HTMLElement) {
       }
       if (formato !== "corpus" || online) {
         parametros.append(grupo("Tipo de análise", linha("Análise", sel(Object.keys(NOMES), Object.keys(NOMES).find((k) => NOMES[k] === bib.analise)!, (v) => { bib.analise = NOMES[v]; desenharParametros(); })), linha(bib.analise === "acoplamento" ? "Citações mínimas por documento" : bib.analise === "cocitacao" ? "Citações mínimas por referência" : "Nº mínimo de ocorrências", num(bib.minOcorrencias, 0, 1000, 1, (v) => (bib.minOcorrencias = v))), linha("Nº máximo de itens", num(bib.maxItens, 10, 2000, 10, (v) => (bib.maxItens = v))), ...(bib.analise === "coautoria" ? [linha("Máx. de autores por documento", num(bib.maxAutoresPorDoc, 2, 500, 1, (v) => (bib.maxAutoresPorDoc = v)))] : [])));
+      }
+      if (bib.analise !== "acoplamento" && bib.analise !== "cocitacao") {
+        const rot = (t: string) => { const d = h("div", { class: "dica" }, t); return d; };
+        parametros.append(grupo("Vocabulário (opcional)", rot("Apelidos: uma linha por item, no formato principal#variante#variante"), caixa(voc.apelidos, "Educação Estatística#Statistics Education#educacao estatistica", (v) => (voc.apelidos = v)), rot("Termos a excluir: um por linha; use * para começo, fim ou trecho (ex.: dados*)"), caixa(voc.excluir, "fora\ntela\nfinalidade", (v) => (voc.excluir = v))));
       }
       if ((formato === "corpus" && !online) || bib.analise === "termos") {
         parametros.append(grupo("Extração de termos", linha("Idioma", sel(["Português", "English"], op.idioma === "pt" ? "Português" : "English", (v) => (op.idioma = v === "English" ? "en" : "pt"))), linha("Mín. de ocorrências", num(op.minOcorrencias, 1, 1000, 1, (v) => (op.minOcorrencias = v))), linha("Termos mantidos (%)", num(Math.round(op.fracao * 100), 10, 100, 5, (v) => (op.fracao = v / 100))), linha("Contagem", sel(["Binária", "Completa"], "Binária", (v) => (op.contagem = v === "Binária" ? "binaria" : "completa")))));
@@ -713,7 +729,8 @@ export function iniciar(raiz: HTMLElement) {
           status.textContent = "Buscando os títulos das referências no OpenAlex…";
           rotulosRef = await resolverRotulosOpenAlex(lidos, bib.maxItens * 2, { email: on.email || undefined, chave: on.chave || undefined, progresso: (n, t) => (status.textContent = `Buscando títulos das referências… ${n} de ${t}`) });
         }
-        const m = regs ? mapaBibliografico(regs, { ...bib, rotulosRef, termos: op }) : formato === "corpus" ? mapaDeTermos(lerDocumentos(texto), op) : mapaBibliografico(lidos!, { ...bib, rotulosRef, termos: op });
+        const vocabulario = lerVocabulario(voc.apelidos, voc.excluir);
+        const m = regs ? mapaBibliografico(regs, { ...bib, rotulosRef, termos: op, vocabulario }) : formato === "corpus" ? mapaDeTermos(lerDocumentos(texto), { ...op, vocabulario }) : mapaBibliografico(lidos!, { ...bib, rotulosRef, termos: op, vocabulario });
         if (m.itens.length < 3) throw new Error("Poucos itens com esses parâmetros. Reduza o número mínimo de ocorrências.");
         fechar();
         definirMapa(m, nome);

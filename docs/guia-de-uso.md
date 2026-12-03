@@ -160,3 +160,13 @@ A sessão (opções e cores) é guardada no navegador ou no aplicativo e restaur
 | **Ctrl+Z** / **Ctrl+Shift+Z** | Desfazer / refazer (Cmd no Mac) |
 | **Ctrl+O** | Abrir arquivos |
 | **Ctrl+F** | Buscar item |
+
+
+## Vocabulário: juntar variantes e excluir ruído
+
+No assistente **Criar**, o grupo *Vocabulário (opcional)* tem duas caixas de texto:
+
+- **Apelidos**, uma linha por item: `Educação Estatística#Statistics Education#educacao estatistica`. Tudo o que vier depois do primeiro `#` passa a aparecer com o nome principal. Vale para palavras-chave, autores e termos.
+- **Termos a excluir**, um por linha: `fora`, `dados*` (começa com), `*mente` (termina com), `*meio*` (contém).
+
+A comparação ignora maiúsculas, acentos e espaços repetidos. Linhas começando com `//` são comentários. As duas listas ficam salvas e valem para os próximos mapas.

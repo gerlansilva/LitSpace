@@ -1,5 +1,6 @@
 import type { Item, Link, Mapa } from "./tipos";
 import { soMaiorConjunto } from "./componentes";
+import { aplicarVocabulario, type Vocabulario } from "./vocabulario";
 
 export interface OpcoesTermos {
   idioma: "pt" | "en";
@@ -10,6 +11,8 @@ export interface OpcoesTermos {
   maxPalavras: number;
   /** teto opcional de termos mantidos (após a fração por relevância) */
   maxItens?: number;
+  /** apelidos e exclusões do usuário */
+  vocabulario?: Vocabulario;
 }
 
 export const TERMOS_PADRAO: OpcoesTermos = { idioma: "pt", minOcorrencias: 3, fracao: 0.6, contagem: "binaria", maxPalavras: 3 };
@@ -86,11 +89,13 @@ export function extrairTermos(docs: string[], opcoes: Partial<OpcoesTermos> = {}
   const o = { ...TERMOS_PADRAO, ...opcoes };
   const formas = new Map<string, Map<string, number>>();
   const porDoc = docs.map((d) =>
-    candidatos(d, o).map((t) => {
+    candidatos(d, o).flatMap((t0) => {
+      const t = aplicarVocabulario(o.vocabulario, t0);
+      if (t === null) return [];
       const k = lema(t, o.idioma);
       const m = formas.get(k) ?? formas.set(k, new Map()).get(k)!;
       m.set(t, (m.get(t) ?? 0) + 1);
-      return k;
+      return [k];
     }),
   );
   const rotuloDe = (k: string) => [...(formas.get(k) ?? new Map([[k, 1]])).entries()].sort((a, b) => b[1] - a[1])[0][0];

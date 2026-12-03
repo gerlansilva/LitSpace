@@ -1,6 +1,7 @@
 import type { Item, Link, Mapa } from "./tipos";
 import { soMaiorConjunto } from "./componentes";
 import { mapaDeTermos, type OpcoesTermos } from "./termos";
+import { aplicarVocabulario, type Vocabulario } from "./vocabulario";
 
 export interface Registro {
   titulo: string;
@@ -139,7 +140,7 @@ export function lerRegistros(texto: string, formato: FormatoBib): Registro[] {
 
 export type Analise = "palavras-chave" | "palavras-chave-autor" | "coautoria" | "termos" | "acoplamento" | "cocitacao";
 
-export interface OpcoesBib { analise: Analise; minOcorrencias: number; maxItens: number; maxAutoresPorDoc?: number; termos?: Partial<OpcoesTermos>; /** Rótulos já resolvidos para referências (chave → texto), p. ex. buscados no OpenAlex. */ rotulosRef?: Record<string, string> }
+export interface OpcoesBib { analise: Analise; minOcorrencias: number; maxItens: number; maxAutoresPorDoc?: number; termos?: Partial<OpcoesTermos>; /** Apelidos e exclusões (palavras-chave, autores e termos). */ vocabulario?: Vocabulario; /** Rótulos já resolvidos para referências (chave → texto), p. ex. buscados no OpenAlex. */ rotulosRef?: Record<string, string> }
 
 const normPalavra = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -186,12 +187,12 @@ function mapaBibliograficoBase(regs: Registro[], o: OpcoesBib): Mapa {
   if (o.analise === "acoplamento") return mapaAcoplamento(regs, o);
   if (o.analise === "cocitacao") return mapaCocitacao(regs, o);
   const rot = new Map<string, string>();
-  const porPalavra = (f: (r: Registro) => string[]) => regs.map((r) => f(r).map((p) => { const k = normPalavra(p); if (!rot.has(k)) rot.set(k, k); return k; }));
-  if (o.analise === "termos") return mapaDeTermos(regs.map((r) => `${r.titulo}. ${r.resumo}`), { ...o.termos, minOcorrencias: o.termos?.minOcorrencias ?? o.minOcorrencias, maxItens: o.termos?.maxItens ?? o.maxItens }, { anos: regs.map((r) => r.ano), citacoes: regs.map((r) => r.citacoes) });
+  const porPalavra = (f: (r: Registro) => string[]) => regs.map((r) => f(r).flatMap((p) => { const a = aplicarVocabulario(o.vocabulario, p); if (a === null) return []; const k = normPalavra(a); if (!rot.has(k)) rot.set(k, k); return [k]; }));
+  if (o.analise === "termos") return mapaDeTermos(regs.map((r) => `${r.titulo}. ${r.resumo}`), { ...o.termos, vocabulario: o.vocabulario, minOcorrencias: o.termos?.minOcorrencias ?? o.minOcorrencias, maxItens: o.termos?.maxItens ?? o.maxItens }, { anos: regs.map((r) => r.ano), citacoes: regs.map((r) => r.citacoes) });
   let listas: string[][];
   if (o.analise === "palavras-chave") listas = porPalavra((r) => [...r.palavrasAutor, ...r.palavrasIndice]);
   else if (o.analise === "palavras-chave-autor") listas = porPalavra((r) => r.palavrasAutor);
-  else listas = regs.map((r) => { const l = r.autores.length > (o.maxAutoresPorDoc ?? 25) ? [] : r.autores; l.forEach((a) => rot.set(a, a)); return l; });
+  else listas = regs.map((r) => { const l = (r.autores.length > (o.maxAutoresPorDoc ?? 25) ? [] : r.autores).flatMap((a) => { const x = aplicarVocabulario(o.vocabulario, a); return x === null ? [] : [x]; }); l.forEach((a) => rot.set(a, a)); return l; });
   return mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens);
 }
 

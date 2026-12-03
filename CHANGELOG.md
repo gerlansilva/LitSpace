@@ -1,5 +1,8 @@
 # Changelog
 
+## Não lançado
+- Vocabulário no assistente Criar: lista de apelidos (`principal#variante`) para juntar variantes de palavras-chave, autores e termos, e lista de exclusão (com `*` como curinga). Fica salvo no navegador ou no aplicativo e vale para novos mapas.
+
 ## 0.1.0 (primeira publicação)
 - Programa em pt-BR inspirado no VOSviewer: posicionamento VOS (exato até 400 itens, aproximado acima), agrupamento por modularidade, rede, sobreposição e densidade.
 - Criação de mapas a partir de Scopus, Web of Science, RIS, OpenAlex e Crossref; co-ocorrência de termos, coautoria, palavras-chave, acoplamento bibliográfico e cocitação.

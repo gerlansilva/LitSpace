@@ -207,3 +207,4 @@ label.l > .slider input { width:100%; }
 .marca img { display:block; height:60px; width:auto; max-width:100%; }
 .vazio img.logo-grande { display:block; width:min(340px,100%); height:auto; margin:0 auto 14px; }
 .vazio .cartao { max-width:460px; }
+.dica { font-size:12px; color:#667085; margin:6px 0 4px; line-height:1.4; }

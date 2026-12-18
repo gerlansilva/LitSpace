@@ -303,7 +303,9 @@ function layoutBase(n: number, links: Link[], opcoes: Partial<OpcoesLayout> = {}
   const fGrad = (px: Float64Array, py: Float64Array, gx: Float64Array, gy: Float64Array) => (aprox ? gradienteAprox(arv!, px, py, links, sv, o.atracao, o.repulsao, gx, gy) : gradiente(px, py, s, o.atracao, o.repulsao, gx, gy));
   const rnd = criarAleatorio(o.semente);
   let melhor: { x: Float64Array; y: Float64Array; e: number } | null = null;
-  for (let ini = 0; ini < Math.max(1, o.inicios); ini++) {
+  // mapas pequenos são baratos: várias partidas aleatórias e fica a de menor energia (o VOSviewer desktop usa 10)
+  const nInicios = o.inicios === 1 && n <= 120 ? 5 : o.inicios;
+  for (let ini = 0; ini < Math.max(1, nInicios); ini++) {
     const x = new Float64Array(n);
     const y = new Float64Array(n);
     for (let i = 0; i < n; i++) {

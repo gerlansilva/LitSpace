@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- **Layout**: em mapas pequenos (até 120 itens) o cálculo agora faz 5 partidas aleatórias e fica com a de menor energia. Comparei o layout com a biblioteca `networkanalysis` usada pelo VOSviewer Online (mesmo algoritmo VOS): as topologias coincidem.
+
 - **Métricas**: nova aba **Painel** com cartões de ranking (autores, instituições, países, periódicos, palavras-chave; barras de documentos) e tabela **Palavras-chave por ano** na aba Palavras. Cartões com um só item não aparecem.
 
 - **Interface compacta**: sistema visual com botões de ícone de 28 px (ícone de 16 px, traço de 1,6) e dica em todos. A fita passou de duas linhas (109 px) para uma só (40 px), com as abas e os ícones lado a lado e rótulo só onde o ícone é ambíguo. Painel lateral mais estreito (256 px) com abas em ícones, miniatura menor, rótulos de uma ou duas palavras (a descrição completa fica na dica), e botões largos substituídos por ícones: restaurar, aplicar, girar, espelhar na horizontal e na vertical, nomear clusters, agrupar a lista de itens. Legenda de clusters recolhível, zoom em grupo vertical e rodapé de 26 px.

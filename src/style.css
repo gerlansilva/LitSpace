@@ -7,8 +7,9 @@
 * { box-sizing:border-box; }
 html,body,#app { height:100%; margin:0; color:var(--texto); background:var(--bg); font-size:13px; }
 .app { display:grid; grid-template-columns:300px minmax(0,1fr); grid-template-rows:minmax(0,1fr) 34px; gap:10px; padding:10px; height:100%; }
-.app.sem-lateral { grid-template-columns:0 minmax(0,1fr); column-gap:0; }
+.app.sem-lateral { grid-template-columns:minmax(0,1fr); }
 .app.sem-lateral .lateral { display:none; }
+.app.sem-lateral .visao, .app.sem-lateral .status { grid-column:1; }
 .lateral,.visao,.status { background:var(--painel); border-radius:var(--raio); box-shadow:var(--sombra); border:1px solid var(--borda); }
 .lateral { overflow:hidden; display:flex; flex-direction:column; min-height:0; }
 .lateral.dir { padding:12px; gap:10px; overflow:auto; }

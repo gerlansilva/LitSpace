@@ -46,6 +46,10 @@ Para facilitar capturas e testes, a versão web aceita (em `src/main.ts`):
 | `&esq=Maré` (ou Brasa, Jade, Viridis…) | Escolhe o esquema das escalas contínuas |
 | `&escuro=1` | Fundo preto |
 
+## Versão web (GitHub Pages)
+
+O fluxo `.github/workflows/pages.yml` roda os testes, compila e publica `dist/` a cada envio para `main`. A base do Vite é relativa (`./`), então o mesmo build funciona em qualquer subpasta. **Configuração única:** no repositório, *Settings > Pages > Build and deployment > Source: GitHub Actions*. Endereço: `https://gerlansilva.github.io/litspace/`. Na versão web, abrir e salvar usam o seletor de arquivos e o download do navegador, e tudo roda no próprio navegador (nenhum dado vai para servidor).
+
 ## Empacotamento
 
 ### macOS, Windows e Linux

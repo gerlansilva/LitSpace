@@ -308,9 +308,10 @@ export function mapaCocitacao(regs: Registro[], o: OpcoesBib): Mapa {
     if (r.doi) conhecidos.set("doi:" + r.doi.toLowerCase(), rot);
   }
   const rot = new Map<string, string>();
+  const completo = new Map<string, string>();
   const listas = regs.map((r) => (r.referencias ?? []).map((ref) => {
     const k = chaveReferencia(ref);
-    if (!rot.has(k)) rot.set(k, conhecidos.get(k) ?? o.rotulosRef?.[k] ?? rotuloReferencia(ref));
+    if (!rot.has(k)) { rot.set(k, conhecidos.get(k) ?? o.rotulosRef?.[k] ?? rotuloReferencia(ref)); completo.set(rot.get(k)!, ref.trim()); }
     return k;
   }));
   const m = mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda, o.similaridade, o.topPorAno);
@@ -322,7 +323,9 @@ export function mapaCocitacao(regs: Registro[], o: OpcoesBib): Mapa {
       const pont: Record<string, number> = {};
       const ano = it.pontuacoes["Ano médio de publicação"];
       if (ano !== undefined) pont["Ano médio dos documentos citantes"] = ano;
-      return { ...it, pesos: { Citações: it.pesos["Documentos"] }, pontuacoes: pont };
+      const texto = completo.get(it.rotulo);
+      const doi = texto ? DOI_RE.exec(texto)?.[0].replace(/[.)\]]+$/, "") : undefined;
+      return { ...it, pesos: { Citações: it.pesos["Documentos"] }, pontuacoes: pont, ...(texto && !/^W\d+$/i.test(texto) ? { descricao: texto } : {}), ...(doi ? { url: "https://doi.org/" + doi } : {}) };
     }),
   };
 }

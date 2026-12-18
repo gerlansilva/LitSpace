@@ -107,7 +107,7 @@ function minibarras(v: number[], p: Pico[], anos: number[]): string {
 }
 
 
-interface LinhaPico { rotulo: string; anoRef: number | null; peso: number; inicio: number; fim: number; }
+interface LinhaPico { rotulo: string; doi?: string; anoRef: number | null; peso: number; inicio: number; fim: number; }
 
 function linhasDePicos(m: Mapa, t: DadosTempo, n: number): LinhaPico[] {
   const r: LinhaPico[] = [];
@@ -116,20 +116,20 @@ function linhasDePicos(m: Mapa, t: DadosTempo, n: number): LinhaPico[] {
     if (!p.length) return;
     const q = p.reduce((a, b) => (b.peso > a.peso ? b : a));
     const ano = /\((\d{4})\)/.exec(it.rotulo);
-    r.push({ rotulo: it.rotulo, anoRef: ano ? +ano[1] : null, peso: q.peso, inicio: q.inicio, fim: q.fim });
+    r.push({ rotulo: it.descricao ?? it.rotulo, doi: it.url, anoRef: ano ? +ano[1] : null, peso: q.peso, inicio: q.inicio, fim: q.fim });
   });
   return r.sort((a, b) => b.peso - a.peso).slice(0, n);
 }
 
 /** Figura no estilo "Top N com os maiores picos de citação": referência, ano, força, início, fim e linha do tempo. */
 function figuraPicos(linhas: LinhaPico[], anos: number[], titulo: string): string {
-  const L = 1060, ml = 12, colRef = 520, x1 = ml + colRef + 8, cAno = x1 + 34, cFor = cAno + 62, cIni = cFor + 48, cFim = cIni + 48, gx = cFim + 24, gw = L - gx - 16;
+  const L = 1160, ml = 12, colRef = 620, x1 = ml + colRef + 8, cAno = x1 + 34, cFor = cAno + 62, cIni = cFor + 48, cFim = cIni + 48, gx = cFim + 24, gw = L - gx - 16;
   const topo = 64, lh = 22, H = topo + linhas.length * lh + 56;
   const a0 = anos[0], a1 = anos[anos.length - 1];
   const X = (a: number) => gx + ((a - a0) / Math.max(1, a1 - a0)) * gw;
   const cor = { texto: "#1f2937", suave: "#6b7280", linha: "#c9d3e3", ativa: "#4a90d9", pico: "#d64545", grade: "#e5e9f0" };
   const f = 'font-family="Inter, Arial, sans-serif"';
-  const corta = (x: string, n = 78) => (x.length > n ? x.slice(0, n - 1) + "…" : x);
+  const corta = (x: string, n = 100) => (x.length > n ? x.slice(0, n - 1) + "…" : x);
   const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;");
   let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L} ${H}" width="${L}" height="${H}"><rect width="${L}" height="${H}" fill="#fff"/>`;
   o += `<text x="${L / 2}" y="28" text-anchor="middle" ${f} font-size="17" font-weight="700" fill="${cor.texto}">${esc(titulo)}</text>`;
@@ -139,7 +139,9 @@ function figuraPicos(linhas: LinhaPico[], anos: number[], titulo: string): strin
   linhas.forEach((l, k) => {
     const y = topo + k * lh + lh / 2;
     if (k % 2 === 0) o += `<rect x="${ml - 4}" y="${y - lh / 2}" width="${L - 16}" height="${lh}" fill="#f8fafc"/>`;
-    o += `<text x="${ml}" y="${y + 4}" ${f} font-size="11" fill="${cor.texto}">${esc(corta(l.rotulo))}</text>`;
+    const doiTxt = l.doi ? ` <tspan fill="${cor.ativa}" text-decoration="underline">DOI</tspan>` : "";
+    const txt = `<text x="${ml}" y="${y + 4}" ${f} font-size="10.5" fill="${cor.texto}">${esc(corta(l.rotulo.replace(/\s*\bhttps?:\/\/\S+$/, ""), l.doi ? 92 : 100))}${doiTxt}</text>`;
+    o += l.doi ? `<a href="${esc(l.doi)}" target="_blank">${txt}</a>` : txt;
     o += `<text x="${cAno}" y="${y + 4}" text-anchor="end" ${f} font-size="11" fill="${cor.suave}">${l.anoRef ?? ""}</text>`;
     o += `<text x="${cFor}" y="${y + 4}" text-anchor="end" ${f} font-size="11" font-weight="700" fill="${cor.texto}">${l.peso.toFixed(1).replace(".", ",")}</text>`;
     o += `<text x="${cIni}" y="${y + 4}" text-anchor="end" ${f} font-size="11" fill="${cor.suave}">${l.inicio}</text><text x="${cFim}" y="${y + 4}" text-anchor="end" ${f} font-size="11" fill="${cor.suave}">${l.fim}</text>`;
@@ -197,7 +199,7 @@ export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
         const svg = figuraPicos(topN, t.anos, tit);
         const barra = document.createElement("div"); barra.className = "acoes-linha";
         const bt = (rot: string, fn: () => void) => { const b = document.createElement("button"); b.type = "button"; b.className = "b"; b.textContent = rot; b.onclick = fn; return b; };
-        barra.append(bt("Figura PNG, 17 cm, 300 dpi", async () => void salvarArquivo("picos-17cm-300dpi.png", await svgParaPng(svg, 17, 300), "image/png")), bt("SVG", () => void salvarArquivo("picos.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`, "image/svg+xml")), bt("CSV", () => void salvarArquivo("picos.csv", "referencia;ano;forca;inicio;fim\n" + topN.map((x) => `"${x.rotulo.replace(/"/g, '""')}";${x.anoRef ?? ""};${x.peso.toFixed(2)};${x.inicio};${x.fim}`).join("\n"), "text/csv")));
+        barra.append(bt("Figura PNG, 17 cm, 300 dpi", async () => void salvarArquivo("picos-17cm-300dpi.png", await svgParaPng(svg, 17, 300), "image/png")), bt("SVG", () => void salvarArquivo("picos.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`, "image/svg+xml")), bt("CSV", () => void salvarArquivo("picos.csv", "referencia;ano;forca;inicio;fim;doi\n" + topN.map((x) => `"${x.rotulo.replace(/"/g, '""')}";${x.anoRef ?? ""};${x.peso.toFixed(2)};${x.inicio};${x.fim};${x.doi ?? ""}`).join("\n"), "text/csv")));
         const prev = document.createElement("div"); prev.className = "fig-picos"; prev.innerHTML = svg; corpo.prepend(barra); barra.after(prev);
       }
     } else if (a === "qualidade") {

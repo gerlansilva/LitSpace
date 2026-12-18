@@ -19,6 +19,8 @@ export interface OpcoesLayout {
   aproximar: "auto" | "sempre" | "nunca";
   /** Traz para perto os grupos ligados por links fracos e encaixa os conjuntos desconectados lado a lado. */
   compactar: boolean;
+  /** Afasta levemente itens que ficariam desenhados um sobre o outro (não muda a estrutura do mapa). */
+  evitarSobreposicao: boolean;
 }
 
 export const LAYOUT_PADRAO: OpcoesLayout = {
@@ -33,6 +35,7 @@ export const LAYOUT_PADRAO: OpcoesLayout = {
   semente: 0,
   aproximar: "auto",
   compactar: true,
+  evitarSobreposicao: true,
 };
 
 /** Acima deste número de itens o modo "auto" usa a versão aproximada. */
@@ -376,7 +379,7 @@ export function comprimirDistantes(x: Float64Array, y: Float64Array, fator = 0.3
 }
 
 /** Calcula o posicionamento (layout): cada conjunto conectado é posicionado à parte e depois todos são encaixados lado a lado. */
-export function calcularLayout(n: number, links: Link[], opcoes: Partial<OpcoesLayout> = {}) {
+function calcularLayoutBase(n: number, links: Link[], opcoes: Partial<OpcoesLayout> = {}) {
   const o = { ...LAYOUT_PADRAO, ...opcoes };
   if (o.repulsao >= o.atracao) throw new Error("A repulsão deve ser menor que a atração.");
   if (!o.compactar) { const r = layoutBase(n, links, o); return { x: r.x, y: r.y, energia: r.energia }; }
@@ -428,4 +431,33 @@ export function calcularLayout(n: number, links: Link[], opcoes: Partial<OpcoesL
   for (const c of comps) c.idx.forEach((g, k) => { x[g] = c.ox + c.px[k] + folga / 2; y[g] = c.oy + c.py[k] + folga / 2; });
   normalizarCoordenadas(x, y);
   return { x, y, energia: energiaTotal };
+}
+
+/** Afasta pares de itens mais próximos que `dmin` (fração da maior dimensão do mapa), em poucas passadas, mantendo o centro de cada par. */
+export function separarSobrepostos(x: Float64Array, y: Float64Array, fracao = 0.032, passadas = 40): void {
+  const n = x.length;
+  if (n < 2) return;
+  const ext = Math.max(Math.max(...x) - Math.min(...x), Math.max(...y) - Math.min(...y));
+  const dmin = fracao * ext;
+  if (!(dmin > 0)) return;
+  for (let p = 0; p < passadas; p++) {
+    let mexeu = false;
+    for (let i = 0; i < n; i++)
+      for (let j = i + 1; j < n; j++) {
+        let dx = x[j] - x[i], dy = y[j] - y[i];
+        let d = Math.hypot(dx, dy);
+        if (d >= dmin) continue;
+        if (d < 1e-9) { const t = (i * 2.399963) % (2 * Math.PI); dx = Math.cos(t); dy = Math.sin(t); d = 1; }
+        const f = ((dmin - Math.hypot(x[j] - x[i], y[j] - y[i])) / 2 + 1e-9) / d;
+        x[i] -= dx * f; y[i] -= dy * f; x[j] += dx * f; y[j] += dy * f;
+        mexeu = true;
+      }
+    if (!mexeu) break;
+  }
+}
+
+export function calcularLayout(n: number, links: Link[], opcoes: Partial<OpcoesLayout> = {}) {
+  const r = calcularLayoutBase(n, links, opcoes);
+  if ({ ...LAYOUT_PADRAO, ...opcoes }.evitarSobreposicao && n <= 1500) separarSobrepostos(r.x, r.y);
+  return r;
 }

@@ -45,55 +45,57 @@ function dadosTempo(m: Mapa): DadosTempo | null {
   return { anos, totalPorAno, docs, porAno, media };
 }
 
+/**
+ * Linha do tempo por cluster: uma faixa por cluster e uma linha por item, com uma bolha em cada ano em que o item
+ * aparece (tamanho = nº de documentos naquele ano) e um traço ligando o primeiro ao último ano. Os itens ficam em
+ * ordem de primeira aparição, então o que é antigo e o que é recente salta aos olhos.
+ */
 function linhaDoTempo(e: Estado, t: DadosTempo): string {
   const m = e.mapa!;
-  const W = 1100, mx = 150, topo = 34;
+  const W = 1100, ml = 210, mr = 24, topo = 34, lin = 19, porCluster = 14;
   const a0 = t.anos[0], a1 = t.anos[t.anos.length - 1];
-  const x = (a: number) => mx + ((a - a0) / Math.max(1, a1 - a0)) * (W - mx - 170);
-  const clusters = [...new Set(m.itens.map((i) => i.cluster).filter((c): c is number => c !== undefined))];
+  const x = (a: number) => ml + ((a - a0 + 0.5) / (a1 - a0 + 1)) * (W - ml - mr);
   const peso = (i: number) => m.itens[i].pesos[e.opcoes.peso || m.nomesPesos[0]] ?? 1;
-  const pmax = Math.max(...m.itens.map((_, i) => peso(i)), 1);
+  const clusters = [...new Set(m.itens.map((i) => i.cluster).filter((c): c is number => c !== undefined))].sort((a, b) => a - b);
+  const cinza = "#98a2b3";
   const faixas: { c: number; idx: number[]; y0: number; alt: number }[] = [];
   let y = topo;
-  const pos = new Map<number, [number, number]>();
-  for (const c of clusters.sort((a, b) => m.itens.filter((i) => i.cluster === b).length - m.itens.filter((i) => i.cluster === a).length)) {
-    const idx = m.itens.map((_, i) => i).filter((i) => m.itens[i].cluster === c && t.media[i] !== null).sort((a, b) => t.media[a]! - t.media[b]!);
-    if (!idx.length) continue;
-    const slots: number[] = []; // fim (x) de cada subfaixa
-    const sub = new Map<number, number>();
-    for (const i of idx) {
-      const xi = x(t.media[i]!), larg = Math.min(150, m.itens[i].rotulo.length * 5.2 + 14);
-      let s = slots.findIndex((fim) => fim + 6 < xi - 6);
-      if (s < 0) { s = slots.length; slots.push(0); }
-      slots[s] = xi + larg;
-      sub.set(i, s);
-    }
-    const alt = Math.max(46, slots.length * 22 + 14);
-    for (const i of idx) pos.set(i, [x(t.media[i]!), y + 18 + sub.get(i)! * 22]);
+  for (const c of clusters) {
+    const todos = m.itens.map((_, i) => i).filter((i) => m.itens[i].cluster === c && t.media[i] !== null);
+    if (!todos.length) continue;
+    const idx = todos.sort((p, q) => peso(q) - peso(p)).slice(0, porCluster).sort((p, q) => primeiro(t, p) - primeiro(t, q) || peso(q) - peso(p));
+    const alt = 28 + idx.length * lin;
     faixas.push({ c, idx, y0: y, alt });
-    y += alt;
+    y += alt + 6;
   }
-  const H = y + 10;
+  const H = y + 4;
+  const maxN = Math.max(1, ...faixas.flatMap((f) => f.idx.flatMap((i) => t.porAno[i])));
+  const raio = (n: number) => 2.2 + 5.6 * Math.sqrt(n / maxN);
   const partes: string[] = [`<svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Inter,system-ui,sans-serif">`];
-  const passo = Math.max(1, Math.ceil((a1 - a0) / 14));
-  for (let a = a0; a <= a1; a += passo) partes.push(`<line x1="${x(a)}" y1="${topo - 8}" x2="${x(a)}" y2="${H - 4}" stroke="#eef0f3"/><text x="${x(a)}" y="${topo - 14}" font-size="11" text-anchor="middle" fill="#667085">${a}</text>`);
+  const passo = Math.max(1, Math.ceil((a1 - a0 + 1) / 16));
+  for (let a = a0; a <= a1; a += passo) partes.push(`<line x1="${x(a)}" y1="${topo - 6}" x2="${x(a)}" y2="${H - 2}" stroke="#eef0f3"/><text x="${x(a)}" y="${topo - 14}" font-size="11" text-anchor="middle" fill="#667085">${a}</text>`);
   for (const f of faixas) {
     const cor = css(corCluster(f.c, e.opcoes.coresCluster));
-    partes.push(`<rect x="0" y="${f.y0}" width="${W}" height="${f.alt - 4}" rx="8" fill="${cor}" fill-opacity="0.06"/><text x="10" y="${f.y0 + 22}" font-size="12" font-weight="600" fill="${cor}">${esc(nomeDoCluster(e, f.c).slice(0, 24))}</text>`);
+    const total = m.itens.filter((i) => i.cluster === f.c).length;
+    partes.push(`<rect x="0" y="${f.y0}" width="${W}" height="${f.alt}" rx="8" fill="${cor}" fill-opacity="0.07"/><rect x="0" y="${f.y0}" width="4" height="${f.alt}" rx="2" fill="${cor}"/><text x="14" y="${f.y0 + 19}" font-size="12.5" font-weight="600" fill="${cor}">${esc(nomeDoCluster(e, f.c).slice(0, 44))}</text><text x="${W - mr}" y="${f.y0 + 19}" font-size="11" text-anchor="end" fill="#667085">${total > f.idx.length ? `${f.idx.length} de ${total} itens` : `${total} itens`}</text>`);
+    f.idx.forEach((i, k) => {
+      const yy = f.y0 + 28 + k * lin + lin / 2 - 2;
+      const anos = t.porAno[i].map((n, j) => [t.anos[j], n] as const).filter(([, n]) => n > 0);
+      const ini = anos[0][0], fim = anos[anos.length - 1][0];
+      partes.push(`<text x="${ml - 10}" y="${yy + 4}" font-size="11" text-anchor="end" fill="#344054">${esc(m.itens[i].rotulo.slice(0, 30))}</text>`);
+      partes.push(`<line x1="${x(a0 - 0.5)}" x2="${x(a1 + 0.5)}" y1="${yy}" y2="${yy}" stroke="#eef0f3"/>`);
+      if (fim > ini) partes.push(`<line x1="${x(ini)}" x2="${x(fim)}" y1="${yy}" y2="${yy}" stroke="${cor}" stroke-opacity="0.45" stroke-width="2"/>`);
+      for (const [a, n] of anos) partes.push(`<circle cx="${x(a)}" cy="${yy}" r="${raio(n)}" fill="${cor}" fill-opacity="0.88" stroke="#fff" stroke-width="1"><title>${esc(m.itens[i].rotulo)}, ${a}: ${n} documento${n > 1 ? "s" : ""}</title></circle>`);
+    });
   }
-  const fortes = m.links.filter((l) => pos.has(l.a) && pos.has(l.b)).slice(0, Math.min(300, m.itens.length * 3));
-  for (const l of fortes) {
-    const [xa, ya] = pos.get(l.a)!, [xb, yb] = pos.get(l.b)!;
-    const mesmo = m.itens[l.a].cluster === m.itens[l.b].cluster;
-    partes.push(`<path d="M${xa},${ya} C${(xa + xb) / 2},${ya} ${(xa + xb) / 2},${yb} ${xb},${yb}" fill="none" stroke="${mesmo ? css(corCluster(m.itens[l.a].cluster!, e.opcoes.coresCluster)) : "#98a2b3"}" stroke-opacity="${mesmo ? 0.35 : 0.18}" stroke-width="1"/>`);
-  }
-  for (const [i, [xi, yi]] of pos) {
-    const r = 3.5 + 8 * Math.sqrt(peso(i) / pmax);
-    const cor = css(corCluster(m.itens[i].cluster!, e.opcoes.coresCluster));
-    partes.push(`<circle cx="${xi}" cy="${yi}" r="${r}" fill="${cor}" fill-opacity="0.85" stroke="#fff"><title>${esc(m.itens[i].rotulo)} — ${t.media[i]!.toFixed(1)}</title></circle><text x="${xi + r + 3}" y="${yi + 4}" font-size="11" fill="#344054">${esc(m.itens[i].rotulo.slice(0, 28))}</text>`);
-  }
+  void cinza;
   partes.push("</svg>");
   return partes.join("");
+}
+
+function primeiro(t: DadosTempo, i: number): number {
+  const k = t.porAno[i].findIndex((n) => n > 0);
+  return k < 0 ? Infinity : t.anos[k];
 }
 
 function minibarras(v: number[], p: Pico[], anos: number[]): string {
@@ -132,7 +134,7 @@ export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
     }
     if (a === "tempo") {
       const t = dadosT();
-      corpo.innerHTML = t ? `<p class="sobre">Cada faixa é um cluster; cada item fica no ano médio dos documentos em que aparece. O tamanho indica o peso do item e as curvas ligam os itens mais associados.</p>${linhaDoTempo(e, t)}` : semAnos;
+      corpo.innerHTML = t ? `<p class="sobre">Cada faixa é um cluster e cada linha é um item, em ordem de primeira aparição. As bolhas marcam os anos em que o item aparece (tamanho = nº de documentos naquele ano) e o traço liga o primeiro ao último ano. Em cada cluster aparecem os itens de maior peso.</p>${linhaDoTempo(e, t)}` : semAnos;
     } else if (a === "picos") {
       const t = dadosT();
       if (!t) { corpo.innerHTML = semAnos; return; }

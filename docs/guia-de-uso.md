@@ -132,7 +132,7 @@ No alto do painel fica a miniatura do mapa (clique ou arraste para mover a vista
 
 | Aba | O que tem |
 |---|---|
-| **Aparência** | Escala, tamanho dos itens, pesos, forma (círculos ou caixas), máximo de caracteres, variação do tamanho do texto e contorno. Na densidade: escala, pesos, kernel, variação e máximo de caracteres |
+| **Aparência** | Escala, tamanho dos itens, pesos, forma (círculos ou caixas), máximo de caracteres, variação do tamanho do texto, contorno e **Rótulos** (liga ou desliga os nomes dos itens no mapa, também na densidade e nas exportações). Na densidade: escala, pesos, kernel, variação, máximo de caracteres e **Rótulos** |
 | **Linhas** (só em Rede e Sobreposição) | Espessura, força mínima, máximo de linhas, coloridas, curvas e mostrar (todas, internas ou mais fortes) |
 | **Clusters** | Áreas, nomes no mapa, ícone de etiqueta (nomeia os clusters automaticamente) e o agrupamento: resolução, tamanho mínimo, juntar pequenos e **Aplicar** |
 | **Cores** | Fundo preto, paleta, daltonismo e cor de cada cluster; na Sobreposição, também pontuação, esquema, faixa de valores; na Densidade, esquema e "por cluster" |

@@ -21,6 +21,8 @@ export interface OpcoesVisuais {
   nomesCluster: boolean; // nome do cluster no centro
   linhasModo: "todas" | "dentro" | "fortes";
   contornoRotulo: Record<string, boolean>;
+  /** nomes dos itens no mapa (rede, sobreposição e densidade) */
+  rotulos: boolean;
   fundoPreto: boolean;
   esquemaSobreposicao: string;
   esquemaDensidade: string;
@@ -49,6 +51,7 @@ export const OPCOES_PADRAO = (): OpcoesVisuais => ({
   nomesCluster: false,
   linhasModo: "todas",
   contornoRotulo: { rede: false, sobreposicao: false },
+  rotulos: true,
   fundoPreto: false,
   esquemaSobreposicao: "Maré",
   esquemaDensidade: "Maré",

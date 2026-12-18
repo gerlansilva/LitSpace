@@ -295,8 +295,10 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
     ctx.fillText(txt, tx, p[1]);
     ctx.textAlign = "center";
   };
-  if (destaque !== null && pos[destaque]) desenharRotulo(destaque, true);
-  for (const i of ordem) if (i !== destaque) desenharRotulo(i, false);
+  if (o.rotulos) {
+    if (destaque !== null && pos[destaque]) desenharRotulo(destaque, true);
+    for (const i of ordem) if (i !== destaque) desenharRotulo(i, false);
+  }
 
   if (o.nomesCluster && o.halos && aba === "rede") {
     for (const c of new Set(mapa.itens.map((it) => it.cluster))) {
@@ -418,7 +420,7 @@ export function desenharDensidade(ctx: CanvasRenderingContext2D, e: Estado, g: G
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if ("letterSpacing" in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = ESPACO_LETRA;
-  for (const i of ordem) {
+  for (const i of o.rotulos ? ordem : []) {
     const it = mapa.itens[i];
     if (it.x === undefined || it.y === undefined) continue;
     const [sx, sy] = paraTela(g, it.x, it.y);

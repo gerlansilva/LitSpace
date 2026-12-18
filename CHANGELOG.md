@@ -1,5 +1,6 @@
 # Changelog
 
+- **Ocultar os rótulos dos itens**: a caixa **Rótulos** na aba Aparência liga ou desliga os nomes dos itens no mapa (rede, sobreposição e densidade) e nas exportações em PNG e SVG; os nomes dos clusters continuam no controle próprio (Clusters > Nomes no mapa) e a dica ao passar o mouse segue mostrando o item.
 - **Aviso ao renomear para nome igual ou parecido**: renomear um item (no painel de detalhes ou na Tabela) para um nome igual, no singular/plural, contido em outro ou com grafia muito próxima abre um aviso com os candidatos e a prévia dos números. Dá para **Mesclar e unir** (une documentos, recalcula links, pesos e análises, herda o cluster existente) ou **Só renomear** (nenhuma métrica muda; itens com o mesmo nome ganham o selo "repetido"). Esc cancela e Ctrl+Z desfaz.
 - **Receita do mapa copiável**: "Como ler este mapa" (?) passa a mostrar a receita da rede (análise, documentos, critérios de seleção, similaridade, poda, contagem e o que ficou de fora) com o botão **Copiar receita** em texto corrido para o método.
 - **Recorte por período** na aba Análise: ano inicial e final (inclusive) reconstroem o mapa só com os documentos do intervalo, com prévia da contagem; o corpus completo é preservado e dá para ampliar ou limpar depois.

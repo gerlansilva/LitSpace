@@ -4,6 +4,7 @@
 - Criar mapa agora escolhe **Relação** (coautoria, coocorrência, citação, acoplamento, cocitação) e **Unidade** (autores, instituições, países, fontes, documentos, referências).
 - Novas: citação direta (documentos, autores, países, fontes), acoplamento por fonte, autor e país, cocitação de fontes e de autores citados.
 - Contagem fracionada em coautoria, países, instituições e palavras-chave.
+- O painel lateral começa fechado; o ícone da barra superior (ou Ctrl+F para buscar itens) abre.
 - Layout: itens sobrepostos são afastados após o cálculo.
 
 ## Não lançado

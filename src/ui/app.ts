@@ -110,7 +110,7 @@ export function iniciar(raiz: HTMLElement) {
   }
 
   raiz.innerHTML = "";
-  const app = h("div", { class: "app" });
+  const app = h("div", { class: "app sem-lateral" });
   const lateral = h("div", { class: "lateral" });
   const visao = h("div", { class: "visao" });
   const status = h("div", { class: "status" });

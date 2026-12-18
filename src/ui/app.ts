@@ -11,6 +11,7 @@ import { textoLeitura } from "./ajuda";
 import { abrirComparacao } from "./comparar";
 import { abrirClustersSeparados } from "./separados";
 import { aplicarOpcoes, carregarSessao, salvarSessao } from "./sessao";
+import { montarBoasVindas } from "./boasvindas";
 import { criarProjeto, lerProjeto, pareceProjeto } from "./projeto";
 import { buscarCrossref, buscarOpenAlex, lerJsonApi, resolverRotulosOpenAlex } from "../core/apis";
 import { lerVocabulario } from "../core/vocabulario";
@@ -33,6 +34,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 export function iniciar(raiz: HTMLElement) {
   const e: Estado = { mapa: null, nomeArquivo: "", aba: "rede", opcoes: OPCOES_PADRAO(), vista: { zoom: 1, cx: 0, cy: 0 }, hover: null, selecionado: null, clusterFoco: null, nomesCluster: new Map() };
+  let telaInicial: () => void = () => {};
   let painel: PainelAba = "arquivo";
   let mensagem = "";
   let filtro = "";
@@ -566,6 +568,7 @@ export function iniciar(raiz: HTMLElement) {
         })),
         grupo("Comparar", botao("Comparar dois períodos…", () => abrirComparacao(e), false, !(e.mapa?.registros && e.mapa.config))),
         grupo(T.arquivo.info, h("div", { class: "sobre" }, e.mapa ? `${esc(e.nomeArquivo)}<br>${estatisticas(e.mapa).itens} itens · ${estatisticas(e.mapa).clusters} clusters · ${estatisticas(e.mapa).links} links` : "—")),
+        botao("Tela inicial e créditos", () => telaInicial()),
         h("div", { class: "sobre" }, `${T.titulo} — programa inspirado no VOSviewer. Sem relação com o VOSviewer nem com seus autores.`),
       );
     } else if (painel === "itens" && e.mapa) {
@@ -943,6 +946,10 @@ export function iniciar(raiz: HTMLElement) {
     redesenhar();
   }
   montarTudo();
+  const bv = montarBoasVindas(raiz, { criar: () => abrirAssistente(), abrir: () => entrada.click(), exemplo: () => void abrirExemplo() });
+  const abreAlgo = ["mapa", "exemplo", "corpus", "oa"].some((k) => new URLSearchParams(location.search).has(k));
+  if (!abreAlgo) bv.abrir();
+  telaInicial = bv.abrir;
   // permite abrir por teste automatizado
   (window as unknown as Record<string, unknown>).__constelacao = {
     abrirExemplo,

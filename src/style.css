@@ -208,3 +208,17 @@ label.l > .slider input { width:100%; }
 .vazio img.logo-grande { display:block; width:min(340px,100%); height:auto; margin:0 auto 14px; }
 .vazio .cartao { max-width:460px; }
 .dica { font-size:12px; color:#667085; margin:6px 0 4px; line-height:1.4; }
+
+/* Tela inicial */
+.boasvindas { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:20px; overflow:auto;
+  background:radial-gradient(circle at 20% 15%, #e8eefe 0, transparent 45%), radial-gradient(circle at 85% 85%, #fdeee6 0, transparent 40%), var(--bg); }
+.bv-cartao { background:#fff; border:1px solid var(--borda); border-radius:22px; box-shadow:var(--sombra); padding:32px 36px; max-width:540px; width:100%; text-align:center; }
+.bv-logo { display:block; width:min(360px,100%); height:auto; margin:0 auto 14px; }
+.bv-lema { margin:0 0 20px; color:var(--suave); font-size:15px; line-height:1.5; }
+.bv-acoes { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; }
+.bv-priv { margin:14px 0 0; font-size:12.5px; color:var(--suave); }
+.bv-creditos { margin-top:22px; padding-top:16px; border-top:1px solid var(--borda); font-size:12.5px; color:var(--suave); line-height:1.55; }
+.bv-creditos strong { color:var(--texto); font-size:13.5px; }
+.bv-insp, .bv-rodape { margin-top:8px; }
+.bv-creditos a { color:var(--destaque); }
+.bv-fechar { margin-top:16px; background:none; border:0; color:var(--destaque); font:inherit; font-size:13px; cursor:pointer; text-decoration:underline; }

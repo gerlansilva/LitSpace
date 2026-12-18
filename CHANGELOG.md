@@ -1,6 +1,8 @@
 # Changelog
 
 ## Não lançado
+
+- Tela inicial com logo, atalhos (criar, abrir, exemplo) e créditos; reaberta em Arquivo > "Tela inicial e créditos".
 - Arquivo de projeto `.litscape`: salva e reabre mapa, renomeações, mesclagens, nomes e cores de cluster e opções.
 - Abrir mapa por link: `?mapa=URL&rede=URL` na versão web.
 - Publicação na web pelo GitHub Pages.

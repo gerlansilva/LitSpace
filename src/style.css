@@ -484,3 +484,29 @@ input[type=checkbox] { width:14px; height:14px; }
 .pop-info p:last-child { margin-bottom:0; }
 .pop-info p b { color:var(--texto); }
 .pop-info p.ativa { color:var(--texto); background:var(--destaque-fraco); border-radius:6px; padding:4px 6px; margin-left:-6px; margin-right:-6px; }
+
+/* trilho de análises à esquerda */
+.app { grid-template-columns:44px minmax(0,1fr) 256px; }
+.app.sem-lateral { grid-template-columns:44px minmax(0,1fr); }
+.app.sem-trilho { grid-template-columns:minmax(0,1fr) 256px; }
+.app.sem-trilho.sem-lateral { grid-template-columns:minmax(0,1fr); }
+.trilho { grid-column:1; grid-row:1; display:flex; flex-direction:column; align-items:center; gap:4px; padding:6px 0; background:var(--painel); border:1px solid var(--borda); border-radius:var(--raio); box-shadow:var(--sombra); overflow-y:auto; scrollbar-width:none; min-height:0; }
+.trilho::-webkit-scrollbar { display:none; }
+.app.sem-trilho .trilho { display:none; }
+.trilho .fb.ativo { background:var(--destaque-fraco); color:var(--destaque); }
+.trilho .fb:disabled { opacity:.35; }
+.trilho-un { display:flex; flex-direction:column; gap:2px; padding:3px; margin:0 3px; background:#f3f5f9; border-radius:10px; }
+.trilho-un .fb { width:30px; height:30px; }
+.trilho-sep { width:24px; height:1px; background:var(--borda); margin:4px 0; flex:none; }
+.trilho-esp { flex:1; }
+.app .visao { grid-column:2; grid-row:1; }
+.app .lateral { grid-column:3; grid-row:1; }
+.app .status { grid-column:1 / -1; grid-row:2; }
+.app.sem-lateral .visao, .app.sem-lateral .status { grid-column:2; }
+.app.sem-lateral .status { grid-column:1 / -1; }
+.app.sem-trilho .visao { grid-column:1; }
+.app.sem-trilho .lateral { grid-column:2; }
+.app.sem-trilho.sem-lateral .visao { grid-column:1; }
+.app.sem-lateral .lateral { display:none; }
+.abas-sub { display:none; }
+@media (max-width: 900px) { .app { grid-template-columns:44px minmax(0,1fr) 220px; } .app.sem-lateral { grid-template-columns:44px minmax(0,1fr); } .app.sem-trilho { grid-template-columns:minmax(0,1fr) 220px; } .app.sem-trilho.sem-lateral { grid-template-columns:minmax(0,1fr); } }

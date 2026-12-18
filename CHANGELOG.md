@@ -1,5 +1,7 @@
 # Changelog
 
+- As análises saíram da faixa superior e ganharam um trilho de ícones à esquerda: famílias (as unidades da família ativa aparecem logo abaixo), atalhos Tempo, Picos, Qualidade, Pontes e Métricas, e o "?" com a explicação de cada análise.
+
 ## Não lançado — análise trocável sobre a mesma base
 - Aba **Análises**: ícones de família (coautoria, coocorrência, citação, acoplamento, cocitação) e, na linha de baixo, de unidade; o nome aparece ao passar o mouse. O "?" explica cada família em poucas palavras.
 - Trocar de análise não reimporta o arquivo: cada análise já calculada fica na memória, com seus próprios parâmetros, e voltar a ela é instantâneo. Análises que os dados não sustentam (sem referências, países etc.) ficam desabilitadas, com o motivo no tooltip.

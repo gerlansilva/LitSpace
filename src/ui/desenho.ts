@@ -178,10 +178,10 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
     const dentro = !viz || (viz.has(l.a) && viz.has(l.b) && (l.a === foco || l.b === foco));
     const mesmo = mapa.itens[l.a].cluster === mapa.itens[l.b].cluster;
     const cor: RGB = o.linhasColoridas
-      ? mesmo ? cores[l.a] : o.fundoPreto ? [170, 170, 170] : [140, 140, 140]
+      ? mesmo ? cores[l.a] : ([0, 1, 2].map((k) => Math.round((cores[l.a][k] + cores[l.b][k]) / 2)) as unknown as RGB)
       : o.fundoPreto ? [200, 200, 200] : [120, 120, 120];
     const rel = Math.sqrt(l.forca / forcaMax);
-    ctx.strokeStyle = css(cor, dentro ? (viz ? 0.9 : o.linhasColoridas ? (mesmo ? 0.62 : 0.3) : 0.45) : 0.05);
+    ctx.strokeStyle = css(cor, dentro ? (viz ? 0.9 : o.linhasColoridas ? (mesmo ? 0.62 : 0.4) : 0.45) : 0.05);
     ctx.lineWidth = (1.1 + o.variacaoLinha * 4.2 * rel) * Math.max(0.6, o.escala);
     ctx.beginPath();
     ctx.moveTo(pa[0], pa[1]);

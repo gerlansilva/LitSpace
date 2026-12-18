@@ -23,7 +23,7 @@ Este guia percorre o LitScape do primeiro mapa à exportação. Os nomes entre a
 
 A janela tem três áreas:
 
-- **Fita de opções**, uma única linha de 40 px acima do mapa: à esquerda o ícone do painel lateral e a marca (tela inicial e créditos), depois as abas **Arquivo**, **Visualização**, **Análises** e **Exportar**; ao lado delas ficam os botões de ícone da aba ativa e, no canto direito, **?** (como ler o mapa), desfazer e refazer. Passe o mouse sobre um ícone para ver o nome e o atalho. O rótulo só aparece onde o ícone sozinho seria ambíguo (por exemplo, **Criar**, os formatos de exportação e a visualização ativa).
+- **Fita de opções**, uma única linha de 40 px acima do mapa: à esquerda o ícone do painel lateral e a marca (tela inicial e créditos), depois as abas **Arquivo**, **Visualização** e **Exportar**; ao lado delas ficam os botões de ícone da aba ativa e, no canto direito, **?** (como ler o mapa), desfazer e refazer. Passe o mouse sobre um ícone para ver o nome e o atalho. O rótulo só aparece onde o ícone sozinho seria ambíguo (por exemplo, **Criar**, os formatos de exportação e a visualização ativa).
 - **Painel esquerdo** (recolhível pelo primeiro ícone da fita), com três abas em ícones: **Estilo** (controles deslizantes, caixas e listas para escala, rótulos, linhas, clusters e cores; a miniatura no alto move a vista), **Itens** (busca e lista; o ícone de camadas liga ou desliga o agrupamento por cluster) e **Cálculo** (layout, agrupamento, girar e espelhar). A aba ativa mostra o nome. Nas linhas do painel, passe o mouse sobre o rótulo curto para ver a descrição completa.
 - **Área central**, com o mapa; a legenda de clusters (canto superior direito) pode ser recolhida pelo título, e os ícones **+**, **−** e de ajuste à janela ficam no canto inferior direito.
 
@@ -33,7 +33,6 @@ A janela tem três áreas:
 |---|---|
 | Arquivo | Criar mapa (com rótulo), abrir arquivo, abrir exemplo, comparar períodos, salvar projeto |
 | Visualização | Rede, sobreposição e densidade (o ativo mostra o nome), clusters separados, tabela |
-| Análises | Tempo, Picos, Qualidade, Pontes e Métricas |
 | Exportar | PNG 8,5 cm e 17 cm, SVG, CSV, GEXF, GraphML, Pajek, formato VOSviewer; o último ícone abre a janela de opções |
 
 Nas janelas, o ícone **i** mostra ou esconde a explicação da análise, o **×** fecha (ou use **Esc**) e as saídas de figura e tabela são grupos de ícones (PNG, SVG, CSV, copiar).
@@ -208,7 +207,7 @@ Em **Exportar > Projeto** (ou em **Arquivo > Projeto**), o botão grava um únic
 
 ## Análises avançadas
 
-Com um mapa criado a partir de documentos (Scopus, Web of Science, RIS ou OpenAlex), o botão **Análises** da barra do mapa abre quatro telas:
+Com um mapa criado a partir de documentos (Scopus, Web of Science, RIS ou OpenAlex), os ícones Tempo, Picos, Qualidade e Pontes do trilho de análises (à esquerda do mapa) abrem quatro telas:
 
 - **Linha do tempo**: uma faixa por cluster; cada item fica no ano médio dos documentos em que aparece. O tamanho indica o peso, e as curvas ligam os itens mais associados.
 - **Picos de atividade**: itens cuja frequência subiu de forma abrupta em relação ao total de documentos de cada ano (Kleinberg, 2002). As barras vermelhas marcam o período do pico.
@@ -243,7 +242,7 @@ Na janela Exportar, "Aparência da figura" permite pôr um título e usar fundo 
 
 ## Métricas do corpus e colaboração
 
-O ícone de gráfico na barra do mapa (ou a aba **Análises > Métricas** da fita) abre as métricas do conjunto de documentos, para citar no artigo junto com as figuras:
+O ícone de gráfico na barra do mapa (ou o ícone de gráfico do trilho de análises) abre as métricas do conjunto de documentos, para citar no artigo junto com as figuras:
 
 - **Produção anual:** documentos e citações por ano, crescimento anual (tendência), índices h e g do corpus, autores por documento e percentual de documentos com colaboração internacional.
 - **Países, instituições, autores, periódicos e palavras-chave:** os 10, 20, 50 ou 100 primeiros, ordenados por documentos, citações, citações por documento ou índice h, com h, g e período de publicação. Cada tabela sai em CSV.
@@ -255,4 +254,4 @@ Os índices h e g valem só para os documentos do corpus carregado. Países e in
 
 ## Trocar de análise sem reimportar
 
-Com um mapa criado de documentos (Scopus, Web of Science, RIS, OpenAlex, Crossref), abra a aba **Análises**: a primeira fileira de ícones escolhe a família (coautoria, coocorrência, citação, acoplamento, cocitação) e a segunda, a unidade (autores, instituições, países, fontes, documentos, referências). Passe o mouse para ver o nome; o **?** explica cada família. Cada análise guarda os próprios parâmetros, no painel à direita (ícone no canto superior direito), aba **Análise**. Ctrl+Z desfaz a troca.
+Com um mapa criado de documentos (Scopus, Web of Science, RIS, OpenAlex, Crossref), use o trilho de ícones à esquerda do mapa: os primeiros ícones escolhem a família (coautoria, coocorrência, citação, acoplamento, cocitação) e, logo abaixo da família ativa, aparece a unidade (autores, instituições, países, fontes, documentos, referências). Passe o mouse para ver o nome; o **?** no fim do trilho explica cada família. Cada análise guarda os próprios parâmetros, no painel à direita (ícone no canto superior direito), aba **Análise**. Ctrl+Z desfaz a troca.

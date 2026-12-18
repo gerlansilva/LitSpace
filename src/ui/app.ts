@@ -114,8 +114,9 @@ export function iniciar(raiz: HTMLElement) {
   const app = h("div", { class: "app sem-lateral" });
   const lateral = h("div", { class: "lateral" });
   const visao = h("div", { class: "visao" });
+  const trilho = h("div", { class: "trilho", role: "toolbar", "aria-orientation": "vertical", "aria-label": "Análises" });
   const status = h("div", { class: "status" });
-  app.append(visao, lateral, status);
+  app.append(trilho, visao, lateral, status);
   raiz.append(app);
 
   const abas = h("div", { class: "abas" });
@@ -135,12 +136,11 @@ export function iniciar(raiz: HTMLElement) {
   const focoBarra = h("div", { class: "foco-barra" });
   const detalhe = h("div", { class: "detalhe", "aria-live": "polite" });
   tela.append(canvas, vazio, info, detalhe, legenda, focoBarra, zoomBox, carregando, busca, sugestoes);
-  const sub = h("div", { class: "abas-sub", role: "toolbar", "aria-label": "Unidade da análise" });
   const tituloAn = h("div", { class: "titulo-analise" });
   const popInfo = h("div", { class: "pop-info", role: "note" });
   popInfo.hidden = true;
   tela.append(tituloAn);
-  visao.append(abas, sub, popInfo, tela);
+  visao.append(abas, popInfo, tela);
   document.addEventListener("pointerdown", (ev) => { if (!popInfo.hidden && !popInfo.contains(ev.target as Node) && !(ev.target as HTMLElement).closest?.(".bt-info-fam")) popInfo.hidden = true; });
   const entrada = h("input", { type: "file", multiple: "", accept: ".txt,.csv,.tsv,.litscape,text/plain,application/json", style: "display:none", "aria-label": "Abrir arquivos" });
   document.body.append(entrada);
@@ -485,28 +485,68 @@ export function iniciar(raiz: HTMLElement) {
 
   // ---------- painéis ----------
   /** Faixa de opções (fita): abas curtas em cima e, embaixo, uma linha de botões com ícone e rótulo curto. */
-  type FitaAba = "arquivo" | "ver" | "analises" | "exportar";
+  type FitaAba = "arquivo" | "ver" | "exportar";
   let fita: FitaAba = "arquivo";
   /** Caixa pequena com o que é cada família; a ativa vem primeiro. Fecha no "?" ou ao clicar fora. */
   function mostrarInfoFamilia(ancora: HTMLElement, ativa: string) {
     if (!popInfo.hidden) return void (popInfo.hidden = true);
     popInfo.innerHTML = "";
     for (const f of [ativa, ...Object.keys(REL).filter((x) => x !== ativa)]) popInfo.append(h("p", { class: f === ativa ? "ativa" : "" }, `<b>${esc(NOME_FAMILIA[f] ?? f)}</b> ${esc(TEXTO_FAMILIA[f])}`));
-    const r = ancora.getBoundingClientRect(), v = visao.getBoundingClientRect();
-    popInfo.style.left = `${Math.max(8, Math.min(r.left - v.left - 8, v.width - 360))}px`;
     popInfo.hidden = false;
+    const r = ancora.getBoundingClientRect(), v = visao.getBoundingClientRect();
+    popInfo.style.left = "8px";
+    popInfo.style.top = `${Math.max(8, Math.min(r.bottom - v.top - popInfo.offsetHeight, v.height - popInfo.offsetHeight - 8))}px`;
+  }
+
+  /** Trilho de análises (coluna fina à esquerda): famílias, unidades da família ativa, atalhos e ajuda. Só ícones. */
+  function montarTrilho() {
+    trilho.innerHTML = "";
+    const regs = e.mapa?.registros, cfg = e.mapa?.config;
+    app.classList.toggle("sem-trilho", !e.mapa);
+    if (!e.mapa) return;
+    const bt = (icone: string, nome: string, ativo: boolean, motivo: string | null, on: () => void, classe = "") => {
+      const b = botaoIcone(icone, motivo ? `${nome}: ${motivo}` : nome, on, "fb" + (ativo ? " ativo" : "") + (classe ? " " + classe : ""));
+      b.setAttribute("aria-pressed", String(ativo));
+      b.disabled = !!motivo || (calculando && !!(regs && cfg));
+      return b;
+    };
+    if (regs && cfg) {
+      const fam = relDe(cfg.analise);
+      for (const f of Object.keys(REL)) {
+        const alvo = primeiraDisponivel(f, regs);
+        trilho.append(bt(ICONE_FAMILIA[f], NOME_FAMILIA[f] ?? f, f === fam, alvo ? null : motivoIndisponivel(Object.values(REL[f])[0], regs), () => alvo && void trocarAnalise(alvo)));
+        if (f === fam) {
+          const un = h("div", { class: "trilho-un", role: "group", "aria-label": "Unidade da análise" });
+          for (const [u, a] of Object.entries(REL[f])) un.append(bt(ICONE_UNIDADE[u], u, a === cfg.analise, motivoIndisponivel(a, regs), () => void trocarAnalise(a)));
+          trilho.append(un);
+        }
+      }
+      trilho.append(h("span", { class: "trilho-sep", role: "separator" }));
+    }
+    const at = (icone: string, nome: string, titulo: string, on: () => void, off = false) => { const b = botaoIcone(icone, titulo, on, "fb"); b.setAttribute("aria-label", nome + ": " + titulo); b.disabled = off; return b; };
+    trilho.append(
+      at(ICONES.tempo, "Tempo", "Linha do tempo por cluster", () => abrirAnalises(e, "tempo")),
+      at(ICONES.analises, "Picos", "Picos de atividade (Kleinberg)", () => abrirAnalises(e, "picos")),
+      at(ICONES.qualidade, "Qualidade", "Qualidade dos clusters (silhueta)", () => abrirAnalises(e, "qualidade")),
+      at(ICONES.pontes, "Pontes", "Itens-ponte (intermediação)", () => abrirAnalises(e, "pontes")),
+      at(ICONES.metricas, "Métricas", "Métricas do corpus, países, instituições, mais citados e colaboração", () => abrirMetricas(e), !e.mapa.registros),
+    );
+    if (regs && cfg) {
+      trilho.append(h("span", { class: "trilho-esp" }));
+      const bi = botaoIcone(ICONES.info, "O que é cada análise", () => mostrarInfoFamilia(bi, relDe((e.mapa?.config ?? cfg).analise)), "fb bt-info-fam");
+      trilho.append(bi);
+    }
   }
 
   function montarAbas() {
     abas.innerHTML = "";
-    sub.innerHTML = "";
     popInfo.hidden = true;
     const gav = botaoIcone(ICONES.painel, "Mostrar ou ocultar o painel lateral", () => { app.classList.toggle("sem-lateral"); requestAnimationFrame(() => redesenhar()); }, "gaveta");
     const marca = h("button", { type: "button", class: "marca-min", title: "Tela inicial e créditos", "aria-label": "Tela inicial e créditos" }, `<img src="${import.meta.env.BASE_URL}icone.svg" alt="" height="22">`);
     marca.onclick = () => telaInicial();
     const topo = h("div", { class: "fita-abas" });
     topo.setAttribute("role", "tablist");
-    const NOMES: [FitaAba, string][] = [["arquivo", "Arquivo"], ["ver", "Visualização"], ["analises", "Análises"], ["exportar", "Exportar"]];
+    const NOMES: [FitaAba, string][] = [["arquivo", "Arquivo"], ["ver", "Visualização"], ["exportar", "Exportar"]];
     for (const [k, nome] of NOMES) {
       const b = h("button", { type: "button", role: "tab", "aria-selected": String(fita === k) }, nome);
       if (fita === k) b.className = "ativa";
@@ -542,32 +582,6 @@ export function iniciar(raiz: HTMLElement) {
         fb(ICONES.clusters, "Clusters", "Ver um cluster de cada vez", () => abrirClustersSeparados(e, (c) => focarCluster(c))),
         fb(ICONES.tabela, "Tabela", "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem)),
       );
-    } else if (fita === "analises") {
-      const regs = e.mapa?.registros, cfg = e.mapa?.config;
-      const atalhos = (texto: boolean) => [
-        fb(ICONES.tempo, "Tempo", "Linha do tempo por cluster", () => abrirAnalises(e, "tempo"), { texto }),
-        fb(ICONES.analises, "Picos", "Picos de atividade (Kleinberg)", () => abrirAnalises(e, "picos"), { texto }),
-        fb(ICONES.qualidade, "Qualidade", "Qualidade dos clusters (silhueta)", () => abrirAnalises(e, "qualidade"), { texto }),
-        fb(ICONES.pontes, "Pontes", "Itens-ponte (intermediação)", () => abrirAnalises(e, "pontes"), { texto }),
-        sep(),
-        fb(ICONES.metricas, "Métricas", "Métricas do corpus, países, instituições, mais citados e colaboração", () => abrirMetricas(e), { off: !e.mapa?.registros, texto }),
-      ];
-      if (regs && cfg) {
-        const chip = (icone: string, nome: string, ativo: boolean, motivo: string | null, on: () => void) => {
-          const b = botaoIcone(icone, motivo ? `${nome}: ${motivo}` : nome, on, "fb" + (ativo ? " ativo" : ""));
-          b.setAttribute("aria-pressed", String(ativo));
-          b.disabled = !!motivo || calculando;
-          return b;
-        };
-        const fam = relDe(cfg.analise);
-        const grupoF = grupoSeg(...Object.keys(REL).map((f) => {
-          const alvo = primeiraDisponivel(f, regs);
-          return chip(ICONE_FAMILIA[f], NOME_FAMILIA[f] ?? f, f === fam, alvo ? null : motivoIndisponivel(Object.values(REL[f])[0], regs), () => alvo && void trocarAnalise(alvo));
-        }));
-        const bi = botaoIcone(ICONES.info, "O que é cada análise", () => mostrarInfoFamilia(bi, relDe((e.mapa?.config ?? cfg).analise)), "bt-info-fam");
-        linhaOp.append(grupoF, bi, sep(), ...atalhos(false));
-        sub.append(grupoSeg(...Object.entries(REL[fam]).map(([u, a]) => chip(ICONE_UNIDADE[u], u, a === cfg.analise, motivoIndisponivel(a, regs), () => void trocarAnalise(a)))));
-      } else linhaOp.append(...atalhos(true));
     } else if (fita === "exportar") {
       const FORA = new Set(["PNG, alta resolução", "PNG da tela", "Projeto (.litscape)"]);
       const gs = gruposExportar();
@@ -580,10 +594,10 @@ export function iniciar(raiz: HTMLElement) {
     const esp = h("span", { class: "abas-esp" });
     const pq = (ic: string, titulo: string, on: () => void, off: boolean) => { const b = botaoIcone(ic, titulo, on); b.disabled = off || !e.mapa; return b; };
     abas.append(marca, topo, h("span", { class: "fb-sep", role: "separator" }), linhaOp, esp, pq(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e)), false), pq(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0), pq(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0), gav);
-    sub.style.display = sub.childElementCount ? "" : "none";
     const ativa = e.mapa?.registros && e.mapa.config ? e.mapa.config.analise : null;
     tituloAn.textContent = ativa ? tituloAnalise(ativa) : "";
     tituloAn.style.display = ativa ? "" : "none";
+    montarTrilho();
   }
 
   function montarStatus() {

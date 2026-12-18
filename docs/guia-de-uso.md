@@ -177,7 +177,7 @@ A comparação ignora maiúsculas, acentos e espaços repetidos. Linhas começan
 Na versão web, um mapa publicado na internet abre direto por link:
 
 ```
-https://gerlansilva.github.io/litspace/?mapa=ENDEREÇO_DO_MAPA&rede=ENDEREÇO_DA_REDE
+https://gerlansilva.github.io/LitSpace/?mapa=ENDEREÇO_DO_MAPA&rede=ENDEREÇO_DA_REDE
 ```
 
 `rede` é opcional. Os arquivos estão no formato de mapa e rede do VOSviewer e o site que os hospeda precisa permitir o acesso de outros sites (CORS); arquivos no próprio GitHub (endereço `raw.githubusercontent.com`) funcionam. Também dá para somar `&aba=sobreposicao`, `&aba=densidade`, `&paleta=Aurora` e `&escuro=1`.

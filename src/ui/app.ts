@@ -6,6 +6,7 @@ import { faixaPontuacao, desenharDensidade, desenharLegendaClusters, desenharRed
 import { ContextoSvg } from "./svg";
 import { salvarArquivo } from "./arquivos";
 import { adicionarPesosPadrao, classificarArquivo, estatisticas, montarMapa } from "../core/leitura";
+import { ICONE_FAMILIA, ICONE_UNIDADE, NOME_FAMILIA, TEXTO_FAMILIA, REL, ehRef, criarMemoria, configInicial, motivoIndisponivel, primeiraDisponivel, relDe, tituloAnalise, unDe } from "./relacoes-ui";
 import { renderDetalhe, abrirTabela, pedirTexto, escolherMesclagem, abrirAjuda, ativarModal, botaoIcone, grupoSeg, infoRecolhivel } from "./detalhes";
 import { textoLeitura } from "./ajuda";
 import { abrirComparacao } from "./comparar";
@@ -45,7 +46,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 export function iniciar(raiz: HTMLElement) {
   const e: Estado = { mapa: null, nomeArquivo: "", aba: "rede", opcoes: OPCOES_PADRAO(), vista: { zoom: 1, cx: 0, cy: 0 }, hover: null, selecionado: null, clusterFoco: null, nomesCluster: new Map() };
   let telaInicial: () => void = () => {};
-  let painel: PainelAba = "aparencia";
+  let painel: PainelAba = "dados";
   let mensagem = "";
   let filtro = "";
   let agruparLista = true;
@@ -114,7 +115,7 @@ export function iniciar(raiz: HTMLElement) {
   const lateral = h("div", { class: "lateral" });
   const visao = h("div", { class: "visao" });
   const status = h("div", { class: "status" });
-  app.append(lateral, visao, status);
+  app.append(visao, lateral, status);
   raiz.append(app);
 
   const abas = h("div", { class: "abas" });
@@ -134,7 +135,13 @@ export function iniciar(raiz: HTMLElement) {
   const focoBarra = h("div", { class: "foco-barra" });
   const detalhe = h("div", { class: "detalhe", "aria-live": "polite" });
   tela.append(canvas, vazio, info, detalhe, legenda, focoBarra, zoomBox, carregando, busca, sugestoes);
-  visao.append(abas, tela);
+  const sub = h("div", { class: "abas-sub", role: "toolbar", "aria-label": "Unidade da análise" });
+  const tituloAn = h("div", { class: "titulo-analise" });
+  const popInfo = h("div", { class: "pop-info", role: "note" });
+  popInfo.hidden = true;
+  tela.append(tituloAn);
+  visao.append(abas, sub, popInfo, tela);
+  document.addEventListener("pointerdown", (ev) => { if (!popInfo.hidden && !popInfo.contains(ev.target as Node) && !(ev.target as HTMLElement).closest?.(".bt-info-fam")) popInfo.hidden = true; });
   const entrada = h("input", { type: "file", multiple: "", accept: ".txt,.csv,.tsv,.litscape,text/plain,application/json", style: "display:none", "aria-label": "Abrir arquivos" });
   document.body.append(entrada);
 
@@ -251,7 +258,7 @@ export function iniciar(raiz: HTMLElement) {
     focoBarra.append(bt(ICONES.anterior, "Cluster anterior ([)", () => passarCluster(-1)), nome, bt(ICONES.proximo, "Próximo cluster (])", () => passarCluster(1)), bt(ICONES.fechar, "Mostrar todos os clusters (Esc)", () => focarCluster(null)));
   }
 
-  let legendaAberta = true;
+  let legendaAberta = false;
   function legendar() {
     legenda.innerHTML = "";
     const m = e.mapa;
@@ -329,6 +336,7 @@ export function iniciar(raiz: HTMLElement) {
   function definirMapa(m: Mapa, nome: string) {
     adicionarPesosPadrao(m);
     e.mapa = m;
+    painel = m.registros && m.config ? "dados" : "aparencia";
     e.nomeArquivo = nome;
     e.selecionado = null;
     passado.length = 0;
@@ -479,8 +487,20 @@ export function iniciar(raiz: HTMLElement) {
   /** Faixa de opções (fita): abas curtas em cima e, embaixo, uma linha de botões com ícone e rótulo curto. */
   type FitaAba = "arquivo" | "ver" | "analises" | "exportar";
   let fita: FitaAba = "arquivo";
+  /** Caixa pequena com o que é cada família; a ativa vem primeiro. Fecha no "?" ou ao clicar fora. */
+  function mostrarInfoFamilia(ancora: HTMLElement, ativa: string) {
+    if (!popInfo.hidden) return void (popInfo.hidden = true);
+    popInfo.innerHTML = "";
+    for (const f of [ativa, ...Object.keys(REL).filter((x) => x !== ativa)]) popInfo.append(h("p", { class: f === ativa ? "ativa" : "" }, `<b>${esc(NOME_FAMILIA[f] ?? f)}</b> ${esc(TEXTO_FAMILIA[f])}`));
+    const r = ancora.getBoundingClientRect(), v = visao.getBoundingClientRect();
+    popInfo.style.left = `${Math.max(8, Math.min(r.left - v.left - 8, v.width - 360))}px`;
+    popInfo.hidden = false;
+  }
+
   function montarAbas() {
     abas.innerHTML = "";
+    sub.innerHTML = "";
+    popInfo.hidden = true;
     const gav = botaoIcone(ICONES.painel, "Mostrar ou ocultar o painel lateral", () => { app.classList.toggle("sem-lateral"); requestAnimationFrame(() => redesenhar()); }, "gaveta");
     const marca = h("button", { type: "button", class: "marca-min", title: "Tela inicial e créditos", "aria-label": "Tela inicial e créditos" }, `<img src="${import.meta.env.BASE_URL}icone.svg" alt="" height="22">`);
     marca.onclick = () => telaInicial();
@@ -523,14 +543,31 @@ export function iniciar(raiz: HTMLElement) {
         fb(ICONES.tabela, "Tabela", "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem)),
       );
     } else if (fita === "analises") {
-      linhaOp.append(
-        fb(ICONES.tempo, "Tempo", "Linha do tempo por cluster", () => abrirAnalises(e, "tempo"), { texto: true }),
-        fb(ICONES.analises, "Picos", "Picos de atividade (Kleinberg)", () => abrirAnalises(e, "picos"), { texto: true }),
-        fb(ICONES.qualidade, "Qualidade", "Qualidade dos clusters (silhueta)", () => abrirAnalises(e, "qualidade"), { texto: true }),
-        fb(ICONES.pontes, "Pontes", "Itens-ponte (intermediação)", () => abrirAnalises(e, "pontes"), { texto: true }),
+      const regs = e.mapa?.registros, cfg = e.mapa?.config;
+      const atalhos = (texto: boolean) => [
+        fb(ICONES.tempo, "Tempo", "Linha do tempo por cluster", () => abrirAnalises(e, "tempo"), { texto }),
+        fb(ICONES.analises, "Picos", "Picos de atividade (Kleinberg)", () => abrirAnalises(e, "picos"), { texto }),
+        fb(ICONES.qualidade, "Qualidade", "Qualidade dos clusters (silhueta)", () => abrirAnalises(e, "qualidade"), { texto }),
+        fb(ICONES.pontes, "Pontes", "Itens-ponte (intermediação)", () => abrirAnalises(e, "pontes"), { texto }),
         sep(),
-        fb(ICONES.metricas, "Métricas", "Métricas do corpus, países, instituições, mais citados e colaboração", () => abrirMetricas(e), { off: !e.mapa?.registros, texto: true }),
-      );
+        fb(ICONES.metricas, "Métricas", "Métricas do corpus, países, instituições, mais citados e colaboração", () => abrirMetricas(e), { off: !e.mapa?.registros, texto }),
+      ];
+      if (regs && cfg) {
+        const chip = (icone: string, nome: string, ativo: boolean, motivo: string | null, on: () => void) => {
+          const b = botaoIcone(icone, motivo ? `${nome}: ${motivo}` : nome, on, "fb" + (ativo ? " ativo" : ""));
+          b.setAttribute("aria-pressed", String(ativo));
+          b.disabled = !!motivo || calculando;
+          return b;
+        };
+        const fam = relDe(cfg.analise);
+        const grupoF = grupoSeg(...Object.keys(REL).map((f) => {
+          const alvo = primeiraDisponivel(f, regs);
+          return chip(ICONE_FAMILIA[f], NOME_FAMILIA[f] ?? f, f === fam, alvo ? null : motivoIndisponivel(Object.values(REL[f])[0], regs), () => alvo && void trocarAnalise(alvo));
+        }));
+        const bi = botaoIcone(ICONES.info, "O que é cada análise", () => mostrarInfoFamilia(bi, relDe((e.mapa?.config ?? cfg).analise)), "bt-info-fam");
+        linhaOp.append(grupoF, bi, sep(), ...atalhos(false));
+        sub.append(grupoSeg(...Object.entries(REL[fam]).map(([u, a]) => chip(ICONE_UNIDADE[u], u, a === cfg.analise, motivoIndisponivel(a, regs), () => void trocarAnalise(a)))));
+      } else linhaOp.append(...atalhos(true));
     } else if (fita === "exportar") {
       const FORA = new Set(["PNG, alta resolução", "PNG da tela", "Projeto (.litscape)"]);
       const gs = gruposExportar();
@@ -542,7 +579,11 @@ export function iniciar(raiz: HTMLElement) {
     }
     const esp = h("span", { class: "abas-esp" });
     const pq = (ic: string, titulo: string, on: () => void, off: boolean) => { const b = botaoIcone(ic, titulo, on); b.disabled = off || !e.mapa; return b; };
-    abas.append(gav, marca, topo, h("span", { class: "fb-sep", role: "separator" }), linhaOp, esp, pq(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e)), false), pq(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0), pq(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0));
+    abas.append(marca, topo, h("span", { class: "fb-sep", role: "separator" }), linhaOp, esp, pq(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e)), false), pq(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0), pq(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0), gav);
+    sub.style.display = sub.childElementCount ? "" : "none";
+    const ativa = e.mapa?.registros && e.mapa.config ? e.mapa.config.analise : null;
+    tituloAn.textContent = ativa ? tituloAnalise(ativa) : "";
+    tituloAn.style.display = ativa ? "" : "none";
   }
 
   function montarStatus() {
@@ -654,14 +695,14 @@ export function iniciar(raiz: HTMLElement) {
 
   /** Abas do painel: uma seção curta por aba. Linhas só existe fora da densidade; Dados, só para mapas criados de documentos. */
   const abasVisiveis = (): PainelAba[] => {
-    const l: PainelAba[] = ["aparencia"];
+    const l: PainelAba[] = e.mapa?.registros && e.mapa.config ? ["dados"] : [];
+    l.push("aparencia");
     if (e.aba !== "densidade") l.push("linhas");
     l.push("clusters", "cores", "itens", "layout");
-    if (e.mapa?.registros && e.mapa.config) l.push("dados");
     return l;
   };
   const ICONE_ABA: Record<PainelAba, string> = { aparencia: ICONES.aparencia, linhas: ICONES.linhas, clusters: ICONES.clusters, cores: ICONES.cores, itens: ICONES.lista, layout: ICONES.layout, dados: ICONES.dados };
-  const DICA_ABA: Record<PainelAba, string> = { aparencia: "Aparência: escala, tamanho, rótulos e forma", linhas: "Linhas: espessura, força e quantidade", clusters: "Clusters: áreas, nomes e agrupamento", cores: "Cores: paleta, fundo e cores por cluster", itens: "Itens: lista e busca", layout: "Layout: posicionamento, girar e espelhar", dados: "Dados: frequência mínima e outros filtros" };
+  const DICA_ABA: Record<PainelAba, string> = { aparencia: "Aparência: escala, tamanho, rótulos e forma", linhas: "Linhas: espessura, força e quantidade", clusters: "Clusters: áreas, nomes e agrupamento", cores: "Cores: paleta, fundo e cores por cluster", itens: "Itens: lista e busca", layout: "Layout: posicionamento, girar e espelhar", dados: "Análise: parâmetros da análise ativa (mínimos, máximo de itens, medida, poda)" };
 
   function montarEsquerda() {
     lateral.innerHTML = "";
@@ -669,7 +710,7 @@ export function iniciar(raiz: HTMLElement) {
     const o = e.opcoes;
     const R = () => { montarStatus(); redesenhar(); };
     const vis = abasVisiveis();
-    if (!vis.includes(painel)) painel = "aparencia";
+    if (!vis.includes(painel)) painel = vis[0];
     if (m) lateral.append(mini);
     const ab = h("div", { class: "painel-abas lat-abas", role: "tablist", "aria-label": "Seções do painel" });
     vis.forEach((p) => {
@@ -683,6 +724,7 @@ export function iniciar(raiz: HTMLElement) {
         lateral.querySelector<HTMLElement>(".pab.ativa")?.focus();
       };
       ab.append(b);
+      if (p === "dados") ab.append(h("span", { class: "pab-sep", role: "separator" }));
     });
     const corpo = h("div", { class: "painel controles", role: "tabpanel", "aria-label": T.painel[painel] });
     lateral.append(ab, h("div", { class: "painel-tit" }, T.painel[painel]), corpo);
@@ -830,42 +872,95 @@ export function iniciar(raiz: HTMLElement) {
     atualizar();
   }
 
-  /** Recria o mapa com novos filtros, refaz agrupamento e layout, e entra no histórico (Ctrl+Z volta ao mapa anterior). */
-  async function aplicarDados(p: ParametrosDados) {
-    const ant = e.mapa;
-    if (!ant?.registros || !ant.config || calculando) return;
-    let novo: Mapa | null = null;
-    try { novo = refiltrar(ant, p); } catch (err) { mensagem = `Não foi possível refazer o mapa: ${(err as Error).message}`; montarStatus(); return; }
-    if (!novo || novo.itens.length < 3) { mensagem = "Poucos itens com esses parâmetros. Reduza as ocorrências mínimas."; montarStatus(); return; }
+  /** Troca o mapa atual por outro feito dos mesmos documentos: refaz agrupamento e layout e entra no histórico. */
+  async function instalarMapa(ant: Mapa, novo: Mapa, heranca: boolean) {
     guardar(true);
     const nomesAnt = e.nomesCluster, coresAnt = e.opcoes.coresCluster;
     adicionarPesosPadrao(novo);
     e.mapa = novo;
     rodarAgrupamento();
-    const herdados = herdarClusters(ant, novo);
     e.nomesCluster = rotularClusters(novo);
     e.opcoes.coresCluster = new Map();
-    for (const [n, a] of herdados) {
-      const nome = nomesAnt.get(a), cor = coresAnt.get(a);
-      if (nome !== undefined) e.nomesCluster.set(n, nome);
-      if (cor) e.opcoes.coresCluster.set(n, cor);
+    if (heranca) {
+      for (const [n, a] of herdarClusters(ant, novo)) {
+        const nome = nomesAnt.get(a), cor = coresAnt.get(a);
+        if (nome !== undefined) e.nomesCluster.set(n, nome);
+        if (cor) e.opcoes.coresCluster.set(n, cor);
+      }
     }
+    await posInstalar(novo);
+  }
+
+  /** Acabamento comum depois de trocar o mapa (novo ou vindo da memória). */
+  async function posInstalar(novo: Mapa) {
     if (!novo.nomesPesos.includes(e.opcoes.peso)) e.opcoes.peso = novo.nomesPesos[0] ?? "";
     if (!novo.nomesPontuacoes.includes(e.opcoes.pontuacao)) e.opcoes.pontuacao = novo.nomesPontuacoes[0] ?? "";
     e.selecionado = null;
     e.hover = null;
     e.clusterFoco = null;
     focoBarra.style.display = "none";
-    await rodarLayout();
     if (novo.itens.some((it) => it.x === undefined)) {
-      const f = passado.pop();
-      if (f) aplicar(f);
-      mensagem = T.msg.erroLayout;
-    } else centralizar();
+      await rodarLayout();
+      if (novo.itens.some((it) => it.x === undefined)) {
+        const f = passado.pop();
+        if (f) aplicar(f);
+        mensagem = T.msg.erroLayout;
+        montarAbas(); montarStatus(); montarEsquerda(); redesenhar();
+        return;
+      }
+    }
+    centralizar();
     montarAbas();
     montarStatus();
     montarEsquerda();
     redesenhar();
+  }
+
+  /** Recria o mapa com novos filtros, a partir dos mesmos documentos (Ctrl+Z desfaz). */
+  async function aplicarDados(p: ParametrosDados) {
+    const ant = e.mapa;
+    if (!ant?.registros || !ant.config || calculando) return;
+    let novo: Mapa | null = null;
+    try { novo = refiltrar(ant, p); } catch (err) { mensagem = `Não foi possível refazer o mapa: ${(err as Error).message}`; montarStatus(); return; }
+    if (!novo || novo.itens.length < 3) { mensagem = "Poucos itens com esses parâmetros. Reduza as ocorrências mínimas."; montarStatus(); return; }
+    await instalarMapa(ant, novo, true);
+  }
+
+  /** Mapas já calculados sobre a base atual, um por análise (voltar a uma delas é instantâneo e restaura seus parâmetros). */
+  const memoria = criarMemoria<{ mapa: Mapa; nomes: Map<number, string>; cores: Map<number, RGB> }>();
+  const lembrarAtual = () => {
+    const m = e.mapa;
+    if (m?.registros && m.config) memoria.guardar(m.registros, m.config.analise, { mapa: m, nomes: e.nomesCluster, cores: e.opcoes.coresCluster });
+  };
+
+  /** Muda a análise do mapa sem reimportar: usa a memória, ou monta com os parâmetros padrão da análise. */
+  async function trocarAnalise(a: Analise) {
+    const ant = e.mapa;
+    if (!ant?.registros || !ant.config || calculando || ant.config.analise === a) return;
+    const regs = ant.registros;
+    const motivo = motivoIndisponivel(a, regs);
+    if (motivo) { mensagem = motivo; montarStatus(); return; }
+    lembrarAtual();
+    const guardado = memoria.obter(regs, a);
+    if (guardado) {
+      guardar(true);
+      e.mapa = guardado.mapa;
+      e.nomesCluster = guardado.nomes;
+      e.opcoes.coresCluster = guardado.cores;
+      return void (await posInstalar(guardado.mapa));
+    }
+    let cfg = configInicial(a, ant.config);
+    try {
+      if (a === "cocitacao" && !cfg.rotulosRef && regs.some((r) => r.referencias?.some((x) => /^W\d+$/i.test(x)))) {
+        mensagem = "Buscando os títulos das referências no OpenAlex…"; montarStatus();
+        cfg = { ...cfg, rotulosRef: await resolverRotulosOpenAlex(regs, cfg.maxItens * 2, { progresso: (n, t) => { mensagem = `Buscando títulos das referências… ${n} de ${t}`; montarStatus(); } }) };
+      }
+      let novo = mapaBibliografico(regs, cfg);
+      if (novo.itens.length < 3 && cfg.minOcorrencias > 1) novo = mapaBibliografico(regs, { ...cfg, minOcorrencias: 1 });
+      if (novo.itens.length < 3) { mensagem = "Poucos itens nesta análise com estes documentos."; montarStatus(); return; }
+      mensagem = "";
+      await instalarMapa(ant, novo, false);
+    } catch (err) { mensagem = `Não foi possível trocar a análise: ${(err as Error).message}`; montarStatus(); }
   }
 
   const expOp = { transparente: false, titulo: "" };
@@ -974,16 +1069,6 @@ export function iniciar(raiz: HTMLElement) {
       t.oninput = () => { on(t.value); salvarVoc(); };
       return t;
     };
-    const REL: Record<string, Record<string, Analise>> = {
-      "Coautoria": { "Autores": "coautoria", "Instituições": "instituicoes", "Países": "paises" },
-      "Coocorrência": { "Palavras-chave": "palavras-chave", "Palavras-chave do autor": "palavras-chave-autor", "Termos de título e resumo": "termos" },
-      "Citação": { "Documentos": "citacao-documentos", "Fontes": "citacao-fontes", "Autores": "citacao-autores", "Instituições": "citacao-instituicoes", "Países": "citacao-paises" },
-      "Acoplamento": { "Documentos": "acoplamento", "Fontes": "acoplamento-fontes", "Autores": "acoplamento-autores", "Instituições": "acoplamento-instituicoes", "Países": "acoplamento-paises" },
-      "Cocitação": { "Referências": "cocitacao", "Fontes": "cocitacao-fontes", "Autores": "cocitacao-autores" },
-    };
-    const relDe = (a: Analise) => Object.keys(REL).find((r) => Object.values(REL[r]).includes(a))!;
-    const unDe = (a: Analise) => Object.keys(REL[relDe(a)]).find((u) => REL[relDe(a)][u] === a)!;
-    const ehRef = (a: Analise) => a === "acoplamento" || a === "cocitacao" || /^(citacao|acoplamento|cocitacao)-/.test(a);
     const chips = (nomes: string[], atual: string, on: (v: string) => void, classe = "chip") => {
       const d = h("div", { class: "chips", role: "group" });
       nomes.forEach((n) => { const b = h("button", { type: "button", class: classe + (n === atual ? " ativa" : ""), "aria-pressed": String(n === atual) }, n); b.onclick = () => on(n); d.append(b); });
@@ -1288,6 +1373,7 @@ export function iniciar(raiz: HTMLElement) {
     gerarPng,
     png: async (esc = 3) => { const b = await gerarPng(esc); if (!b) return null; const u = new Uint8Array(await b.arrayBuffer()); let t = ""; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(t); },
     criarDeRegistros: (regs: Registro[], analise: Analise, nome: string) => definirMapa(mapaBibliografico(regs, { analise, minOcorrencias: 1, maxItens: 60, termos: { ...TERMOS_PADRAO, idioma: "pt", minOcorrencias: 2 } } as never), nome),
+    trocarAnalise: (a: Analise) => trocarAnalise(a),
     criarDeBib: (texto: string, analise: Analise, nome: string, min = 1, max = 100, extra: Record<string, unknown> = {}) => definirMapa(mapaBibliografico(lerRegistros(texto, detectarFormato(texto)), { ...extra, analise, minOcorrencias: min, maxItens: max, termos: { ...TERMOS_PADRAO, idioma: "pt", minOcorrencias: min, criterio: "frequencia" } } as never), nome),
     criarDeTexto: (t: string, nome: string) => definirMapa(mapaDeTermos(lerDocumentos(t), { idioma: "en" }), nome),
   };

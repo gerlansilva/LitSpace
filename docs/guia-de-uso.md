@@ -251,3 +251,8 @@ O ícone de gráfico na barra do mapa (ou a aba **Análises > Métricas** da fit
 - **Colaboração:** diagrama de cordas entre países ou instituições (cada arco é uma unidade; as fitas são os documentos em coautoria), em PNG (8,5 ou 17 cm, 300 dpi) ou SVG.
 
 Os índices h e g valem só para os documentos do corpus carregado. Países e instituições vêm do campo de afiliações, hoje só do Scopus; a instituição é reconhecida pelo nome (universidade, instituto etc.), então vale conferir variações do mesmo nome. Em "Criar", as análises "Coautoria de países" e "Coautoria de instituições" geram as redes correspondentes.
+
+
+## Trocar de análise sem reimportar
+
+Com um mapa criado de documentos (Scopus, Web of Science, RIS, OpenAlex, Crossref), abra a aba **Análises**: a primeira fileira de ícones escolhe a família (coautoria, coocorrência, citação, acoplamento, cocitação) e a segunda, a unidade (autores, instituições, países, fontes, documentos, referências). Passe o mouse para ver o nome; o **?** explica cada família. Cada análise guarda os próprios parâmetros, no painel à direita (ícone no canto superior direito), aba **Análise**. Ctrl+Z desfaz a troca.

@@ -1,5 +1,10 @@
 # Changelog
 
+## Não lançado — análise trocável sobre a mesma base
+- Aba **Análises**: ícones de família (coautoria, coocorrência, citação, acoplamento, cocitação) e, na linha de baixo, de unidade; o nome aparece ao passar o mouse. O "?" explica cada família em poucas palavras.
+- Trocar de análise não reimporta o arquivo: cada análise já calculada fica na memória, com seus próprios parâmetros, e voltar a ela é instantâneo. Análises que os dados não sustentam (sem referências, países etc.) ficam desabilitadas, com o motivo no tooltip.
+- Painel lateral único, à direita, fechado por padrão: aba **Análise** (parâmetros da análise ativa) e as seções de visualização. A legenda de clusters começa recolhida.
+
 ## Não lançado — análises por relação e unidade
 - Criar mapa agora escolhe **Relação** (coautoria, coocorrência, citação, acoplamento, cocitação) e **Unidade** (autores, instituições, países, fontes, documentos, referências).
 - Novas: citação direta (documentos, autores, países, fontes), acoplamento por fonte, autor e país, cocitação de fontes e de autores citados.

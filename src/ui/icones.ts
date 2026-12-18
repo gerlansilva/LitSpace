@@ -1,6 +1,26 @@
 /** Ícones de traço (viewBox 24×24, traço 1,6), exibidos a 16 px nos botões de 28 px. */
 const tr = (d: string) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
+const t20 = (d: string) => tr(d).replace('width="16" height="16"', 'width="20" height="20"');
+
+/** Ícones de 20 px das famílias e unidades de análise (faixa Análises). */
+export const ICONES_ANALISE = {
+  coautoria: t20('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20c0-3 2.2-5.5 5-5.5M21 20c0-3-2.2-5.5-5-5.5M8 20c0-2.8 1.8-5 4-5s4 2.2 4 5"/>'),
+  coocorrencia: t20('<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>'),
+  citacao: t20('<rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><path d="M10 7.5h3a3 3 0 0 1 3 3V12M14.5 10 16 12l1.5-2"/>'),
+  acoplamento: t20('<circle cx="6" cy="5" r="2.2"/><circle cx="18" cy="5" r="2.2"/><circle cx="12" cy="19" r="2.2"/><path d="m7 7 4 10M17 7l-4 10"/>'),
+  cocitacao: t20('<circle cx="12" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="19" r="2.2"/><path d="m11 7-4 10M13 7l4 10"/>'),
+  autores: t20('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/>'),
+  instituicoes: t20('<path d="M3 9 12 4l9 5M5 9v9M10 9v9M14 9v9M19 9v9M3 20h18"/>'),
+  paises: t20('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>'),
+  palavras: t20('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.2"/>'),
+  palavrasAutor: t20('<path d="M3 12V4h7l8 8-6 6z"/><circle cx="7" cy="8" r="1.2"/><circle cx="19" cy="18" r="2"/><path d="M15.5 22c0-2 1.5-3 3.5-3s3.5 1 3.5 3"/>'),
+  termos: t20('<path d="M4 6h16M4 11h16M4 16h10"/>'),
+  documentos: t20('<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>'),
+  fontes: t20('<path d="M5 4h12a2 2 0 0 1 2 2v14H7a2 2 0 0 1-2-2z"/><path d="M5 18a2 2 0 0 1 2-2h12M9 8h6"/>'),
+  referencias: t20('<path d="M9 7H6v5h3v3c0 1.5-1 2.5-3 3M18 7h-3v5h3v3c0 1.5-1 2.5-3 3"/>'),
+};
+
 export const ICONES = {
   desfazer: tr('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
   refazer: tr('<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>'),

@@ -484,7 +484,7 @@ export function iniciar(raiz: HTMLElement) {
 
   // ---------- painéis ----------
   /** Faixa de opções (fita): abas curtas em cima e, embaixo, uma linha de botões com ícone e rótulo curto. */
-  type FitaAba = "arquivo" | "ver" | "exportar";
+  type FitaAba = "arquivo" | "exportar";
   let fita: FitaAba = "arquivo";
   /** Caixa pequena com o que é cada família; a ativa vem primeiro. Fecha no "?" ou ao clicar fora. */
   const COR_FAMILIA: Record<string, string> = { "Coautoria": "#3b6df0", "Coocorrência": "#1fa68a", "Citação": "#d4a017", "Acoplamento": "#8b6df0", "Cocitação": "#c4455a" };
@@ -532,6 +532,8 @@ export function iniciar(raiz: HTMLElement) {
     it(ICONES.analises, "Picos", "Kleinberg", "Picos de atividade (Kleinberg)", () => abrirAnalises(e, "picos"));
     it(ICONES.qualidade, "Qualidade", "silhueta", "Qualidade dos clusters (silhueta)", () => abrirAnalises(e, "qualidade"));
     it(ICONES.pontes, "Pontes", "intermediação", "Itens-ponte (intermediação)", () => abrirAnalises(e, "pontes"));
+    it(ICONES.tabela, "Tabela", "itens e documentos", "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem));
+    it(ICONES.clusters, "Clusters", "um de cada vez", "Ver um cluster de cada vez", () => abrirClustersSeparados(e, (c) => focarCluster(c)));
     if (regs) it(ICONES.metricas, "Métricas do corpus", "", "Métricas do corpus, países, instituições, mais citados e colaboração", () => abrirMetricas(e));
     trilho.append(lista);
   }
@@ -543,7 +545,7 @@ export function iniciar(raiz: HTMLElement) {
     marca.onclick = () => telaInicial();
     const topo = h("div", { class: "fita-abas" });
     topo.setAttribute("role", "tablist");
-    const NOMES: [FitaAba, string][] = [["arquivo", "Arquivo"], ["ver", "Visualização"], ["exportar", "Exportar"]];
+    const NOMES: [FitaAba, string][] = [["arquivo", "Arquivo"], ["exportar", "Exportar"]];
     for (const [k, nome] of NOMES) {
       const b = h("button", { type: "button", role: "tab", "aria-selected": String(fita === k) }, nome);
       if (fita === k) b.className = "ativa";
@@ -571,14 +573,6 @@ export function iniciar(raiz: HTMLElement) {
         fb(ICONES.comparar, "Comparar", "Comparar dois períodos", () => abrirComparacao(e), { off: !(e.mapa?.registros && e.mapa.config) }),
         fb(ICONES.projeto, "Projeto", "Salvar o projeto (.litscape) para continuar depois", () => void salvarArquivo((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litscape", criarProjeto(e), "application/json")),
       );
-    } else if (fita === "ver") {
-      const v: [Aba, string, string][] = [["rede", "Rede", "rede"], ["sobreposicao", "Sobreposição", "tempo"], ["densidade", "Densidade", "densidade"]];
-      linhaOp.append(grupoSeg(...v.map(([a, nome, ic]) => fb(ICONES[ic as keyof typeof ICONES], nome, T.abasTitulo[a], () => { e.aba = a; montarAbas(); montarEsquerda(); redesenhar(); }, { sempre: true, ativo: e.aba === a, texto: e.aba === a }))));
-      linhaOp.append(
-        sep(),
-        fb(ICONES.clusters, "Clusters", "Ver um cluster de cada vez", () => abrirClustersSeparados(e, (c) => focarCluster(c))),
-        fb(ICONES.tabela, "Tabela", "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem)),
-      );
     } else if (fita === "exportar") {
       const FORA = new Set(["PNG, alta resolução", "PNG da tela", "Projeto (.litscape)"]);
       const gs = gruposExportar();
@@ -592,8 +586,13 @@ export function iniciar(raiz: HTMLElement) {
     const pq = (ic: string, titulo: string, on: () => void, off: boolean) => { const b = botaoIcone(ic, titulo, on); b.disabled = off || !e.mapa; return b; };
     abas.append(marca, topo, h("span", { class: "fb-sep", role: "separator" }), linhaOp, esp, pq(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e)), false), pq(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0), pq(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0), gav);
     const ativa = e.mapa?.registros && e.mapa.config ? e.mapa.config.analise : null;
-    tituloAn.textContent = ativa ? "Análise ativa: " + tituloAnalise(ativa) : "";
-    tituloAn.style.display = ativa ? "" : "none";
+    tituloAn.innerHTML = "";
+    tituloAn.style.display = e.mapa ? "" : "none";
+    if (e.mapa) {
+      const v: [Aba, string, string][] = [["rede", "Rede", "rede"], ["sobreposicao", "Sobreposição", "tempo"], ["densidade", "Densidade", "densidade"]];
+      tituloAn.append(grupoSeg(...v.map(([a, nome, ic]) => botaoIcone(ICONES[ic as keyof typeof ICONES], T.abasTitulo[a], () => { e.aba = a; montarAbas(); montarEsquerda(); redesenhar(); }, "fb" + (e.aba === a ? " ativo" : ""), nome))));
+      if (ativa) tituloAn.append(h("span", { class: "tit-txt" }, "Análise ativa: " + esc(tituloAnalise(ativa))));
+    }
     montarTrilho();
   }
 

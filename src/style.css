@@ -519,3 +519,6 @@ input[type=checkbox] { width:14px; height:14px; }
 .app.sem-lateral .lateral { display:none; }
 .abas-sub { display:none; }
 @media (max-width: 900px) { .app { grid-template-columns:220px minmax(0,1fr) 220px; } .app.sem-lateral { grid-template-columns:220px minmax(0,1fr); } .app.sem-trilho { grid-template-columns:minmax(0,1fr) 220px; } .app.sem-trilho.sem-lateral { grid-template-columns:minmax(0,1fr); } }
+
+.titulo-analise { display:flex; align-items:center; gap:12px; pointer-events:auto; color:inherit; }
+.titulo-analise .tit-txt { font-size:var(--fs-s); font-weight:600; color:var(--suave); }

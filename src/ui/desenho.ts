@@ -182,7 +182,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
       : o.fundoPreto ? [200, 200, 200] : [120, 120, 120];
     const rel = Math.sqrt(l.forca / forcaMax);
     ctx.strokeStyle = css(cor, dentro ? (viz ? 0.9 : o.linhasColoridas ? (mesmo ? 0.62 : 0.4) : 0.45) : 0.05);
-    ctx.lineWidth = (1.1 + o.variacaoLinha * 4.2 * rel) * Math.max(0.6, o.escala);
+    ctx.lineWidth = (0.7 + o.variacaoLinha * 5 * rel) * Math.max(0.6, o.escala);
     ctx.beginPath();
     ctx.moveTo(pa[0], pa[1]);
     if (o.linhasCurvas) {
@@ -206,9 +206,6 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
       ctx.beginPath();
       ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = o.fundoPreto ? "rgba(0,0,0,.5)" : "rgba(255,255,255,.9)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
       ctx.globalAlpha = 1;
     }
   }
@@ -222,7 +219,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
     const p = pos[i]!;
     const txt = truncar(it.rotulo, o.comprimentoMax);
     const tam = fonte(i);
-    ctx.font = `600 ${tam}px "${o.fonte}", "Open Sans", system-ui, sans-serif`;
+    ctx.font = `500 ${tam}px "${o.fonte}", "Open Sans", system-ui, sans-serif`;
     const larg = ctx.measureText(txt).width;
     // na sobreposição o rótulo fica ao lado do círculo, fora da cor escura, para ser legível
     const lateral = aba === "sobreposicao" && o.formaItem === "circulos";

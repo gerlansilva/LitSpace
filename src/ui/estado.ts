@@ -48,7 +48,7 @@ export const OPCOES_PADRAO = (): OpcoesVisuais => ({
   halos: false,
   nomesCluster: false,
   linhasModo: "todas",
-  contornoRotulo: { rede: true, sobreposicao: true },
+  contornoRotulo: { rede: false, sobreposicao: false },
   fundoPreto: false,
   esquemaSobreposicao: "Maré",
   esquemaDensidade: "Maré",

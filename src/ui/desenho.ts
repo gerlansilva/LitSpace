@@ -222,7 +222,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
     const p = pos[i]!;
     const txt = truncar(it.rotulo, o.comprimentoMax);
     const tam = fonte(i);
-    ctx.font = `600 ${tam}px "${o.fonte}", Inter, system-ui, sans-serif`;
+    ctx.font = `600 ${tam}px "${o.fonte}", "Open Sans", system-ui, sans-serif`;
     const larg = ctx.measureText(txt).width;
     // na sobreposição o rótulo fica ao lado do círculo, fora da cor escura, para ser legível
     const lateral = aba === "sobreposicao" && o.formaItem === "circulos";
@@ -388,7 +388,7 @@ export function desenharDensidade(ctx: CanvasRenderingContext2D, e: Estado, g: G
     const [sx, sy] = paraTela(g, it.x, it.y);
     const txt = truncar(it.rotulo, o.comprimentoMax);
     const tam = (9.5 + 10 * o.variacaoRotulo * nrm[i] + 3 * (1 - o.variacaoRotulo)) * o.escala;
-    ctx.font = `600 ${tam}px "${o.fonte}", Inter, system-ui, sans-serif`;
+    ctx.font = `600 ${tam}px "${o.fonte}", "Open Sans", system-ui, sans-serif`;
     const larg = ctx.measureText(txt).width;
     const caixa = { x0: sx - larg / 2 - 2, x1: sx + larg / 2 + 2, y0: sy - tam / 2 - 1, y1: sy + tam / 2 + 1 };
     if (sx < -50 || sy < -20 || sx > g.largura + 50 || sy > g.altura + 20) continue;

@@ -39,7 +39,7 @@ export const OPCOES_PADRAO = (): OpcoesVisuais => ({
   tamanhoItem: 1,
   formaItem: "circulos",
   comprimentoMax: 30,
-  fonte: "Inter",
+  fonte: "Open Sans",
   variacaoLinha: 0.5,
   forcaMinima: 0,
   linhasMax: 1000,

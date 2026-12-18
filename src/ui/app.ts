@@ -11,6 +11,9 @@ import { textoLeitura } from "./ajuda";
 import { abrirComparacao } from "./comparar";
 import { abrirClustersSeparados } from "./separados";
 import { aplicarOpcoes, carregarSessao, salvarSessao, assinaturaMapa } from "./sessao";
+import type { Poda } from "../core/poda";
+import { abrirAnalises } from "./avancadas";
+import { paraGexf, paraGraphml, paraPajek } from "../core/exportacao";
 import { rotularClusters } from "../core/rotulos";
 import { montarBoasVindas } from "./boasvindas";
 import { criarProjeto, lerProjeto, pareceProjeto } from "./projeto";
@@ -417,6 +420,7 @@ export function iniciar(raiz: HTMLElement) {
       ic("↶", "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0),
       ic("↷", "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0),
       ic("Tabela", "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem)),
+      ic("Análises", "Linha do tempo, picos, qualidade dos clusters e itens-ponte", () => abrirAnalises(e), !e.mapa),
       ic("Clusters", "Ver clusters separados", () => abrirClustersSeparados(e, (c) => { e.clusterFoco = c; legendar(); redesenhar(); })),
       ic("?", "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e))),
     );
@@ -563,11 +567,12 @@ export function iniciar(raiz: HTMLElement) {
           const x = exportarMapa();
           await salvarArquivo("mapa.txt", x.mapa, "text/plain");
           await salvarArquivo("rede.txt", x.rede, "text/plain");
-        }), botao("Salvar projeto (.litscape)…", async () => { if (e.mapa) await salvarArquivo((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litscape", criarProjeto(e), "application/json"); }, false, !e.mapa), botao("Exportar imagem (SVG)", async () => { if (e.mapa) await salvarArquivo("mapa.svg", gerarSvg(), "image/svg+xml"); }, false, !e.mapa), botao(T.arquivo.captura, async () => {
+        }), botao("Salvar projeto (.litscape)…", async () => { if (e.mapa) await salvarArquivo((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litscape", criarProjeto(e), "application/json"); }, false, !e.mapa), botao("GraphML (Gephi)…", async () => { if (e.mapa) await salvarArquivo("rede.graphml", paraGraphml(e.mapa), "application/xml"); }, false, !e.mapa), botao("GEXF (Gephi)…", async () => { if (e.mapa) await salvarArquivo("rede.gexf", paraGexf(e.mapa), "application/xml"); }, false, !e.mapa), botao("Pajek (.net e .clu)…", async () => { if (!e.mapa) return; const p = paraPajek(e.mapa); await salvarArquivo("rede.net", p.net, "text/plain"); await salvarArquivo("rede.clu", p.clu, "text/plain"); }, false, !e.mapa), botao("Exportar imagem (SVG)", async () => { if (e.mapa) await salvarArquivo("mapa.svg", gerarSvg(), "image/svg+xml"); }, false, !e.mapa), botao(T.arquivo.captura, async () => {
           if (!e.mapa) return;
           const blob = await gerarPng(2);
           if (blob) await salvarArquivo("mapa.png", new Uint8Array(await blob.arrayBuffer()), "image/png");
         })),
+        grupo("Análises", botao("Linha do tempo e picos…", () => abrirAnalises(e, "tempo"), false, !e.mapa), botao("Qualidade dos clusters…", () => abrirAnalises(e, "qualidade"), false, !e.mapa), botao("Itens-ponte…", () => abrirAnalises(e, "pontes"), false, !e.mapa)),
         grupo("Comparar", botao("Comparar dois períodos…", () => abrirComparacao(e), false, !(e.mapa?.registros && e.mapa.config))),
         grupo(T.arquivo.info, h("div", { class: "sobre" }, e.mapa ? `${esc(e.nomeArquivo)}<br>${estatisticas(e.mapa).itens} itens · ${estatisticas(e.mapa).clusters} clusters · ${estatisticas(e.mapa).links} links` : "—")),
         botao("Tela inicial e créditos", () => telaInicial()),
@@ -667,8 +672,8 @@ export function iniciar(raiz: HTMLElement) {
   }
 
   function abrirAssistente() {
-    const op: OpcoesTermos = { ...TERMOS_PADRAO };
-    const bib = { analise: "palavras-chave" as Analise, minOcorrencias: 2, maxItens: 200, maxAutoresPorDoc: 25, soMaior: false };
+    const op: OpcoesTermos = { ...TERMOS_PADRAO, criterio: "frequencia" };
+    const bib = { analise: "palavras-chave" as Analise, minOcorrencias: 2, maxItens: 200, maxAutoresPorDoc: 25, soMaior: false, poda: "nenhuma" as Poda };
     const CHAVE_VOC = "litscape:vocabulario:v1";
     const voc = { apelidos: "", excluir: "" };
     try { Object.assign(voc, JSON.parse(localStorage.getItem(CHAVE_VOC) ?? "{}")); } catch { /* sem armazenamento */ }
@@ -711,14 +716,14 @@ export function iniciar(raiz: HTMLElement) {
         parametros.append(grupo(origem === "openalex" ? "Busca no OpenAlex" : "Busca no Crossref", ...campos));
       }
       if (formato !== "corpus" || online) {
-        parametros.append(grupo("Tipo de análise", linha("Análise", sel(Object.keys(NOMES), Object.keys(NOMES).find((k) => NOMES[k] === bib.analise)!, (v) => { bib.analise = NOMES[v]; desenharParametros(); })), linha(bib.analise === "acoplamento" ? "Citações mínimas por documento" : bib.analise === "cocitacao" ? "Citações mínimas por referência" : "Nº mínimo de ocorrências", num(bib.minOcorrencias, 0, 1000, 1, (v) => (bib.minOcorrencias = v))), linha("Nº máximo de itens", num(bib.maxItens, 10, 2000, 10, (v) => (bib.maxItens = v))), check("Manter só o maior conjunto conectado", bib.soMaior, (v) => (bib.soMaior = v)), ...(bib.analise === "coautoria" ? [linha("Máx. de autores por documento", num(bib.maxAutoresPorDoc, 2, 500, 1, (v) => (bib.maxAutoresPorDoc = v)))] : [])));
+        parametros.append(grupo("Tipo de análise", linha("Análise", sel(Object.keys(NOMES), Object.keys(NOMES).find((k) => NOMES[k] === bib.analise)!, (v) => { bib.analise = NOMES[v]; if (bib.analise === "termos" && bib.poda === "nenhuma") bib.poda = "pathfinder"; desenharParametros(); })), linha(bib.analise === "acoplamento" ? "Citações mínimas por documento" : bib.analise === "cocitacao" ? "Citações mínimas por referência" : "Nº mínimo de ocorrências", num(bib.minOcorrencias, 0, 1000, 1, (v) => (bib.minOcorrencias = v))), linha("Nº máximo de itens", num(bib.maxItens, 10, 2000, 10, (v) => (bib.maxItens = v))), check("Manter só o maior conjunto conectado", bib.soMaior, (v) => (bib.soMaior = v)), linha("Poda de ligações", sel(["Nenhuma", "Pathfinder (mantém as essenciais)", "Árvore geradora (mínimo)"], bib.poda === "pathfinder" ? "Pathfinder (mantém as essenciais)" : bib.poda === "arvore" ? "Árvore geradora (mínimo)" : "Nenhuma", (v) => (bib.poda = v.startsWith("Path") ? "pathfinder" : v.startsWith("Árv") ? "arvore" : "nenhuma"))), ...(bib.analise === "coautoria" ? [linha("Máx. de autores por documento", num(bib.maxAutoresPorDoc, 2, 500, 1, (v) => (bib.maxAutoresPorDoc = v)))] : [])));
       }
       if (bib.analise !== "acoplamento" && bib.analise !== "cocitacao") {
         const rot = (t: string) => { const d = h("div", { class: "dica" }, t); return d; };
         parametros.append(grupo("Vocabulário (opcional)", rot("Apelidos: uma linha por item, no formato principal#variante#variante"), caixa(voc.apelidos, "Educação Estatística#Statistics Education#educacao estatistica", (v) => (voc.apelidos = v)), rot("Termos a excluir: um por linha; use * para começo, fim ou trecho (ex.: dados*)"), caixa(voc.excluir, "fora\ntela\nfinalidade", (v) => (voc.excluir = v))));
       }
       if ((formato === "corpus" && !online) || bib.analise === "termos") {
-        parametros.append(grupo("Extração de termos", linha("Idioma", sel(["Português", "English"], op.idioma === "pt" ? "Português" : "English", (v) => (op.idioma = v === "English" ? "en" : "pt"))), linha("Mín. de ocorrências", num(op.minOcorrencias, 1, 1000, 1, (v) => (op.minOcorrencias = v))), linha("Termos mantidos (%)", num(Math.round(op.fracao * 100), 10, 100, 5, (v) => (op.fracao = v / 100))), linha("Contagem", sel(["Binária", "Completa"], "Binária", (v) => (op.contagem = v === "Binária" ? "binaria" : "completa")))));
+        parametros.append(grupo("Extração de termos", linha("Idioma", sel(["Português", "English"], op.idioma === "pt" ? "Português" : "English", (v) => (op.idioma = v === "English" ? "en" : "pt"))), linha("Mín. de ocorrências", num(op.minOcorrencias, 1, 1000, 1, (v) => (op.minOcorrencias = v))), linha("Termos mantidos (%)", num(Math.round(op.fracao * 100), 10, 100, 5, (v) => (op.fracao = v / 100))), linha("Contagem", sel(["Binária", "Completa"], "Binária", (v) => (op.contagem = v === "Binária" ? "binaria" : "completa"))), linha("Escolha dos termos", sel(["Mais frequentes", "Frequência e relevância", "Mais relevantes (como o VOSviewer)"], op.criterio === "relevancia" ? "Mais relevantes (como o VOSviewer)" : op.criterio === "misto" ? "Frequência e relevância" : "Mais frequentes", (v) => (op.criterio = v.startsWith("Mais rel") ? "relevancia" : v.startsWith("Freq") ? "misto" : "frequencia")))));
       }
     };
     const f = h("input", { type: "file", accept: ".txt,.tsv,.csv,.ris,.tab,.json,text/plain,application/json" });
@@ -962,7 +967,7 @@ export function iniciar(raiz: HTMLElement) {
     gerarSvg,
     gerarPng,
     criarDeRegistros: (regs: Registro[], analise: Analise, nome: string) => definirMapa(mapaBibliografico(regs, { analise, minOcorrencias: 1, maxItens: 60, termos: { ...TERMOS_PADRAO, idioma: "pt", minOcorrencias: 2 } } as never), nome),
-    criarDeBib: (texto: string, analise: Analise, nome: string, min = 1, max = 100) => definirMapa(mapaBibliografico(lerRegistros(texto, detectarFormato(texto)), { analise, minOcorrencias: min, maxItens: max, termos: { ...TERMOS_PADRAO, idioma: "pt", minOcorrencias: 2 } } as never), nome),
+    criarDeBib: (texto: string, analise: Analise, nome: string, min = 1, max = 100, extra: Record<string, unknown> = {}) => definirMapa(mapaBibliografico(lerRegistros(texto, detectarFormato(texto)), { ...extra, analise, minOcorrencias: min, maxItens: max, termos: { ...TERMOS_PADRAO, idioma: "pt", minOcorrencias: min, criterio: "frequencia" } } as never), nome),
     criarDeTexto: (t: string, nome: string) => definirMapa(mapaDeTermos(lerDocumentos(t), { idioma: "en" }), nome),
   };
 }

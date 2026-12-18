@@ -2,6 +2,12 @@
 
 ## Não lançado
 
+- Análises avançadas (botão "Análises" na barra do mapa e grupo "Análises" no painel Arquivo): linha do tempo por cluster (ano médio dos documentos de cada item), picos de atividade pelo método de Kleinberg (2002), qualidade dos clusters (silhueta e modularidade) e itens-ponte (intermediação).
+- Exportação para Gephi (GraphML e GEXF) e Pajek (.net e .clu).
+- Poda de ligações no assistente Criar: Pathfinder (r = ∞, q = n − 1) ou árvore geradora de maior força. Em mapas de termos o Pathfinder já vem marcado.
+- Termos: escolha por frequência (padrão), por relevância (como o VOSviewer) ou combinada; filtro de palavras genéricas e de verbos no particípio.
+- Redes densas mostram só as ligações mais fortes (cerca de 4 por item) quando o limite de linhas está no padrão.
+
 - Redes mais legíveis: grupos desconectados são posicionados à parte e encaixados lado a lado; grupos ligados por links fracos são trazidos para perto (opção "Compactar grupos distantes"); repulsão padrão 0, como no VOSviewer; área única e suave por cluster no lugar de um disco por item; linhas retas, mais grossas e mais visíveis; itens maiores.
 - Mapas mantêm todos os conjuntos conectados (itens sem nenhuma ligação saem); a opção "Manter só o maior conjunto conectado" volta ao comportamento anterior.
 - Scopus CSV: autores lidos pela coluna "Author full names" (ou separados por vírgula depois da inicial), o que corrige a coautoria.

@@ -1,4 +1,5 @@
 import type { Mapa } from "./tipos";
+import { podarMapa, type Poda } from "./poda";
 
 /** Mantém só o maior conjunto conectado de itens (padrão do VOSviewer) e reindexa os links. */
 export function soMaiorConjunto(m: Mapa): Mapa {
@@ -32,6 +33,7 @@ export function semIsolados(m: Mapa): Mapa {
 }
 
 /** Passo final dos mapas: só o maior conjunto conectado, ou todos os conjuntos com pelo menos duas ligações entre itens. */
-export function finalizarConjuntos(m: Mapa, soMaior?: boolean): Mapa {
-  return soMaior ? soMaiorConjunto(m) : semIsolados(m);
+export function finalizarConjuntos(m: Mapa, soMaior?: boolean, poda?: Poda): Mapa {
+  const p = podarMapa(m, poda);
+  return soMaior ? soMaiorConjunto(p) : semIsolados(p);
 }

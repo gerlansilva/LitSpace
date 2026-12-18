@@ -157,7 +157,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
   const forcaMax = Math.max(...mapa.links.map((l) => l.forca), 1e-12);
   let visiveis = mapa.links.filter((l) => l.forca >= o.forcaMinima);
   if (o.linhasModo === "dentro") visiveis = visiveis.filter((l) => mapa.itens[l.a].cluster === mapa.itens[l.b].cluster);
-  else if (o.linhasModo === "fortes") {
+  else if (o.linhasModo === "fortes" || (o.linhasModo === "todas" && o.linhasMax === 1000 && visiveis.length > mapa.itens.length * 6)) {
     const cont = new Map<number, number>();
     visiveis = visiveis.filter((l) => {
       const ca = cont.get(l.a) ?? 0, cb = cont.get(l.b) ?? 0;
@@ -166,7 +166,8 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
       return true;
     });
   }
-  visiveis = visiveis.slice(0, o.linhasMax); // já ordenados por força
+  // já ordenados por força; no limite padrão, redes densas mostram só as ligações mais fortes (cerca de 4 por item)
+  visiveis = visiveis.slice(0, o.linhasMax === 1000 ? Math.min(1000, Math.max(150, mapa.itens.length * 4)) : o.linhasMax);
   ctx.lineCap = "round";
   for (const l of [...visiveis].reverse()) {
     const pa = pos[l.a];

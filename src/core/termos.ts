@@ -1,5 +1,6 @@
 import type { Item, Link, Mapa } from "./tipos";
 import { finalizarConjuntos } from "./componentes";
+import type { Poda } from "./poda";
 import { aplicarVocabulario, type Vocabulario } from "./vocabulario";
 
 export interface OpcoesTermos {
@@ -15,6 +16,9 @@ export interface OpcoesTermos {
   vocabulario?: Vocabulario;
   /** mantém só o maior conjunto conectado (padrão: manter todos) */
   soMaior?: boolean;
+  poda?: Poda;
+  /** critério para escolher os termos: relevância (como o VOSviewer), frequência, ou os dois combinados (padrão) */
+  criterio?: "relevancia" | "frequencia" | "misto";
 }
 
 export const TERMOS_PADRAO: OpcoesTermos = { idioma: "pt", minOcorrencias: 3, fracao: 0.6, contagem: "binaria", maxPalavras: 3 };
@@ -24,7 +28,8 @@ const PT = "a o as os um uma uns umas de do da dos das em no na nos nas por para
 
 // bases reais misturam português e inglês: as duas listas valem nos dois idiomas
 const ES = "el la los las un una unos unas del al y o u e ni que en con por para sin sobre entre desde hasta como más menos muy se su sus lo le les mi mis tu tus nos este esta estos estas ese esa esos esas aquel aquella es son fue fueron ser está están han ha hay tiene tienen también pero sino cuando donde quien cual cuales cada todo todos toda todas otro otra otros otras mismo misma así entonces porque ya aún solo sólo través durante después antes dos tres uno puede pueden partir través cómo qué mediante acerca respecto mediante resumen artículo articulo abstract relime nine seven french mexican hence today ongoing twelve rather appear resulted drawn look insight periodic incorporated convention".split(" ");
-const TODAS = new Set([...EN, ...PT, ...ES, ..."enquanto pretende crescente segunda article articles aim paper study with that this from for and the was how can are been has have not but its their these those were which there also into our out than then when where while who why will would about between through using used both such".split(" ")]);
+const GERAIS = "produce call either gave former little exist successful majority percentage global random classify distinguish deals product reading determine determining derived show shows shown found find finds use used using make made makes given give gives take taken takes work works need needs want include includes including included provide provides provided present presents presented describe described describes discuss discussed discusses analyse analyze analyzed analysed obtain obtained obtains consider considered considers allow allows allowed lead leads led help helps helped many several various different similar certain particular specific general common main major new old first second third one two three four five six eight ten also however therefore thus whether within without among across toward towards around via per revista latinoamericana journal paper article study studies research results result approach analysis based case cases focus focused aims aim goal goals purpose context role roles level levels type types way ways form forms kind part parts number numbers set sets order time times year years form process processes order associated identify identified identifies suggest suggests possible involved designed related aspects aspect carried sample understand".split(" ");
+const TODAS = new Set([...EN, ...PT, ...ES, ...GERAIS, ..."enquanto pretende crescente segunda article articles aim paper study with that this from for and the was how can are been has have not but its their these those were which there also into our out than then when where while who why will would about between through using used both such".split(" ")]);
 export const PARADAS: Record<string, Set<string>> = { en: TODAS, pt: TODAS };
 
 /** Chave de agrupamento singular/plural (aproximada). */
@@ -65,7 +70,7 @@ export function tokenizar(texto: string): string[] {
 export function candidatos(doc: string, o: Pick<OpcoesTermos, "idioma" | "maxPalavras">): string[] {
   const paradas = PARADAS[o.idioma];
   // aproximação de "só substantivos": descarta palavras com terminação típica de verbo/advérbio
-  const naoSubst = o.idioma === "en" ? /(?:ly)$/ : /(?:ando|endo|indo|mente|aram|-se|ly)$/;
+  const naoSubst = o.idioma === "en" ? /(?:ly|ed)$/ : /(?:ando|endo|indo|mente|aram|-se|ly|ed)$/;
   const valida = (t: string) => t.length > 2 && !/^\p{N}+$/u.test(t) && !paradas.has(t) && !paradas.has(semAcento(t)) && !naoSubst.test(t) && !(o.idioma === "pt" && t.length >= 7 && /(?:[aei]r|am)$/.test(t)) && !(o.idioma === "pt" && t.length >= 9 && /(?:ados|adas|idos|idas|ada|ido|ida)$/.test(t));
   const saida: string[] = [];
   // n-gramas não atravessam pontuação (frases, vírgulas, parênteses)
@@ -160,7 +165,8 @@ export function extrairTermos(docs: string[], opcoes: Partial<OpcoesTermos> = {}
     }
     rel[i] = r;
   }
-  const ordem = termos.map((_, i) => i).sort((a, b) => rel[b] - rel[a]);
+  const pontuacao = (i: number) => (o.criterio === "frequencia" ? ocorr.get(termos[i])! + rel[i] * 1e-6 : o.criterio === "relevancia" ? rel[i] : rel[i] * Math.log(1 + ocorr.get(termos[i])!));
+  const ordem = termos.map((_, i) => i).sort((a, b) => pontuacao(b) - pontuacao(a));
   const docsDe = (i: number) => porDoc.map((_, d) => d).filter((d) => docsComTermos[d].includes(i));
   const nManter = Math.min(Math.max(1, Math.round(n * o.fracao)), o.maxItens && o.maxItens > 0 ? o.maxItens : Infinity);
   const manter = new Set(ordem.slice(0, nManter));
@@ -211,5 +217,5 @@ export function mapaDeTermos(docs: string[], opcoes: Partial<OpcoesTermos> = {},
     return { id: String(i + 1), rotulo: t.termo, pesos: { [nomePeso]: t.ocorrencias }, pontuacoes: pont, docs: t.docs };
   });
   const mapa = { itens, links: r.links, nomesPesos: [nomePeso], nomesPontuacoes: [...new Set(itens.flatMap((i) => Object.keys(i.pontuacoes)))] };
-  return finalizarConjuntos(mapa, opcoes.soMaior);
+  return finalizarConjuntos(mapa, opcoes.soMaior, opcoes.poda);
 }

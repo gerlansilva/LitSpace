@@ -186,3 +186,21 @@ https://gerlansilva.github.io/LitSpace/?mapa=ENDEREÇO_DO_MAPA&rede=ENDEREÇO_DA
 ## Salvar e reabrir o projeto (.litscape)
 
 Em **Arquivo > Exportar**, o botão *Salvar projeto (.litscape)…* grava um único arquivo com o mapa como está agora: renomeações e mesclagens de itens, nomes e cores dos clusters, aba, paleta e opções de aparência. Para continuar depois, use *Abrir…* ou arraste o arquivo para a janela. Mapas criados a partir de documentos guardam também os documentos, então a tabela, a mesclagem e a comparação de períodos continuam disponíveis. O arquivo é um JSON comum, e cada projeto fica só no seu computador.
+
+
+## Análises avançadas
+
+Com um mapa criado a partir de documentos (Scopus, Web of Science, RIS ou OpenAlex), o botão **Análises** da barra do mapa abre quatro telas:
+
+- **Linha do tempo**: uma faixa por cluster; cada item fica no ano médio dos documentos em que aparece. O tamanho indica o peso, e as curvas ligam os itens mais associados.
+- **Picos de atividade**: itens cuja frequência subiu de forma abrupta em relação ao total de documentos de cada ano (Kleinberg, 2002). As barras vermelhas marcam o período do pico.
+- **Qualidade dos clusters**: silhueta de cada cluster e do mapa, e modularidade (Q). Valores perto de 1 indicam clusters coesos e bem separados.
+- **Itens-ponte**: itens com maior intermediação, que ligam clusters diferentes.
+
+## Poda de ligações
+
+No assistente **Criar**, "Poda de ligações" reduz o emaranhado de linhas: **Pathfinder** mantém só as ligações que nenhum caminho alternativo mais forte supera; **Árvore geradora** mantém o mínimo para conectar tudo. Em mapas de termos o Pathfinder já vem marcado.
+
+## Exportar para Gephi e Pajek
+
+No painel Arquivo, em Exportar: **GraphML** e **GEXF** (Gephi, Cytoscape, yEd, NetworkX) e **Pajek** (.net e .clu, com os clusters).

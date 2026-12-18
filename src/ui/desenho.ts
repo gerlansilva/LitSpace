@@ -387,7 +387,7 @@ export function desenharDensidade(ctx: CanvasRenderingContext2D, e: Estado, g: G
     if (it.x === undefined || it.y === undefined) continue;
     const [sx, sy] = paraTela(g, it.x, it.y);
     const txt = truncar(it.rotulo, o.comprimentoMax);
-    const tam = (8 + 10 * o.variacaoRotulo * nrm[i] + 3 * (1 - o.variacaoRotulo)) * o.escala;
+    const tam = (9.5 + 10 * o.variacaoRotulo * nrm[i] + 3 * (1 - o.variacaoRotulo)) * o.escala;
     ctx.font = `600 ${tam}px "${o.fonte}", Inter, system-ui, sans-serif`;
     const larg = ctx.measureText(txt).width;
     const caixa = { x0: sx - larg / 2 - 2, x1: sx + larg / 2 + 2, y0: sy - tam / 2 - 1, y1: sy + tam / 2 + 1 };

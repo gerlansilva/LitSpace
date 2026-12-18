@@ -161,13 +161,15 @@ function figuraPicos(linhas: LinhaPico[], anos: number[], titulo: string): strin
 export type AbaAv = "tempo" | "picos" | "qualidade" | "pontes";
 
 export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
-  const m = e.mapa;
+  let m = e.mapa;
   if (!m) return;
   const { fundo, cx, info } = modalBase("Análises avançadas", { fechar: () => fim() });
   cx.classList.add("separados-modal");
-  const fim = () => { fundo.remove(); document.removeEventListener("keydown", tecla); };
-  const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") fim(); };
+  const aoAtualizarMapa = () => { if (!e.mapa) return; m = e.mapa; tempo = undefined; mostrar(atual); };
+  const fim = () => { fundo.remove(); document.removeEventListener("keydown", tecla); window.removeEventListener("litspace:mapa-atualizado", aoAtualizarMapa); };
+  const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape" && [...document.querySelectorAll(".modal-fundo")].pop() === fundo) fim(); };
   document.addEventListener("keydown", tecla);
+  window.addEventListener("litspace:mapa-atualizado", aoAtualizarMapa);
   fundo.onclick = (ev) => { if (ev.target === fundo) fim(); };
   const abas = document.createElement("div");
   abas.className = "tabela-abas";
@@ -177,10 +179,14 @@ export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
   cx.append(abas, corpo);
   const nomes: [AbaAv, string][] = [["tempo", "Tempo"], ["picos", "Picos"], ["qualidade", "Qualidade"], ["pontes", "Pontes"]];
   let tempo: DadosTempo | null | undefined;
-  const dadosT = () => (tempo === undefined ? (tempo = dadosTempo(m)) : tempo);
+  let atual: AbaAv = aba;
+  const dadosT = () => (tempo === undefined ? (tempo = dadosTempo(m!)) : tempo);
   const semAnos = '<p class="sobre">Esta análise precisa de documentos com ano de publicação (mapas criados a partir de Scopus, Web of Science, RIS ou OpenAlex).</p>';
 
   const mostrar = (a: AbaAv) => {
+    atual = a;
+    const mapa = m;
+    if (!mapa) return;
     abas.innerHTML = "";
     acoesBox.innerHTML = "";
     const TITULOS: Record<AbaAv, string> = { tempo: "Linha do tempo por cluster", picos: "Picos de atividade (Kleinberg)", qualidade: "Qualidade dos clusters (silhueta)", pontes: "Itens-ponte (intermediação)" };
@@ -200,11 +206,11 @@ export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
       const t = dadosT();
       info("Itens cuja frequência subiu de forma abrupta em certo período, em relação ao total de documentos de cada ano (método de Kleinberg, 2002). Barras vermelhas: o pico.");
       if (!t) { corpo.innerHTML = semAnos; return; }
-      const linhas = m.itens.map((it, i) => ({ it, i, p: picosKleinberg(t.anos, t.porAno[i], t.totalPorAno) })).filter((x) => x.p.length).sort((x, y) => Math.max(...y.p.map((q) => q.peso)) - Math.max(...x.p.map((q) => q.peso)));
+      const linhas = mapa.itens.map((it, i) => ({ it, i, p: picosKleinberg(t.anos, t.porAno[i], t.totalPorAno) })).filter((x) => x.p.length).sort((x, y) => Math.max(...y.p.map((q) => q.peso)) - Math.max(...x.p.map((q) => q.peso)));
       corpo.innerHTML = (linhas.length ? `<div class="tabela-area"><table class="tabela"><thead><tr><th>Item</th><th>Cluster</th><th>Período do pico</th><th>Força</th><th>Documentos por ano</th></tr></thead><tbody>${linhas.slice(0, 80).map(({ it, i, p }) => { const q = p.reduce((a, b) => (b.peso > a.peso ? b : a)); return `<tr><td>${esc(it.rotulo)}</td><td><span class="pt" style="background:${css(corCluster(it.cluster ?? 0, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, it.cluster))}</td><td class="num">${q.inicio}–${q.fim}</td><td class="num">${q.peso.toFixed(1)}</td><td>${minibarras(t.porAno[i], p, t.anos)}</td></tr>`; }).join("")}</tbody></table></div>` : '<p class="sobre">Nenhum item teve pico nítido neste conjunto.</p>');
       if (linhas.length) {
-        const topN = linhasDePicos(m, t, 25);
-        const tit = m.config?.analise === "cocitacao" ? `As ${topN.length} referências com os maiores picos de citação` : `Os ${topN.length} itens com os maiores picos de frequência`;
+        const topN = linhasDePicos(mapa, t, 25);
+        const tit = mapa.config?.analise === "cocitacao" ? `As ${topN.length} referências com os maiores picos de citação` : `Os ${topN.length} itens com os maiores picos de frequência`;
         const svg = figuraPicos(topN, t.anos, tit);
         acoesBox.append(grupoSeg(
           botaoIcone(ICONES.imagem, "Figura PNG, 17 cm, 300 dpi", async () => void salvarArquivo("picos-17cm-300dpi.png", await svgParaPng(svg, 17, 300), "image/png"), "", "PNG"),
@@ -214,18 +220,18 @@ export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
         const prev = document.createElement("div"); prev.className = "fig-picos"; prev.innerHTML = svg; corpo.prepend(prev);
       }
     } else if (a === "qualidade") {
-      const s = silhueta(m);
-      const q = modularidade(m.links, m.itens.map((i) => i.cluster ?? 0), 1);
+      const s = silhueta(mapa);
+      const q = modularidade(mapa.links, mapa.itens.map((i) => i.cluster ?? 0), 1);
       const lin = [...s.porCluster].sort((x, y) => y[1].media - x[1].media);
       info("Silhueta perto de 1: cluster coeso e bem separado; perto de 0: misturado com os vizinhos; negativa: itens que parecem de outro cluster.");
       corpo.innerHTML = `<div class="kpis kpis-s"><div class="kpi"><b>${s.geral.toFixed(2)}</b><span>silhueta geral</span></div><div class="kpi"><b>${q.toFixed(2)}</b><span>modularidade (Q)</span></div></div><div class="tabela-area"><table class="tabela"><thead><tr><th>Cluster</th><th>Itens</th><th>Silhueta</th><th></th></tr></thead><tbody>${lin.map(([c, v]) => `<tr><td><span class="pt" style="background:${css(corCluster(c, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, c))}</td><td class="num">${v.itens}</td><td class="num">${v.media.toFixed(2)}</td><td><div style="height:8px;width:${Math.max(2, Math.round(Math.max(0, v.media) * 140))}px;background:${css(corCluster(c, e.opcoes.coresCluster))};border-radius:4px"></div></td></tr>`).join("")}</tbody></table></div>`;
     } else {
-      const b = intermediacao(m);
-      const outros = m.itens.map(() => new Set<number>());
-      for (const l of m.links) { const ca = m.itens[l.a].cluster, cb = m.itens[l.b].cluster; if (ca !== undefined && cb !== undefined && ca !== cb) { outros[l.a].add(cb); outros[l.b].add(ca); } }
+      const b = intermediacao(mapa);
+      const outros = mapa.itens.map(() => new Set<number>());
+      for (const l of mapa.links) { const ca = mapa.itens[l.a].cluster, cb = mapa.itens[l.b].cluster; if (ca !== undefined && cb !== undefined && ca !== cb) { outros[l.a].add(cb); outros[l.b].add(ca); } }
       const top = b.map((v, i) => ({ v, i })).filter((x) => x.v > 0 && outros[x.i].size >= 1).sort((x, y) => y.v - x.v).slice(0, 25);
       info("Itens por onde passam os caminhos mais curtos entre outros itens (intermediação). Costumam ligar temas diferentes e indicam articulação entre clusters.");
-      corpo.innerHTML = `<div class="tabela-area"><table class="tabela"><thead><tr><th>Item</th><th>Cluster</th><th>Intermediação</th><th>Clusters ligados</th></tr></thead><tbody>${top.map(({ v, i }) => `<tr><td>${esc(m.itens[i].rotulo)}</td><td><span class="pt" style="background:${css(corCluster(m.itens[i].cluster ?? 0, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, m.itens[i].cluster))}</td><td class="num">${v.toFixed(2)}</td><td class="num">${outros[i].size}</td></tr>`).join("")}</tbody></table></div>`;
+      corpo.innerHTML = `<div class="tabela-area"><table class="tabela"><thead><tr><th>Item</th><th>Cluster</th><th>Intermediação</th><th>Clusters ligados</th></tr></thead><tbody>${top.map(({ v, i }) => `<tr><td>${esc(mapa.itens[i].rotulo)}</td><td><span class="pt" style="background:${css(corCluster(mapa.itens[i].cluster ?? 0, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, mapa.itens[i].cluster))}</td><td class="num">${v.toFixed(2)}</td><td class="num">${outros[i].size}</td></tr>`).join("")}</tbody></table></div>`;
     }
   };
   mostrar(aba);

@@ -7,7 +7,7 @@ import { ContextoSvg } from "./svg";
 import { salvarArquivo } from "./arquivos";
 import { adicionarPesosPadrao, classificarArquivo, estatisticas, montarMapa } from "../core/leitura";
 import { NOME_FAMILIA, TEXTO_FAMILIA, REL, ehRef, criarMemoria, configInicial, motivoIndisponivel, relDe, tituloAnalise, unDe } from "./relacoes-ui";
-import { renderDetalhe, abrirTabela, pedirTexto, escolherMesclagem, abrirAjuda, ativarModal, botaoIcone, grupoSeg, infoRecolhivel } from "./detalhes";
+import { renderDetalhe, abrirTabela, pedirTexto, escolherMesclagem, abrirAjuda, ativarModal, botaoIcone, grupoSeg, infoRecolhivel, type AcoesRede } from "./detalhes";
 import { textoLeitura } from "./ajuda";
 import { abrirComparacao } from "./comparar";
 import { abrirClustersSeparados } from "./separados";
@@ -30,6 +30,7 @@ import { agrupar, CLUSTER_PADRAO } from "../core/cluster";
 import { LAYOUT_PADRAO, rotacionar, type Normalizacao } from "../core/layout";
 import type { Item, Link, Mapa } from "../core/tipos";
 import { mesclarItens } from "../core/mesclar";
+import { atualizarPesosDeLigacao, definirCluster, renomearNoMapa, removerItens } from "../core/editar";
 import { aceitaFracionada, aceitaTopPorAno, criarContador, ehReferencias, ehTermos, herdarClusters, parametrosDe, refiltrar, type Contador, type ParametrosDados } from "../core/refiltrar";
 import type { OpcoesBib } from "../core/bibliografia";
 
@@ -57,6 +58,13 @@ export function iniciar(raiz: HTMLElement) {
   if (typeof sessao.paleta === "string" && sessao.paleta in PALETAS) paletaAtiva.nome = sessao.paleta;
   let timerSessao: ReturnType<typeof setTimeout> | undefined;
   const agendarSalvar = () => { clearTimeout(timerSessao); timerSessao = setTimeout(() => salvarSessao(e), 400); };
+  /** Aviso passageiro na barra de status (os erros e o "calculando" continuam fixos até serem substituídos). */
+  let timerAviso: ReturnType<typeof setTimeout> | undefined;
+  function avisar(texto: string) {
+    mensagem = texto;
+    clearTimeout(timerAviso);
+    timerAviso = setTimeout(() => { if (mensagem === texto) { mensagem = ""; montarStatus(); } }, 5000);
+  }
   const layoutOp = { ...LAYOUT_PADRAO };
   const clusterOp = { ...CLUSTER_PADRAO };
   let graus = 90;
@@ -95,20 +103,26 @@ export function iniciar(raiz: HTMLElement) {
     if (!f || !e.mapa) return;
     futuro.push(foto(!!f.dados));
     aplicar(f);
+    clearTimeout(timerAviso);
+    mensagem = "";
     montarAbas();
     montarStatus();
     montarEsquerda();
     redesenhar();
+    window.dispatchEvent(new Event("litspace:mapa-atualizado"));
   }
   function refazer() {
     const f = futuro.pop();
     if (!f || !e.mapa) return;
     passado.push(foto(!!f.dados));
     aplicar(f);
+    clearTimeout(timerAviso);
+    mensagem = "";
     montarAbas();
     montarStatus();
     montarEsquerda();
     redesenhar();
+    window.dispatchEvent(new Event("litspace:mapa-atualizado"));
   }
 
   raiz.innerHTML = "";
@@ -147,16 +161,48 @@ export function iniciar(raiz: HTMLElement) {
   let selAnt: number | null | undefined = undefined;
   let mapaAnt: unknown = undefined;
   function selecionarItem(i: number) { e.selecionado = i; focar(i); }
-  async function renomearItem(i: number) {
+  /** Acabamento comum depois de qualquer correção feita na própria rede: redesenha, recalcula contagens e reabre os detalhes. */
+  function aoEditarRede() {
+    if (!e.mapa) return;
+    e.hover = null;
+    selAnt = undefined;
+    if (e.clusterFoco !== null && !e.mapa.itens.some((it) => it.cluster === e.clusterFoco)) { e.clusterFoco = null; focoBarra.style.display = "none"; }
+    montarStatus();
+    montarEsquerda();
+    montarFoco();
+    redesenhar();
+    window.dispatchEvent(new Event("litspace:mapa-atualizado"));
+  }
+  async function renomearItem(i: number, rotulo?: string) {
     const it = e.mapa?.itens[i];
     if (!it) return;
-    const v = await pedirTexto("Renomear item", it.rotulo);
+    const v = rotulo !== undefined ? rotulo.trim() : await pedirTexto("Renomear item na rede", it.rotulo);
     if (!v || v === it.rotulo) return;
     guardar();
-    it.rotulo = v;
-    selAnt = undefined;
-    montarEsquerda();
-    redesenhar();
+    e.mapa = renomearNoMapa(e.mapa!, i, v);
+    avisar("Nome do item atualizado na rede. Ctrl+Z desfaz.");
+    aoEditarRede();
+  }
+  async function mudarClusterItem(i: number, cluster: number | undefined) {
+    const it = e.mapa?.itens[i];
+    if (!it || it.cluster === cluster) return;
+    guardar();
+    e.mapa = definirCluster(e.mapa!, [i], cluster);
+    avisar("Cluster do item atualizado na rede. Ctrl+Z desfaz.");
+    aoEditarRede();
+  }
+  async function excluirItens(indices: number[]) {
+    const m = e.mapa;
+    if (!m) return;
+    const validos = [...new Set(indices)].filter((i) => m.itens[i]);
+    if (!validos.length) return;
+    if (validos.length >= m.itens.length) { avisar("A rede precisa manter pelo menos um item."); montarStatus(); return; }
+    const sel = e.selecionado;
+    guardar();
+    e.mapa = removerItens(m, validos);
+    if (sel !== null) e.selecionado = validos.includes(sel) ? null : sel - validos.filter((i) => i < sel).length;
+    avisar(validos.length === 1 ? "Item excluído da rede. Ctrl+Z desfaz." : `${validos.length} itens excluídos da rede. Ctrl+Z desfaz.`);
+    aoEditarRede();
   }
   async function mesclarItem(i: number) {
     const m = e.mapa;
@@ -164,15 +210,12 @@ export function iniciar(raiz: HTMLElement) {
     const r = await escolherMesclagem(e, i);
     if (!r) return;
     guardar();
-    e.mapa = mesclarItens(m, [i, ...r.indices], r.rotulo);
+    e.mapa = atualizarPesosDeLigacao(mesclarItens(m, [i, ...r.indices], r.rotulo));
     e.selecionado = null;
-    e.hover = null;
-    selAnt = undefined;
-    montarStatus();
-    montarEsquerda();
-    legendar();
-    redesenhar();
+    avisar("Itens mesclados na rede. Ctrl+Z desfaz.");
+    aoEditarRede();
   }
+  const acoesRede: AcoesRede = { renomear: renomearItem, mesclar: mesclarItem, excluir: (i) => excluirItens([i]), mudarCluster: mudarClusterItem };
   async function renomearCluster(c: number) {
     const v = await pedirTexto(`Renomear cluster ${c}`, nomeDoCluster(e, c));
     if (v === null) return;
@@ -184,7 +227,7 @@ export function iniciar(raiz: HTMLElement) {
   function fecharDetalhe() { e.selecionado = null; redesenhar(); }
   function redesenhar() {
     agendarSalvar();
-    if (selAnt !== e.selecionado || mapaAnt !== e.mapa) { selAnt = e.selecionado; mapaAnt = e.mapa; renderDetalhe(e, detalhe, selecionarItem, fecharDetalhe, { renomear: renomearItem, mesclar: mesclarItem }); }
+    if (selAnt !== e.selecionado || mapaAnt !== e.mapa) { selAnt = e.selecionado; mapaAnt = e.mapa; renderDetalhe(e, detalhe, selecionarItem, fecharDetalhe, acoesRede); }
     const dpr = window.devicePixelRatio || 1;
     const w = tela.clientWidth, hh = tela.clientHeight;
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(hh * dpr)) {
@@ -532,7 +575,7 @@ export function iniciar(raiz: HTMLElement) {
     it(ICONES.analises, "Picos", "Kleinberg", "Picos de atividade (Kleinberg)", () => abrirAnalises(e, "picos"));
     it(ICONES.qualidade, "Qualidade", "silhueta", "Qualidade dos clusters (silhueta)", () => abrirAnalises(e, "qualidade"));
     it(ICONES.pontes, "Pontes", "intermediação", "Itens-ponte (intermediação)", () => abrirAnalises(e, "pontes"));
-    it(ICONES.tabela, "Tabela", "itens e documentos", "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem));
+    it(ICONES.tabela, "Tabela", "itens e documentos", "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem, acoesRede));
     it(ICONES.clusters, "Clusters", "um de cada vez", "Ver um cluster de cada vez", () => abrirClustersSeparados(e, (c) => focarCluster(c)));
     if (regs) it(ICONES.metricas, "Métricas do corpus", "", "Métricas do corpus, países, instituições, mais citados e colaboração", () => abrirMetricas(e));
     trilho.append(lista);
@@ -1221,7 +1264,7 @@ export function iniciar(raiz: HTMLElement) {
       .filter(([, v]) => v !== undefined)
       .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${(v as number).toLocaleString("pt-BR", { maximumFractionDigits: 3 })}</td></tr>`)
       .join("");
-    info.innerHTML = `<h4>${esc(it.rotulo)}</h4>${it.cluster !== undefined ? `<div>Cluster: ${it.cluster}</div>` : ""}<table>${linhas}</table>${it.descricao ? `<div>${sanitizarHtml(it.descricao)}</div>` : ""}`;
+    info.innerHTML = `<h4>${esc(it.rotulo)}</h4>${it.cluster !== undefined ? `<div>Cluster: ${esc(nomeDoCluster(e, it.cluster))}</div>` : ""}<table>${linhas}</table>${it.descricao ? `<div>${sanitizarHtml(it.descricao)}</div>` : ""}`;
     info.classList.add("on");
     posicionarInfo(x, y);
   }
@@ -1332,7 +1375,7 @@ export function iniciar(raiz: HTMLElement) {
     else if (ev.key === "[" || ev.key === "PageUp") passarCluster(-1);
     else if (/^[1-9]$/.test(ev.key) && idsClusters()[+ev.key - 1] !== undefined && !ev.ctrlKey && !ev.metaKey) focarCluster(idsClusters()[+ev.key - 1]);
     else if (ev.key === "?" && e.mapa) abrirAjuda(textoLeitura(e));
-    else if ((ev.key === "t" || ev.key === "T") && e.mapa && !ev.ctrlKey && !ev.metaKey) abrirTabela(e, selecionarItem);
+    else if ((ev.key === "t" || ev.key === "T") && e.mapa && !ev.ctrlKey && !ev.metaKey) abrirTabela(e, selecionarItem, acoesRede);
     else if (ev.key === "ArrowLeft") { e.vista.cx -= passo; redesenhar(); }
     else if (ev.key === "ArrowRight") { e.vista.cx += passo; redesenhar(); }
     else if (ev.key === "ArrowUp") { e.vista.cy += passo; redesenhar(); }

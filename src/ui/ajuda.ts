@@ -33,6 +33,9 @@ export function textoLeitura(e: Estado): string {
     partes.push(`<h4>Cores nesta aba (Densidade)</h4><ul><li>A cor mostra a <b>densidade de itens</b> numa região: da cor mais escura da escala (poucos itens, de pouco peso) à mais clara (muitos itens, de muito peso).</li>
       <li>As regiões mais claras são os temas centrais; as mais escuras são periféricas.</li></ul>`);
   }
+  partes.push(`<h4>Corrigir a rede</h4><ul><li>Clique em um item para abrir os detalhes: use os ícones para renomear, mesclar sinônimos, trocar de cluster ou excluir o item da rede.</li>
+    <li>Na <b>Tabela</b> (tecla T), edite o nome, o cluster, mescle ou exclua direto nas linhas. O mapa, os detalhes e as métricas são atualizados na hora.</li>
+    <li>As correções valem só para esta rede (o corpus não é alterado) e entram no histórico: Ctrl+Z desfaz e Ctrl+Shift+Z refaz.</li></ul>`);
   partes.push(`<h4>Cuidados</h4><ul><li>O mapa descreve <b>co-ocorrência</b>, não causa nem qualidade.</li>
     <li>Uma amostra pequena ou termos genéricos distorcem os grupos; use a frequência mínima e mescle sinônimos para limpar.</li>
     <li>Só o maior conjunto de itens conectados é exibido.</li></ul>`);

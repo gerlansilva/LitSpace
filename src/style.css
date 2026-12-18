@@ -525,3 +525,19 @@ input[type=checkbox] { width:14px; height:14px; }
 
 .titulo-analise { display:flex; align-items:center; gap:12px; pointer-events:auto; color:inherit; }
 .titulo-analise .tit-txt { font-size:var(--fs-s); font-weight:600; color:var(--suave); }
+
+/* Correção da rede: painel do item, tabela editável e ações */
+.detalhe-ed { display:flex; align-items:center; gap:6px; }
+.detalhe-ed-rot { font-size:var(--fs-s, 12px); color:var(--suave); white-space:nowrap; }
+.detalhe-ed select { flex:1; min-width:0; font:inherit; padding:3px 8px; height:var(--ctl-s, 28px); border:1px solid #b8bfcc; border-radius:8px; background:#fff; color:var(--texto); }
+.detalhe-topo strong { min-width:0; cursor:default; }
+.tabela-dica { margin:0; }
+.tabela .th-acoes, .tabela .acoes-td { text-align:right; white-space:nowrap; width:1%; }
+.tabela .acoes-td .ib, .tabela .ib-sm { width:24px; height:24px; }
+.tabela .ib-sm svg { width:14px; height:14px; }
+.tabela .acoes-td .ib:last-child:hover:not(:disabled) { background:#fef3f2; color:#b42318; }
+.tabela .edit-inline { width:100%; min-width:120px; padding:3px 7px; font:inherit; border:1px solid var(--destaque); border-radius:7px; background:#fff; color:var(--texto); }
+.tabela select.cl-sel { max-width:190px; padding:2px 5px; border:1px solid transparent; border-radius:7px; background:transparent; font:inherit; color:inherit; cursor:pointer; text-overflow:ellipsis; }
+.tabela select.cl-sel:hover, .tabela select.cl-sel:focus-visible { border-color:var(--borda); background:#fff; }
+.tabela tbody tr:hover .cl-sel { border-color:transparent; }
+.tabela tbody tr:hover .cl-sel:hover { border-color:var(--borda); background:#fff; }

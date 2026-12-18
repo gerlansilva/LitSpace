@@ -2,6 +2,7 @@ import { nomeDoCluster, type Estado } from "./estado";
 import { corCluster, css } from "./paletas";
 import { salvarArquivo } from "./arquivos";
 import type { Mapa } from "../core/tipos";
+import { proximoCluster } from "../core/editar";
 import { ICONES } from "./icones";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -20,8 +21,16 @@ export function grau(m: Mapa): number[] {
   return g;
 }
 
+/** Ações de correção da rede oferecidas pelo painel do item e pela tabela (tudo recalculado no mapa atual). */
+export interface AcoesRede {
+  renomear: (i: number, rotulo?: string) => Promise<void> | void;
+  mesclar: (i: number) => Promise<void> | void;
+  excluir: (i: number) => Promise<void> | void;
+  mudarCluster: (i: number, cluster: number | undefined) => Promise<void> | void;
+}
+
 /** Painel de detalhes do item selecionado (sobre o mapa). */
-export function renderDetalhe(e: Estado, alvo: HTMLElement, selecionar: (i: number) => void, fechar: () => void, acoes?: { renomear: (i: number) => void; mesclar: (i: number) => void }) {
+export function renderDetalhe(e: Estado, alvo: HTMLElement, selecionar: (i: number) => void, fechar: () => void, acoes?: AcoesRede) {
   const m = e.mapa;
   const i = e.selecionado;
   alvo.innerHTML = "";
@@ -29,8 +38,15 @@ export function renderDetalhe(e: Estado, alvo: HTMLElement, selecionar: (i: numb
   const it = m.itens[i];
   alvo.style.display = "flex";
   const cor = css(corCluster(it.cluster, e.opcoes.coresCluster));
-  const topo = el("div", { class: "detalhe-topo" }, `<span class="pt" style="background:${cor}"></span><strong>${esc(it.rotulo)}</strong>`);
-  if (acoes) topo.append(botaoIcone(ICONES.editar, "Renomear item", () => acoes.renomear(i)), botaoIcone(ICONES.mesclar, "Mesclar com sinônimos (ex.: singular e plural)", () => acoes.mesclar(i)));
+  const topo = el("div", { class: "detalhe-topo" }, `<span class="pt" style="background:${cor}"></span><strong${acoes ? ' title="Duplo clique para renomear"' : ""}>${esc(it.rotulo)}</strong>`);
+  if (acoes) {
+    topo.querySelector("strong")!.ondblclick = () => void acoes.renomear(i);
+    topo.append(
+      botaoIcone(ICONES.editar, "Renomear item", () => void acoes.renomear(i)),
+      botaoIcone(ICONES.mesclar, "Mesclar com sinônimos (ex.: singular e plural)", () => void acoes.mesclar(i)),
+      botaoIcone(ICONES.lixeira, "Excluir item do mapa (Ctrl+Z desfaz)", () => void acoes.excluir(i)),
+    );
+  }
   topo.append(botaoIcone(ICONES.fechar, "Fechar detalhes (Esc)", fechar));
   const metricas = [
     it.cluster !== undefined ? esc(nomeDoCluster(e, it.cluster)) : "",
@@ -38,6 +54,20 @@ export function renderDetalhe(e: Estado, alvo: HTMLElement, selecionar: (i: numb
     ...Object.entries(it.pontuacoes).map(([k, v]) => `${esc(k)}: <b>${fmt(v)}</b>`),
   ].filter(Boolean);
   alvo.append(topo, el("div", { class: "detalhe-met" }, metricas.join(" · ")));
+  if (acoes) {
+    const cs = [...new Set(m.itens.map((x) => x.cluster).filter((c): c is number => c !== undefined))].sort((a, b) => a - b);
+    const novo = proximoCluster(m);
+    const box = el("div", { class: "detalhe-ed" });
+    const s = el("select", { "aria-label": "Cluster do item", title: "Mover o item para outro cluster" });
+    const add = (valor: string, texto: string, sel = false) => { const o = document.createElement("option"); o.value = valor; o.textContent = texto; o.selected = sel; s.append(o); };
+    if (it.cluster === undefined) add("", "Sem cluster", true);
+    for (const c of cs) add(String(c), nomeDoCluster(e, c), it.cluster === c);
+    if (it.cluster !== undefined) add("", "Sem cluster");
+    add("__novo", `+ Novo cluster (${novo})`);
+    s.onchange = () => { const v = s.value; void acoes.mudarCluster(i, v === "" ? undefined : v === "__novo" ? novo : Number(v)); };
+    box.append(el("span", { class: "detalhe-ed-rot" }, "Cluster"), s);
+    alvo.append(box);
+  }
   // vizinhos mais fortes
   const viz = m.links
     .filter((l) => l.a === i || l.b === i)
@@ -71,47 +101,67 @@ export function renderDetalhe(e: Estado, alvo: HTMLElement, selecionar: (i: numb
 
 type Col = { nome: string; valor: (i: number) => string | number | undefined; num?: boolean };
 
-/** Janela com tabelas ordenáveis de itens e de documentos. */
-export function abrirTabela(e: Estado, selecionar: (i: number) => void) {
-  const m = e.mapa;
-  if (!m) return;
-  const regs = m.registros;
-  const g = grau(m);
+function botaoAcao(icone: string, titulo: string, on: () => void | Promise<void>): HTMLButtonElement {
+  const b = botaoIcone(icone, titulo, undefined, "ib-sm");
+  b.onclick = (ev) => { ev.stopPropagation(); void on(); };
+  return b;
+}
+
+/** Janela com tabelas ordenáveis de itens e de documentos; na aba Itens, a rede pode ser corrigida ali mesmo. */
+export function abrirTabela(e: Estado, selecionar: (i: number) => void, acoes?: AcoesRede) {
+  if (!e.mapa) return;
+  const M = () => e.mapa!;
   let aba: "itens" | "docs" = "itens";
   let filtro = "";
   let soSel = true;
   let ordem: { col: number; asc: boolean } = { col: 1, asc: false };
+  let editando: number | null = null;
+  let rolagem = 0;
   const fundo = el("div", { class: "modal-fundo", role: "dialog", "aria-modal": "true", "aria-label": "Tabela" });
   const cx = el("div", { class: "modal tabela-modal" });
   fundo.append(cx);
-  const fechar = () => { fundo.remove(); document.removeEventListener("keydown", tecla); };
-  const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") fechar(); };
+  const aoAtualizarMapa = () => { if (fundo.isConnected) pintar(); };
+  const fechar = () => { fundo.remove(); document.removeEventListener("keydown", tecla); window.removeEventListener("litspace:mapa-atualizado", aoAtualizarMapa); };
+  const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape" && [...document.querySelectorAll(".modal-fundo")].pop() === fundo) fechar(); };
   document.addEventListener("keydown", tecla);
+  window.addEventListener("litspace:mapa-atualizado", aoAtualizarMapa);
   fundo.onclick = (ev) => { if (ev.target === fundo) fechar(); };
 
-  const colunasItens = (): Col[] => [
-    { nome: "Item", valor: (i) => m.itens[i].rotulo },
-    { nome: "Cluster", valor: (i) => m.itens[i].cluster, num: true },
-    ...m.nomesPesos.map((n): Col => ({ nome: n, valor: (i) => m.itens[i].pesos[n], num: true })),
-    ...m.nomesPontuacoes.map((n): Col => ({ nome: n, valor: (i) => m.itens[i].pontuacoes[n], num: true })),
-    { nome: "Força total dos links", valor: (i) => Math.round(g[i] * 100) / 100, num: true },
-  ];
-  const colunasDocs = (): Col[] => [
-    { nome: "Título", valor: (d) => regs![d].titulo },
-    { nome: "Autores", valor: (d) => autoresCurtos(regs![d].autores) },
-    { nome: "Ano", valor: (d) => regs![d].ano, num: true },
-    { nome: "Fonte", valor: (d) => regs![d].fonte },
-    { nome: "Citações", valor: (d) => regs![d].citacoes, num: true },
-    { nome: "DOI", valor: (d) => regs![d].doi },
-  ];
+  const colunasItens = (m: Mapa): Col[] => {
+    const cols: Col[] = [
+      { nome: "Item", valor: (i) => m.itens[i].rotulo },
+      { nome: "Cluster", valor: (i) => m.itens[i].cluster, num: true },
+      ...m.nomesPesos.map((n): Col => ({ nome: n, valor: (i) => m.itens[i].pesos[n], num: true })),
+      ...m.nomesPontuacoes.map((n): Col => ({ nome: n, valor: (i) => m.itens[i].pontuacoes[n], num: true })),
+    ];
+    // Quando o peso já existe no mapa, ele é mantido em dia pelas edições; evita a coluna repetida.
+    if (!m.nomesPesos.includes("Força total dos links")) {
+      const g = grau(m);
+      cols.push({ nome: "Força total dos links", valor: (i) => Math.round(g[i] * 100) / 100, num: true });
+    }
+    return cols;
+  };
+  const colunasDocs = (m: Mapa): Col[] => {
+    const regs = m.registros!;
+    return [
+      { nome: "Título", valor: (d) => regs[d].titulo },
+      { nome: "Autores", valor: (d) => autoresCurtos(regs[d].autores) },
+      { nome: "Ano", valor: (d) => regs[d].ano, num: true },
+      { nome: "Fonte", valor: (d) => regs[d].fonte },
+      { nome: "Citações", valor: (d) => regs[d].citacoes, num: true },
+      { nome: "DOI", valor: (d) => regs[d].doi },
+    ];
+  };
 
   const linhasAtuais = () => {
-    const cols = aba === "itens" ? colunasItens() : colunasDocs();
+    const m = M();
+    const cols = aba === "itens" ? colunasItens(m) : colunasDocs(m);
     let idx: number[];
     if (aba === "itens") idx = m.itens.map((_, i) => i);
     else {
+      const regs = m.registros ?? [];
       const sel = e.selecionado !== null ? m.itens[e.selecionado]?.docs : undefined;
-      idx = soSel && sel ? [...sel] : regs!.map((_, d) => d);
+      idx = soSel && sel ? [...sel] : regs.map((_, d) => d);
     }
     const f = filtro.trim().toLowerCase();
     if (f) idx = idx.filter((i) => String(cols[0].valor(i) ?? "").toLowerCase().includes(f) || (aba === "docs" && String(cols[1].valor(i) ?? "").toLowerCase().includes(f)));
@@ -126,13 +176,15 @@ export function abrirTabela(e: Estado, selecionar: (i: number) => void) {
 
   const pintar = () => {
     cx.innerHTML = "";
+    const m = M();
     const topo = el("div", { class: "tabela-topo" }, "<h3>Tabela</h3>");
     topo.append(el("span", { class: "modal-cab-esp" }));
     const abas = el("div", { class: "painel-abas tabela-abas" });
-    for (const [k, nome] of [["itens", `Itens · ${m.itens.length}`], ...(regs ? [["docs", `Documentos · ${regs.length}`]] : [])] as [string, string][]) {
+    const listaAbas: [string, string][] = [["itens", `Itens · ${m.itens.length}`], ...(m.registros ? ([["docs", `Documentos · ${m.registros.length}`]] as [string, string][]) : [])];
+    for (const [k, nome] of listaAbas) {
       const b = el("button", { type: "button" }, nome);
       if (aba === k) b.className = "ativa";
-      b.onclick = () => { aba = k as "itens" | "docs"; ordem = aba === "itens" ? { col: 1, asc: false } : { col: 4, asc: false }; pintar(); };
+      b.onclick = () => { aba = k as "itens" | "docs"; editando = null; ordem = aba === "itens" ? { col: 1, asc: false } : { col: 4, asc: false }; pintar(); };
       abas.append(b);
     }
     const f = el("input", { type: "search", placeholder: aba === "itens" ? "Filtrar…" : "Título ou autor…", value: filtro });
@@ -141,15 +193,19 @@ export function abrirTabela(e: Estado, selecionar: (i: number) => void) {
     const x = botaoIcone(ICONES.fechar, "Fechar (Esc)", fechar, "modal-x");
     topo.append(abas, f, csv, x);
     cx.append(topo);
-    if (aba === "docs" && e.selecionado !== null && m.itens[e.selecionado]?.docs) {
-      const l = el("label", { class: "chk" }, `<input type="checkbox" ${soSel ? "checked" : ""}> Só documentos de “${esc(m.itens[e.selecionado].rotulo)}”`);
+    if (aba === "itens" && acoes) cx.append(el("p", { class: "sobre tabela-dica" }, "Edite direto nas linhas: renomeie, mude o cluster, mescle sinônimos ou exclua itens. O mapa, os detalhes e as métricas são atualizados na hora; Ctrl+Z desfaz."));
+    if (aba === "docs" && e.selecionado !== null && M().itens[e.selecionado]?.docs) {
+      const l = el("label", { class: "chk" }, `<input type="checkbox" ${soSel ? "checked" : ""}> Só documentos de “${esc(M().itens[e.selecionado].rotulo)}”`);
       l.querySelector("input")!.onchange = (ev) => { soSel = (ev.target as HTMLInputElement).checked; corpo(); };
       cx.append(l);
     }
     const area = el("div", { class: "tabela-area" });
     cx.append(area);
+    area.scrollTop = rolagem;
     const corpo = () => {
+      const m = M();
       const { cols, idx } = linhasAtuais();
+      if (area.isConnected) rolagem = area.scrollTop;
       area.innerHTML = "";
       const t = el("table", { class: "tabela" });
       const cab = el("tr");
@@ -160,23 +216,72 @@ export function abrirTabela(e: Estado, selecionar: (i: number) => void) {
         th.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); alterna(); } };
         cab.append(th);
       });
+      if (aba === "itens" && acoes) cab.append(el("th", { class: "th-acoes" }, "Ações"));
       t.append(el("thead").appendChild(cab).parentElement!);
       const tb = el("tbody");
+      const clusters = [...new Set(m.itens.map((it) => it.cluster).filter((c): c is number => c !== undefined))].sort((a, b) => a - b);
       for (const i of idx.slice(0, 1500)) {
+        const it = m.itens[i];
+        if (!it) continue;
         const tr = el("tr");
         cols.forEach((c, k) => {
           const v = c.valor(i);
           const td = el("td", c.num ? { class: "num" } : {}, v === undefined ? "—" : c.nome === "DOI" && v ? `<a href="https://doi.org/${encodeURI(String(v))}" target="_blank" rel="noopener noreferrer">${esc(String(v))}</a>` : esc(typeof v === "number" ? fmt(v) : String(v)));
-          if (aba === "itens" && k === 0) td.innerHTML = `<span class="pt" style="background:${css(corCluster(m.itens[i].cluster, e.opcoes.coresCluster))}"></span>${td.innerHTML}`;
+          if (aba === "itens" && k === 0) {
+            const cor = css(corCluster(it.cluster, e.opcoes.coresCluster));
+            if (acoes && editando === i) {
+              td.innerHTML = `<span class="pt" style="background:${cor}"></span>`;
+              const inp = el("input", { type: "text", class: "edit-inline", value: it.rotulo, "aria-label": "Novo nome do item" });
+              let feito = false;
+              const encerrar = async (salvar: boolean) => {
+                if (feito) return;
+                feito = true;
+                const valor = inp.value.trim();
+                editando = null;
+                if (salvar && valor && valor !== M().itens[i]?.rotulo) await acoes.renomear(i, valor);
+                pintar();
+              };
+              inp.onclick = (ev) => ev.stopPropagation();
+              inp.onkeydown = (ev) => { ev.stopPropagation(); if (ev.key === "Enter") { ev.preventDefault(); void encerrar(true); } else if (ev.key === "Escape") { ev.preventDefault(); feito = true; editando = null; pintar(); } };
+              inp.onblur = () => void encerrar(true);
+              td.append(inp);
+              setTimeout(() => { inp.focus(); inp.select(); }, 0);
+            } else {
+              td.innerHTML = `<span class="pt" style="background:${cor}"></span>${td.innerHTML}`;
+            }
+          } else if (aba === "itens" && k === 1 && acoes) {
+            td.innerHTML = `<span class="pt" style="background:${css(corCluster(it.cluster, e.opcoes.coresCluster))}"></span>`;
+            const s = el("select", { class: "cl-sel", "aria-label": `Cluster de ${it.rotulo}`, title: "Mover para outro cluster" });
+            const add = (valor: string, texto: string, sel: boolean) => { const o = document.createElement("option"); o.value = valor; o.textContent = texto; o.selected = sel; s.append(o); };
+            if (it.cluster === undefined) add("", "Sem cluster", true);
+            for (const c of clusters) add(String(c), nomeDoCluster(e, c), it.cluster === c);
+            if (it.cluster !== undefined) add("", "Sem cluster", false);
+            s.onclick = (ev) => ev.stopPropagation();
+            s.onchange = async () => { const valor = s.value; await acoes.mudarCluster(i, valor === "" ? undefined : Number(valor)); pintar(); };
+            td.append(s);
+          }
           tr.append(td);
         });
-        if (aba === "itens") { tr.style.cursor = "pointer"; tr.onclick = () => { fechar(); selecionar(i); }; }
+        if (aba === "itens" && acoes) {
+          const td = el("td", { class: "acoes-td" });
+          td.append(
+            botaoAcao(ICONES.editar, "Renomear item", () => { editando = i; corpo(); }),
+            botaoAcao(ICONES.mesclar, "Mesclar com sinônimos", async () => { editando = null; await acoes.mesclar(i); pintar(); }),
+            botaoAcao(ICONES.lixeira, "Excluir item do mapa (Ctrl+Z desfaz)", async () => { editando = null; await acoes.excluir(i); pintar(); }),
+          );
+          tr.append(td);
+        }
+        if (aba === "itens") {
+          tr.style.cursor = "pointer";
+          tr.onclick = () => { if (editando !== null) return; fechar(); selecionar(i); };
+        }
         tb.append(tr);
       }
       t.append(tb);
       area.append(t);
       if (idx.length > 1500) area.append(el("div", { class: "doc-m" }, `Mostrando 1500 de ${idx.length}. Use o filtro ou exporte o CSV.`));
       if (!idx.length) area.append(el("div", { class: "doc-m" }, "Nada encontrado."));
+      area.scrollTop = rolagem;
       csv.onclick = async () => {
         const q = (s: string) => `"${s.replace(/"/g, '""')}"`;
         const linhas = [cols.map((c) => q(c.nome)).join(";"), ...idx.map((i) => cols.map((c) => { const v = c.valor(i); return v === undefined ? "" : typeof v === "number" ? String(v).replace(".", ",") : q(String(v)); }).join(";"))];

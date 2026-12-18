@@ -18,7 +18,7 @@ import type { Poda, Similaridade } from "../core/poda";
 import { abrirAnalises } from "./avancadas";
 import { paraGexf, paraGraphml, paraPajek } from "../core/exportacao";
 import { rotularClusters } from "../core/rotulos";
-import { montarBoasVindas } from "./boasvindas";
+import { montarBoasVindas, CREDITOS } from "./boasvindas";
 import { criarProjeto, lerProjeto, pareceProjeto } from "./projeto";
 import { buscarCrossref, buscarOpenAlex, lerJsonApi, resolverRotulosOpenAlex } from "../core/apis";
 import { lerVocabulario } from "../core/vocabulario";
@@ -29,7 +29,7 @@ import { LAYOUT_PADRAO, rotacionar, type Normalizacao } from "../core/layout";
 import type { Item, Link, Mapa } from "../core/tipos";
 import { mesclarItens } from "../core/mesclar";
 
-type PainelAba = "arquivo" | "itens" | "analise";
+type PainelAba = "ver" | "itens" | "analise";
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, html = ""): HTMLElementTagNameMap[K] => {
   const el = document.createElement(tag);
@@ -42,7 +42,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 export function iniciar(raiz: HTMLElement) {
   const e: Estado = { mapa: null, nomeArquivo: "", aba: "rede", opcoes: OPCOES_PADRAO(), vista: { zoom: 1, cx: 0, cy: 0 }, hover: null, selecionado: null, clusterFoco: null, nomesCluster: new Map() };
   let telaInicial: () => void = () => {};
-  let painel: PainelAba = "arquivo";
+  let painel: PainelAba = "ver";
   let mensagem = "";
   let filtro = "";
   let agruparLista = true;
@@ -95,7 +95,7 @@ export function iniciar(raiz: HTMLElement) {
   const visao = h("div", { class: "visao" });
   const dir = h("div", { class: "lateral dir" });
   const status = h("div", { class: "status" });
-  app.append(lateral, visao, dir, status);
+  app.append(lateral, visao, status);
   raiz.append(app);
 
   const abas = h("div", { class: "abas" });
@@ -451,38 +451,84 @@ export function iniciar(raiz: HTMLElement) {
   }
 
   // ---------- painéis ----------
+  /** Faixa de opções (fita): abas curtas em cima e, embaixo, uma linha de botões com ícone e rótulo curto. */
+  type FitaAba = "arquivo" | "ver" | "analises" | "exportar" | "ajuda";
+  let fita: FitaAba = "arquivo";
   function montarAbas() {
     abas.innerHTML = "";
-    abas.setAttribute("role", "tablist");
-    (["rede", "sobreposicao", "densidade"] as Aba[]).forEach((a) => {
-      const b = h("button", { type: "button", role: "tab", title: T.abasTitulo[a], "aria-selected": String(e.aba === a) }, `<span class="aba-ic">${ICONES[a === "rede" ? "rede" : a === "sobreposicao" ? "tempo" : "densidade"]}</span>${T.abas[a]}`);
-      if (e.aba === a) b.className = "ativa";
-      b.onclick = () => {
-        e.aba = a;
-        montarAbas();
-        montarDireita();
-        redesenhar();
-      };
-      abas.append(b);
-    });
-    const esp = h("span", { class: "abas-esp" });
-    abas.append(esp);
-    const ic = (txt: string, titulo: string, on: () => void, off = false) => {
-      const b = h("button", { type: "button", class: txt.startsWith("<svg") ? "ic ic-svg" : "ic", title: titulo, "aria-label": titulo }, txt);
+    const topo = h("div", { class: "fita-abas" });
+    topo.setAttribute("role", "tablist");
+    const gav = h("button", { type: "button", class: "ic ic-svg gaveta", title: "Mostrar ou ocultar o painel lateral", "aria-label": "Mostrar ou ocultar o painel lateral" }, ICONES.painel);
+    gav.onclick = () => { app.classList.toggle("sem-lateral"); requestAnimationFrame(() => redesenhar()); };
+    const marca = h("button", { type: "button", class: "marca-min", title: "Tela inicial e créditos", "aria-label": "Tela inicial e créditos" }, `<img src="${import.meta.env.BASE_URL}icone.svg" alt="" height="26">`);
+    marca.onclick = () => telaInicial();
+    topo.append(gav, marca);
+    const NOMES: [FitaAba, string][] = [["arquivo", "Arquivo"], ["ver", "Visualização"], ["analises", "Análises"], ["exportar", "Exportar"], ["ajuda", "Ajuda"]];
+    for (const [k, nome] of NOMES) {
+      const b = h("button", { type: "button", role: "tab", "aria-selected": String(fita === k) }, nome);
+      if (fita === k) b.className = "ativa";
+      b.onclick = () => { fita = k; montarAbas(); };
+      topo.append(b);
+    }
+    topo.append(h("span", { class: "abas-esp" }));
+    const pq = (txt: string, titulo: string, on: () => void, off: boolean) => {
+      const b = h("button", { type: "button", class: "ic ic-svg", title: titulo, "aria-label": titulo }, txt);
       b.disabled = off || !e.mapa;
       b.onclick = on;
       return b;
     };
-    abas.append(
-      ic(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0),
-      ic(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0),
-      ic(ICONES.tabela, "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem)),
-      ic(ICONES.analises, "Análises: linha do tempo, picos, qualidade dos clusters e itens-ponte", () => abrirAnalises(e), !e.mapa),
-      ic(ICONES.clusters, "Ver clusters separados", () => abrirClustersSeparados(e, (c) => focarCluster(c))),
-      ic(ICONES.metricas, "Métricas do corpus: produção anual, países, instituições, autores, mais citados e colaboração", () => abrirMetricas(e), !e.mapa?.registros),
-      ic(ICONES.exportar, "Exportar figura, dados e projeto", () => abrirExportar(gruposExportar(), [{ rotulo: "Fundo transparente", tipo: "check", valor: expOp.transparente, on: (v) => (expOp.transparente = v as boolean) }, { rotulo: "Título na figura:", tipo: "texto", valor: expOp.titulo, on: (v) => (expOp.titulo = v as string) }])),
-      ic(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e))),
-    );
+    topo.append(pq(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0), pq(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0));
+
+    const linhaOp = h("div", { class: "fita-opcoes" });
+    const fb = (icone: string, rotulo: string, titulo: string, on: () => void, opts: { off?: boolean; sempre?: boolean; ativo?: boolean } = {}) => {
+      const b = h("button", { type: "button", class: "fb" + (opts.ativo ? " ativo" : ""), title: titulo, "aria-label": titulo }, `${icone}<span>${rotulo}</span>`);
+      b.disabled = !!opts.off || (!opts.sempre && !e.mapa);
+      b.onclick = on;
+      return b;
+    };
+    const sep = () => h("span", { class: "fb-sep" });
+    const exportOpcoes = () => [{ rotulo: "Fundo transparente", tipo: "check" as const, valor: expOp.transparente, on: (v: boolean | string) => (expOp.transparente = v as boolean) }, { rotulo: "Título na figura:", tipo: "texto" as const, valor: expOp.titulo, on: (v: boolean | string) => (expOp.titulo = v as string) }];
+    if (fita === "arquivo") {
+      linhaOp.append(
+        fb(ICONES.criar, "Criar", "Criar um mapa: importar Scopus, Web of Science, RIS, OpenAlex ou Crossref", () => abrirAssistente(), { sempre: true }),
+        fb(ICONES.abrir, "Abrir", "Abrir mapa e rede (formato do VOSviewer) ou projeto", () => entrada.click(), { sempre: true }),
+        fb(ICONES.rede, "Exemplo", "Abrir um mapa de exemplo", () => void abrirExemplo(), { sempre: true }),
+        sep(),
+        fb(ICONES.comparar, "Comparar", "Comparar dois períodos", () => abrirComparacao(e), { off: !(e.mapa?.registros && e.mapa.config) }),
+        fb(ICONES.projeto, "Projeto", "Salvar o projeto (.litscape) para continuar depois", () => void salvarArquivo((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litscape", criarProjeto(e), "application/json")),
+      );
+    } else if (fita === "ver") {
+      const v: [Aba, string, string][] = [["rede", "Rede", "rede"], ["sobreposicao", "Sobreposição", "tempo"], ["densidade", "Densidade", "densidade"]];
+      for (const [a, nome, ic] of v) linhaOp.append(fb(ICONES[ic as keyof typeof ICONES], nome, T.abasTitulo[a], () => { e.aba = a; montarAbas(); montarEsquerda(); redesenhar(); }, { sempre: true, ativo: e.aba === a }));
+      linhaOp.append(
+        sep(),
+        fb(ICONES.clusters, "Clusters", "Ver um cluster de cada vez", () => abrirClustersSeparados(e, (c) => focarCluster(c))),
+        fb(ICONES.tabela, "Tabela", "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem)),
+        fb(ICONES.painel, "Painel", "Mostrar ou ocultar o painel lateral", () => { app.classList.toggle("sem-lateral"); requestAnimationFrame(() => redesenhar()); }, { sempre: true }),
+      );
+    } else if (fita === "analises") {
+      linhaOp.append(
+        fb(ICONES.tempo, "Linha do tempo", "Linha do tempo por cluster", () => abrirAnalises(e, "tempo")),
+        fb(ICONES.analises, "Picos", "Picos de atividade (Kleinberg)", () => abrirAnalises(e, "picos")),
+        fb(ICONES.clusters, "Qualidade", "Qualidade dos clusters (silhueta)", () => abrirAnalises(e, "qualidade")),
+        fb(ICONES.rede, "Itens-ponte", "Itens-ponte (intermediação)", () => abrirAnalises(e, "pontes")),
+        sep(),
+        fb(ICONES.metricas, "Métricas", "Métricas do corpus, países, instituições, mais citados e colaboração", () => abrirMetricas(e), { off: !e.mapa?.registros }),
+      );
+    } else if (fita === "exportar") {
+      for (const g of gruposExportar()) {
+        for (const a of g.acoes) linhaOp.append(fb(a.icone, a.nome.replace(/^PNG, /, "PNG ").replace(/ \(.*\)$/, ""), a.dica, () => void a.fn()));
+        linhaOp.append(sep());
+      }
+      linhaOp.append(fb(ICONES.exportar, "Opções", "Fundo transparente, título e todas as opções de exportação", () => abrirExportar(gruposExportar(), exportOpcoes())));
+    } else {
+      linhaOp.append(
+        fb(ICONES.ajuda, "Ler o mapa", "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e))),
+        fb(ICONES.inicio, "Tela inicial", "Tela inicial e créditos", () => telaInicial(), { sempre: true }),
+        fb(ICONES.projeto, "Guia de uso", "Abrir o guia de uso no GitHub", () => window.open(CREDITOS.repositorio + "/blob/main/docs/guia-de-uso.md", "_blank", "noopener"), { sempre: true }),
+      );
+    }
+    abas.append(topo, linhaOp);
   }
 
   function montarStatus() {
@@ -609,25 +655,17 @@ export function iniciar(raiz: HTMLElement) {
     lateral.innerHTML = "";
     const ab = h("div", { class: "painel-abas" });
     ab.setAttribute("role", "tablist");
-    (["arquivo", "itens", "analise"] as PainelAba[]).forEach((p) => {
+    (["ver", "itens", "analise"] as PainelAba[]).forEach((p) => {
       const b = h("button", { type: "button", role: "tab", "aria-selected": String(painel === p) }, T.painel[p]);
       if (painel === p) b.className = "ativa";
       b.onclick = () => ((painel = p), montarEsquerda());
       ab.append(b);
     });
     const corpo = h("div", { class: "painel" });
-    const marca = h("div", { class: "marca" }, `<img src="${import.meta.env.BASE_URL}logo.svg" alt="LitScape" height="60">`);
-    lateral.append(marca, ab, corpo);
-    if (painel === "arquivo") {
-      corpo.append(
-        grupo(T.arquivo.mapa, botao(T.arquivo.criar, () => abrirAssistente(), true), botao(T.arquivo.abrir, () => entrada.click()), botao(T.arquivo.abrirExemplo, () => void abrirExemplo())),
-        grupo("Exportar", botao("Exportar figura, dados ou projeto…", () => abrirExportar(gruposExportar(), [{ rotulo: "Fundo transparente", tipo: "check", valor: expOp.transparente, on: (v) => (expOp.transparente = v as boolean) }, { rotulo: "Título na figura:", tipo: "texto", valor: expOp.titulo, on: (v) => (expOp.titulo = v as string) }]), false, !e.mapa)),
-        grupo("Análises", botao("Linha do tempo e picos…", () => abrirAnalises(e, "tempo"), false, !e.mapa), botao("Qualidade dos clusters…", () => abrirAnalises(e, "qualidade"), false, !e.mapa), botao("Itens-ponte…", () => abrirAnalises(e, "pontes"), false, !e.mapa), botao("Métricas e colaboração…", () => abrirMetricas(e), false, !e.mapa?.registros)),
-        grupo("Comparar", botao("Comparar dois períodos…", () => abrirComparacao(e), false, !(e.mapa?.registros && e.mapa.config))),
-        grupo(T.arquivo.info, h("div", { class: "sobre" }, e.mapa ? `${esc(e.nomeArquivo)}<br>${estatisticas(e.mapa).itens} itens · ${estatisticas(e.mapa).clusters} clusters · ${estatisticas(e.mapa).links} links` : "—")),
-        botao("Tela inicial e créditos", () => telaInicial()),
-        h("div", { class: "sobre" }, `${T.titulo} — mapas bibliométricos. Sem relação com o VOSviewer nem com seus autores.`),
-      );
+    lateral.append(ab, corpo);
+    if (painel === "ver") {
+      corpo.append(dir);
+      montarDireita();
     } else if (painel === "itens" && e.mapa) {
       const m = e.mapa;
       const f = h("input", { type: "text", class: "largo", placeholder: T.itens.filtro, value: filtro });
@@ -652,7 +690,7 @@ export function iniciar(raiz: HTMLElement) {
         } else idx.forEach((i) => lista.append(linhaItem(i)));
       };
       f.oninput = () => ((filtro = f.value), pintar());
-      corpo.append(botao("Abrir tabela de itens e documentos…", () => abrirTabela(e, selecionarItem)), f, check(T.itens.agrupar, agruparLista, (v) => ((agruparLista = v), pintar())), lista);
+      corpo.append(f, check(T.itens.agrupar, agruparLista, (v) => ((agruparLista = v), pintar())), lista);
       pintar();
     } else if (painel === "itens") {
       corpo.append(h("div", { class: "sobre" }, T.msg.semMapa));
@@ -683,7 +721,6 @@ export function iniciar(raiz: HTMLElement) {
       corpo.append(
         grupo(T.analise.layout, linha(T.analise.normalizacao, sel(Object.keys(norm), nomeNorm, (v) => (layoutOp.normalizacao = norm[v]))), linha(T.analise.atracao, num(layoutOp.atracao, 1, 20, 1, (v) => (layoutOp.atracao = v))), linha(T.analise.repulsao, num(layoutOp.repulsao, -9, 19, 1, (v) => (layoutOp.repulsao = v))), linha("Cálculo", sel(["Automático", "Exato (lento)", "Aproximado (rápido)"], layoutOp.aproximar === "auto" ? "Automático" : layoutOp.aproximar === "nunca" ? "Exato (lento)" : "Aproximado (rápido)", (v) => (layoutOp.aproximar = v.startsWith("Exato") ? "nunca" : v.startsWith("Aprox") ? "sempre" : "auto"))), check("Compactar grupos distantes", layoutOp.compactar, (v) => (layoutOp.compactar = v)), botao(T.analise.padrao, () => { Object.assign(layoutOp, LAYOUT_PADRAO); montarEsquerda(); }), botao(T.analise.atualizarLayout, () => void atualizarLayout(), true, !e.mapa)),
         grupo(T.analise.agrupamento, linha(T.analise.resolucao, num(clusterOp.resolucao, 0, 10, 0.05, (v) => (clusterOp.resolucao = v))), linha(T.analise.tamanhoMin, num(clusterOp.tamanhoMinimo, 1, 1000, 1, (v) => (clusterOp.tamanhoMinimo = v))), check(T.analise.juntar, clusterOp.juntarPequenos, (v) => (clusterOp.juntarPequenos = v)), botao(T.analise.atualizarAgrupamento, () => { if (!e.mapa) return; guardar(); rodarAgrupamento(); montarStatus(); montarEsquerda(); redesenhar(); }, true, !e.mapa)),
-        grupo("Histórico", botao("Desfazer", desfazer, false, !e.mapa || !passado.length), botao("Refazer", refazer, false, !e.mapa || !futuro.length)),
         grupo(T.analise.girar, linha(T.analise.graus, num(graus, -360, 360, 1, (v) => (graus = v))), botao(T.analise.girarBtn, () => girar((x, y) => rotacionar(x, y, graus))), botao(T.analise.espelharH, () => girar((x) => x.forEach((v, i) => (x[i] = -v))), false, !e.mapa), botao(T.analise.espelharV, () => girar((_, y) => y.forEach((v, i) => (y[i] = -v))), false, !e.mapa)),
       );
     }

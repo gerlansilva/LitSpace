@@ -6,6 +6,8 @@
 - Janela **Métricas do corpus** (ícone de gráfico na barra do mapa): produção anual com crescimento, tabelas por país, instituição, autor, periódico e palavra-chave (10, 20, 50 ou 100; ordenadas por documentos, citações, média ou índice h; com h e g), documentos mais citados e **diagrama de cordas** da colaboração entre países ou instituições. Tudo sai em CSV; as figuras, em PNG de 300 dpi e SVG.
 - **Mapa-múndi da colaboração** entre países (aba Colaboração das Métricas): países pintados pela produção (escala azul), arcos cinza por coautorias e nomes em português; paleta na família do programa Redes. Mapa-base Natural Earth (domínio público).
 - **Tela inicial** no formato do VOSviewer Online: janela sobre o fundo esmaecido, descrição, miniaturas de exemplos (Periódicos e Termos) e botão Fechar.
+- **Interface reorganizada**: fita de opções (abas Arquivo, Visualização, Análises, Exportar e Ajuda, cada uma com uma linha de botões de ícone e rótulo curto), painel único recolhível à esquerda (Ver, Itens, Atualizar) e fim do painel da direita.
+- **Linha do tempo** refeita: uma linha por item, com bolhas nos anos em que aparece, sem curvas cruzadas.
 - Gráfico de produção anual refeito no mesmo estilo das demais figuras (dois painéis, mesma paleta e tipografia).
 
 - Seleção por ano no assistente Criar (palavras-chave e coautoria): os N itens mais frequentes de cada ano, em vez dos mais frequentes no total.

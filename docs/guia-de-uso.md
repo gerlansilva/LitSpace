@@ -23,7 +23,8 @@ Este guia percorre o LitScape do primeiro mapa à exportação. Os nomes entre a
 
 A janela tem três áreas:
 
-- **Painel esquerdo**, com a logo e três abas: **Arquivo** (criar, abrir, salvar, exportar, comparar), **Itens** (lista e busca de itens) e **Análise** (posicionamento, agrupamento, girar e espelhar, histórico).
+- **Fita de opções**, acima do mapa: abas curtas (**Arquivo**, **Visualização**, **Análises**, **Exportar**, **Ajuda**) e, embaixo, uma linha de botões com ícone e rótulo para cada aba. Desfazer e refazer ficam no canto.
+- **Painel esquerdo** (recolhível pelo ícone de painel), com três abas: **Ver** (escala, rótulos, linhas, clusters e cores), **Itens** (lista e busca de itens) e **Atualizar** (posicionamento, agrupamento, girar e espelhar).
 - **Área central**, com as abas **Rede**, **Sobreposição** e **Densidade**, e no canto os botões desfazer, refazer, **Tabela**, **Clusters** e **?**.
 - **Painel direito**, com a visão geral do mapa e as opções de aparência da aba ativa. Sem mapa aberto, mostra um resumo de como começar e os atalhos.
 
@@ -110,7 +111,7 @@ As renomeações e mesclagens ficam na sessão, mas ainda **não são gravadas**
 
 ## 9. Comparar dois períodos
 
-Em **Arquivo > Comparar dois períodos…** (disponível em mapas criados a partir de documentos), escolha o ano de corte.
+Em **Arquivo > Comparar** (disponível em mapas criados a partir de documentos), escolha o ano de corte.
 
 ![Comparação de períodos](img/comparar.png)
 
@@ -129,7 +130,7 @@ O programa divide os documentos em período A (até o ano de corte) e período B
 | Cores | Fundo preto, paleta de clusters, paleta para daltonismo, cor de cada cluster |
 | Pontuações / Densidade | Pontuação e esquema de cores, faixa de valores, largura do kernel |
 
-**Aba Análise** (painel esquerdo):
+**Aba Atualizar** (painel esquerdo):
 
 | Grupo | Opções |
 |---|---|
@@ -188,7 +189,7 @@ https://gerlansilva.github.io/LitSpace/?mapa=ENDEREÇO_DO_MAPA&rede=ENDEREÇO_DA
 
 ## Salvar e reabrir o projeto (.litscape)
 
-Em **Arquivo > Exportar**, o botão *Salvar projeto (.litscape)…* grava um único arquivo com o mapa como está agora: renomeações e mesclagens de itens, nomes e cores dos clusters, aba, paleta e opções de aparência. Para continuar depois, use *Abrir…* ou arraste o arquivo para a janela. Mapas criados a partir de documentos guardam também os documentos, então a tabela, a mesclagem e a comparação de períodos continuam disponíveis. O arquivo é um JSON comum, e cada projeto fica só no seu computador.
+Em **Exportar > Projeto** (ou em **Arquivo > Projeto**), o botão grava um único arquivo com o mapa como está agora: renomeações e mesclagens de itens, nomes e cores dos clusters, aba, paleta e opções de aparência. Para continuar depois, use *Abrir…* ou arraste o arquivo para a janela. Mapas criados a partir de documentos guardam também os documentos, então a tabela, a mesclagem e a comparação de períodos continuam disponíveis. O arquivo é um JSON comum, e cada projeto fica só no seu computador.
 
 
 ## Análises avançadas
@@ -206,7 +207,7 @@ No assistente **Criar**, "Poda de ligações" reduz o emaranhado de linhas: **Pa
 
 ## Exportar para Gephi e Pajek
 
-No painel Arquivo, em Exportar: **GraphML** e **GEXF** (Gephi, Cytoscape, yEd, NetworkX) e **Pajek** (.net e .clu, com os clusters).
+Na aba Exportar da fita: **GraphML** e **GEXF** (Gephi, Cytoscape, yEd, NetworkX) e **Pajek** (.net e .clu, com os clusters).
 
 ## Exportar figuras para o artigo
 
@@ -228,7 +229,7 @@ Na janela Exportar, "Aparência da figura" permite pôr um título e usar fundo 
 
 ## Métricas do corpus e colaboração
 
-O ícone de gráfico na barra do mapa (ou "Métricas e colaboração…" no painel Arquivo) abre as métricas do conjunto de documentos, para citar no artigo junto com as figuras:
+O ícone de gráfico na barra do mapa (ou a aba **Análises > Métricas** da fita) abre as métricas do conjunto de documentos, para citar no artigo junto com as figuras:
 
 - **Produção anual:** documentos e citações por ano, crescimento anual (tendência), índices h e g do corpus, autores por documento e percentual de documentos com colaboração internacional.
 - **Países, instituições, autores, periódicos e palavras-chave:** os 10, 20, 50 ou 100 primeiros, ordenados por documentos, citações, citações por documento ou índice h, com h, g e período de publicação. Cada tabela sai em CSV.

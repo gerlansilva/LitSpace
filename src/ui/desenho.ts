@@ -156,6 +156,8 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
   // linhas
   const forcaMax = Math.max(...mapa.links.map((l) => l.forca), 1e-12);
   let visiveis = mapa.links.filter((l) => l.forca >= o.forcaMinima);
+  const noFoco = (i: number) => cf === null || cf === undefined || mapa.itens[i].cluster === cf;
+  if (cf !== null && cf !== undefined) visiveis = visiveis.filter((l) => noFoco(l.a) && noFoco(l.b));
   if (o.linhasModo === "dentro") visiveis = visiveis.filter((l) => mapa.itens[l.a].cluster === mapa.itens[l.b].cluster);
   else if (o.linhasModo === "fortes" || (o.linhasModo === "todas" && o.linhasMax === 1000 && visiveis.length > mapa.itens.length * 6)) {
     const cont = new Map<number, number>();
@@ -194,7 +196,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
   }
 
   // itens: maiores primeiro nos rótulos, círculos de trás para frente
-  const ordem = mapa.itens.map((_, i) => i).filter((i) => pos[i]).sort((a, b) => nrm[b] - nrm[a]);
+  const ordem = mapa.itens.map((_, i) => i).filter((i) => pos[i] && noFoco(i)).sort((a, b) => nrm[b] - nrm[a]);
   for (const i of [...ordem].reverse()) {
     const p = pos[i]!;
     const r = (aba === "sobreposicao" ? 5 + 9 * nrm[i] : 4 + 11 * nrm[i]) * o.escala * o.tamanhoItem;

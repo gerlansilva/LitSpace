@@ -111,8 +111,9 @@ export function iniciar(raiz: HTMLElement) {
   const sugestoes = h("div", { class: "sugestoes" });
   const legenda = h("div", { class: "legenda" });
   const zoomBox = h("div", { class: "zoom" });
+  const focoBarra = h("div", { class: "foco-barra" });
   const detalhe = h("div", { class: "detalhe", "aria-live": "polite" });
-  tela.append(canvas, vazio, info, detalhe, legenda, zoomBox, carregando, busca, sugestoes);
+  tela.append(canvas, vazio, info, detalhe, legenda, focoBarra, zoomBox, carregando, busca, sugestoes);
   visao.append(abas, tela);
   const entrada = h("input", { type: "file", multiple: "", accept: ".txt,.csv,.tsv,.litscape,text/plain,application/json", style: "display:none", "aria-label": "Abrir arquivos" });
   document.body.append(entrada);
@@ -183,6 +184,51 @@ export function iniciar(raiz: HTMLElement) {
     minimapa();
   }
 
+  function idsClusters(): number[] {
+    return e.mapa ? [...new Set(e.mapa.itens.map((i) => i.cluster).filter((c): c is number => c !== undefined))].sort((a, b) => a - b) : [];
+  }
+
+  /** Mostra só um cluster (ajustando o zoom a ele) ou, com null, volta a mostrar todos. */
+  function focarCluster(c: number | null) {
+    if (!e.mapa) return;
+    e.clusterFoco = c;
+    e.selecionado = null;
+    if (c === null) centralizar();
+    else {
+      const it = e.mapa.itens.filter((i) => i.cluster === c && i.x !== undefined && i.y !== undefined);
+      if (it.length) {
+        const xs = it.map((i) => i.x!), ys = it.map((i) => i.y!);
+        const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+        const W = tela.clientWidth, H = tela.clientHeight;
+        const base = geometria(e.mapa, { zoom: 1, cx: 0, cy: 0 }, W, H).px;
+        const alvo = Math.min((W - 220) / Math.max(x1 - x0, 1e-9), (H - 180) / Math.max(y1 - y0, 1e-9));
+        e.vista = { zoom: Math.min(6, Math.max(0.5, alvo / base)), cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
+      }
+    }
+    legendar();
+    montarFoco();
+    redesenhar();
+  }
+
+  /** Passa para o cluster seguinte (+1) ou anterior (−1); a partir de "todos", começa no primeiro ou no último. */
+  function passarCluster(d: number) {
+    const ids = idsClusters();
+    if (!ids.length) return;
+    const k = e.clusterFoco === null ? (d > 0 ? 0 : ids.length - 1) : (ids.indexOf(e.clusterFoco) + d + ids.length) % ids.length;
+    focarCluster(ids[k]);
+  }
+
+  function montarFoco() {
+    focoBarra.innerHTML = "";
+    const c = e.clusterFoco;
+    if (!e.mapa || c === null || e.aba === "densidade") return void (focoBarra.style.display = "none");
+    const ids = idsClusters();
+    focoBarra.style.display = "flex";
+    const bt = (t: string, ti: string, on: () => void) => { const b = h("button", { type: "button", title: ti, "aria-label": ti }, t); b.onclick = on; return b; };
+    const nome = h("span", { class: "foco-nome" }, `<span class="pt" style="background:${css(corCluster(c, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, c))} <small>(${ids.indexOf(c) + 1} de ${ids.length})</small>`);
+    focoBarra.append(bt("‹", "Cluster anterior ([)", () => passarCluster(-1)), nome, bt("›", "Próximo cluster (])", () => passarCluster(1)), bt("Mostrar todos", "Voltar a mostrar todos os clusters (Esc)", () => focarCluster(null)));
+  }
+
   function legendar() {
     legenda.innerHTML = "";
     const m = e.mapa;
@@ -191,10 +237,10 @@ export function iniciar(raiz: HTMLElement) {
     m.itens.forEach((i) => i.cluster !== undefined && cs.set(i.cluster, (cs.get(i.cluster) ?? 0) + 1));
     legenda.style.display = cs.size ? "flex" : "none";
     [...cs.entries()].sort((a, b) => a[0] - b[0]).forEach(([c, n]) => {
-      const d = h("div", { class: e.clusterFoco === c ? "ativo" : "", title: "Clique: isolar · Duplo clique: renomear" }, `<span class="pt" style="background:${css(corCluster(c, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, c))} <span style="color:#667085">(${n})</span>`);
+      const d = h("div", { class: e.clusterFoco === c ? "ativo" : "", title: "Clique: ver só este cluster (teclas 1–9, [ e ]) · Duplo clique: renomear" }, `<span class="pt" style="background:${css(corCluster(c, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, c))} <span style="color:#667085">(${n})</span>`);
       d.ondblclick = () => void renomearCluster(c);
       d.style.cursor = "pointer";
-      d.onclick = () => { e.clusterFoco = e.clusterFoco === c ? null : c; legendar(); redesenhar(); };
+      d.onclick = () => focarCluster(e.clusterFoco === c ? null : c);
       legenda.append(d);
     });
   }
@@ -271,6 +317,7 @@ export function iniciar(raiz: HTMLElement) {
       } catch { /* sessão inválida */ }
     }
     e.clusterFoco = null;
+    focoBarra.style.display = "none";
     const b = limites(m);
     e.vista.cx = (b.x0 + b.x1) / 2;
     e.vista.cy = (b.y0 + b.y1) / 2;
@@ -423,7 +470,7 @@ export function iniciar(raiz: HTMLElement) {
       ic(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0),
       ic(ICONES.tabela, "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem)),
       ic(ICONES.analises, "Análises: linha do tempo, picos, qualidade dos clusters e itens-ponte", () => abrirAnalises(e), !e.mapa),
-      ic(ICONES.clusters, "Ver clusters separados", () => abrirClustersSeparados(e, (c) => { e.clusterFoco = c; legendar(); redesenhar(); })),
+      ic(ICONES.clusters, "Ver clusters separados", () => abrirClustersSeparados(e, (c) => focarCluster(c))),
       ic(ICONES.exportar, "Exportar figura, dados e projeto", () => abrirExportar(gruposExportar())),
       ic(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e))),
     );
@@ -966,7 +1013,10 @@ export function iniciar(raiz: HTMLElement) {
     if (ev.key === "+" || ev.key === "=") zoomPor(1.25);
     else if (ev.key === "-") zoomPor(1 / 1.25);
     else if (ev.key === "0") { centralizar(); redesenhar(); }
-    else if (ev.key === "Escape") { e.selecionado = null; redesenhar(); }
+    else if (ev.key === "Escape") { if (e.clusterFoco !== null && e.selecionado === null) focarCluster(null); else { e.selecionado = null; redesenhar(); } }
+    else if (ev.key === "]" || ev.key === "PageDown") passarCluster(1);
+    else if (ev.key === "[" || ev.key === "PageUp") passarCluster(-1);
+    else if (/^[1-9]$/.test(ev.key) && idsClusters()[+ev.key - 1] !== undefined && !ev.ctrlKey && !ev.metaKey) focarCluster(idsClusters()[+ev.key - 1]);
     else if (ev.key === "?" && e.mapa) abrirAjuda(textoLeitura(e));
     else if ((ev.key === "t" || ev.key === "T") && e.mapa && !ev.ctrlKey && !ev.metaKey) abrirTabela(e, selecionarItem);
     else if (ev.key === "ArrowLeft") { e.vista.cx -= passo; redesenhar(); }

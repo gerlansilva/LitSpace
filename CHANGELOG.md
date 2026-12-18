@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- Ver uma comunidade de cada vez: clique na legenda ou use as teclas 1–9; `[` e `]` passam de um cluster ao outro e Esc volta a mostrar todos. Os outros clusters e as ligações que saem do grupo ficam ocultos e o zoom se ajusta ao grupo.
+
 - Janela **Exportar** (botão com ícone na barra do mapa): figura para o artigo (PNG de 1 ou 2 colunas em 300 dpi, PNG de 600 dpi com a densidade gravada no arquivo, SVG), tabela de itens em CSV (abre no Excel), Gephi, GraphML, Pajek, formato VOSviewer e projeto.
 - Botões da barra do mapa agora usam ícones com dica ao passar o mouse.
 - Medida de ligação no assistente Criar: contagem, cosseno, Jaccard ou Dice (mapas de coocorrência).

@@ -157,6 +157,9 @@ A sessão (opções e cores) é guardada no navegador ou no aplicativo e restaur
 | **?** | Como ler este mapa |
 | **+** / **−** | Zoom |
 | **0** | Centralizar o mapa |
+| **1** a **9** | Ver só o cluster de número correspondente |
+| **]** / **[** | Próximo / cluster anterior (só um cluster visível) |
+| **Esc** | Voltar a mostrar todos os clusters |
 | **Ctrl+Z** / **Ctrl+Shift+Z** | Desfazer / refazer (Cmd no Mac) |
 | **Ctrl+O** | Abrir arquivos |
 | **Ctrl+F** | Buscar item |
@@ -212,3 +215,7 @@ O botão de seta para baixo na barra do mapa abre a janela **Exportar**. Para fi
 ## Medida de ligação
 
 Em mapas de coocorrência o assistente Criar permite trocar a contagem por cosseno, Jaccard ou Dice. Essas medidas corrigem o viés a favor de itens muito frequentes e variam de 0 a 1.
+
+## Ver uma comunidade de cada vez
+
+Clique num cluster da legenda (ou use as teclas **1** a **9**) para ver só ele: os outros clusters e as ligações que saem dele somem e o zoom se ajusta ao grupo. A barra no rodapé do mapa mostra o nome do cluster e tem botões para passar ao anterior ou ao próximo (teclas **[** e **]**) e para **Mostrar todos** (tecla **Esc**). O ícone de clusters na barra abre os grupos lado a lado.

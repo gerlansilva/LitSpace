@@ -1,21 +1,27 @@
 import type { Mapa } from "../core/tipos";
-import { desenharRede } from "./desenho";
+import { itensCsv } from "../core/exportacao";
+import { desenharRede, type Geometria } from "./desenho";
 import { nomeDoCluster, type Estado } from "./estado";
-import { modalBase } from "./detalhes";
+import { botaoIcone, modalBase } from "./detalhes";
+import { ICONES } from "./icones";
+import { salvarArquivo } from "./arquivos";
+import { ContextoSvg } from "./svg";
 import { corCluster, css } from "./paletas";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const LARGURA = 360, ALTURA = 280;
 
-/** Mostra cada cluster em seu próprio quadro, ampliado. Clicar num quadro isola o cluster no mapa. */
+/** Mostra cada cluster em seu próprio quadro, ampliado. Clicar num quadro isola o cluster no mapa; os botões exportam o quadro (PNG/SVG) e os itens (CSV). */
 export function abrirClustersSeparados(e: Estado, isolar: (c: number) => void) {
   const m = e.mapa;
   if (!m) return;
-  const { fundo, cx } = modalBase("Clusters separados", { fechar: () => fim(), info: "Cada quadro mostra um cluster ampliado, só com os itens e as ligações internas. Clique num quadro para isolá-lo no mapa." });
+  const { fundo, cx } = modalBase("Clusters separados", { fechar: () => fim(), info: "Cada quadro mostra um cluster ampliado, só com os itens e as ligações internas. Clique num quadro para isolá-lo no mapa. Os botões de cada quadro exportam a figura em PNG ou SVG e os itens do cluster em CSV." });
   cx.classList.add("separados-modal");
   const fim = () => { fundo.remove(); document.removeEventListener("keydown", tecla); };
   const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") fim(); };
   document.addEventListener("keydown", tecla);
   fundo.onclick = (ev) => { if (ev.target === fundo) fim(); };
+  const base = (e.nomeArquivo || "mapa").replace(/\.[^.]+$/, "") || "mapa";
   const grade = document.createElement("div");
   grade.className = "separados-grade";
   cx.append(grade);
@@ -29,11 +35,14 @@ export function abrirClustersSeparados(e: Estado, isolar: (c: number) => void) {
       nomesPesos: m.nomesPesos,
       nomesPontuacoes: m.nomesPontuacoes,
     };
-    const card = document.createElement("button");
-    card.type = "button";
+    const card = document.createElement("div");
     card.className = "separados-card";
-    card.innerHTML = `<div class="comparar-tit"><span class="pt" style="background:${css(corCluster(c, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, c))} <small>${sub.itens.length} itens</small></div>`;
-    const w = 360, h = 280, dpr = window.devicePixelRatio || 1;
+    const abrir = document.createElement("button");
+    abrir.type = "button";
+    abrir.className = "separados-abrir";
+    abrir.title = "Ver só este cluster no mapa";
+    abrir.innerHTML = `<div class="comparar-tit"><span class="pt" style="background:${css(corCluster(c, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, c))} <small>${sub.itens.length} itens</small></div>`;
+    const w = LARGURA, h = ALTURA, dpr = window.devicePixelRatio || 1;
     const cv = document.createElement("canvas");
     cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + "px"; cv.style.height = h + "px";
     const ctx = cv.getContext("2d")!;
@@ -43,9 +52,37 @@ export function abrirClustersSeparados(e: Estado, isolar: (c: number) => void) {
     const bx = Math.max(...xs) - Math.min(...xs) || 1, by = Math.max(...ys) - Math.min(...ys) || 1;
     const px = Math.min((w - 130) / bx, (h - 90) / by);
     const est: Estado = { ...e, mapa: sub, aba: "rede", opcoes: { ...e.opcoes, halos: false, nomesCluster: false, escala: 0.85, contornoRotulo: { rede: true, sobreposicao: true } }, vista: { zoom: 1, cx: cxm, cy: cym }, hover: null, selecionado: null, clusterFoco: null };
-    desenharRede(ctx, est, { largura: w, altura: h, px, ox: w / 2 - cxm * px, oy: h / 2 + cym * px });
-    card.append(cv);
-    card.onclick = () => { fim(); isolar(c); };
+    const geo: Geometria = { largura: w, altura: h, px, ox: w / 2 - cxm * px, oy: h / 2 + cym * px };
+    desenharRede(ctx, est, geo);
+    abrir.append(cv);
+    abrir.onclick = () => { fim(); isolar(c); };
+    card.append(abrir);
+
+    const acoes = document.createElement("div");
+    acoes.className = "separados-acoes";
+    const baixarPng = async () => {
+      const escala = 3;
+      const cvE = document.createElement("canvas");
+      cvE.width = w * escala; cvE.height = h * escala;
+      const ctxE = cvE.getContext("2d");
+      if (!ctxE) return;
+      ctxE.setTransform(escala, 0, 0, escala, 0, 0);
+      desenharRede(ctxE, est, geo);
+      const blob = await new Promise<Blob | null>((r) => cvE.toBlob(r, "image/png"));
+      if (blob) await salvarArquivo(`${base}-cluster-${c}.png`, new Uint8Array(await blob.arrayBuffer()), "image/png");
+    };
+    const baixarSvg = () => {
+      const svg = new ContextoSvg(w, h);
+      desenharRede(svg as unknown as CanvasRenderingContext2D, est, geo);
+      void salvarArquivo(`${base}-cluster-${c}.svg`, svg.toString(), "image/svg+xml");
+    };
+    const baixarCsv = () => void salvarArquivo(`${base}-cluster-${c}-itens.csv`, itensCsv(sub), "text/csv");
+    acoes.append(
+      botaoIcone(ICONES.imagem, `Baixar o cluster ${c} em PNG`, () => void baixarPng(), "", "PNG"),
+      botaoIcone(ICONES.vetor, `Baixar o cluster ${c} em SVG`, baixarSvg, "", "SVG"),
+      botaoIcone(ICONES.csv, `Baixar os itens do cluster ${c} em CSV`, baixarCsv, "", "CSV"),
+    );
+    card.append(acoes);
     grade.append(card);
   }
 }

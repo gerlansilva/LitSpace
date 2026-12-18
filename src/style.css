@@ -142,10 +142,13 @@ input[type=password] { font:inherit; padding:5px 8px; border:1px solid #b8bfcc; 
 .comparar-painel canvas { position:static !important; display:block; width:auto; max-width:100%; }
 .separados-modal { width:min(1200px,96vw); max-height:92vh; overflow:auto; display:flex; flex-direction:column; gap:10px; }
 .separados-grade { display:grid; grid-template-columns:repeat(auto-fill,minmax(360px,1fr)); gap:12px; }
-.separados-card { padding:0; border:1px solid var(--borda); border-radius:var(--raio-s); background:#fff; cursor:pointer; overflow:hidden; text-align:left; font:inherit; transition:.15s; }
+.separados-card { padding:0; border:1px solid var(--borda); border-radius:var(--raio-s); background:#fff; overflow:hidden; text-align:left; font:inherit; transition:.15s; display:flex; flex-direction:column; }
 .separados-card:hover { border-color:var(--destaque); box-shadow:var(--sombra); }
-.separados-card canvas { position:static !important; display:block; max-width:100%; height:auto !important; }
+.separados-abrir { display:block; width:100%; padding:0; border:0; background:none; font:inherit; text-align:left; cursor:pointer; }
+.separados-card canvas { position:static !important; display:block; max-width:100%; height:auto !important; margin:0 auto; }
 .separados-card .pt { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:7px; }
+.separados-acoes { display:flex; justify-content:flex-end; gap:2px; padding:3px 6px; border-top:1px solid var(--borda); background:#fbfcfe; }
+.separados-acoes .ib { height:24px; padding:0 7px 0 5px; font-size:var(--fs-s); }
 .abas-esp { flex:1; }
 legend[role=button] { cursor:pointer; user-select:none; }
 legend[role=button]::before { content:"▾"; display:inline-block; margin-right:5px; transition:transform .15s; }

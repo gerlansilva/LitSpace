@@ -1,6 +1,33 @@
+import { silhueta } from "./analises";
+import { paraCsv } from "./metricas";
 import type { Mapa } from "./tipos";
 
 const xml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!);
+
+/** CSV dos itens (rótulo, cluster, pesos, pontuações, posição, grau e força), em UTF-8 com BOM e separador ";" para abrir direto no Excel brasileiro. */
+export function itensCsv(m: Mapa): string {
+  const grau = new Array(m.itens.length).fill(0), forca = new Array(m.itens.length).fill(0);
+  for (const l of m.links) { grau[l.a]++; grau[l.b]++; forca[l.a] += l.forca; forca[l.b] += l.forca; }
+  const q = (v: unknown) => { const t = String(v ?? ""); return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+  const num = (v: number) => String(Math.round(v * 1e4) / 1e4).replace(".", ",");
+  const cab = ["item", "cluster", ...m.nomesPesos, ...m.nomesPontuacoes, "ligações", "força total das ligações", "x", "y"];
+  const linhas = m.itens.map((it, i) => [it.rotulo, it.cluster ?? "", ...m.nomesPesos.map((n) => num(it.pesos[n] ?? 0)), ...m.nomesPontuacoes.map((n) => num(it.pontuacoes[n] ?? 0)), grau[i], num(forca[i]), num(it.x ?? 0), num(it.y ?? 0)]);
+  return "\ufeff" + [cab, ...linhas].map((r) => r.map(q).join(";")).join("\r\n");
+}
+
+/** Uma linha por cluster: id, nome, nº de itens, percentual do total e silhueta média. */
+export function clustersCsv(m: Mapa, nomes: Map<number, string> = new Map()): string {
+  const total = m.itens.length || 1;
+  const sil = silhueta(m);
+  const ids = [...new Set(m.itens.map((it) => it.cluster).filter((c): c is number => c !== undefined))].sort((a, b) => a - b);
+  const linhas = ids.map((c) => {
+    const itens = m.itens.filter((it) => it.cluster === c).length;
+    const percentual = Math.round((itens / total) * 10000) / 100;
+    const media = Math.round((sil.porCluster.get(c)?.media ?? 0) * 100) / 100;
+    return [c, nomes.get(c) ?? `Cluster ${c}`, itens, percentual, media];
+  });
+  return paraCsv(["cluster", "nome", "itens", "percentual (%)", "silhueta"], linhas);
+}
 
 /** GraphML (Gephi, Cytoscape, yEd, NetworkX): rótulo, cluster, posição e pesos por item; força por ligação. */
 export function paraGraphml(m: Mapa): string {

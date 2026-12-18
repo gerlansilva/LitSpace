@@ -18,7 +18,7 @@ import { definirDpi } from "../core/png";
 import type { Poda, Similaridade } from "../core/poda";
 import { abrirAnalises } from "./avancadas";
 import type { RGB } from "./paletas";
-import { paraGexf, paraGraphml, paraPajek } from "../core/exportacao";
+import { clustersCsv, itensCsv, paraGexf, paraGraphml, paraPajek } from "../core/exportacao";
 import { rotularClusters } from "../core/rotulos";
 import { montarBoasVindas } from "./boasvindas";
 import { criarProjeto, lerProjeto, pareceProjeto } from "./projeto";
@@ -1005,18 +1005,6 @@ export function iniciar(raiz: HTMLElement) {
     return new Promise((r) => cv.toBlob(r, "image/png"));
   }
 
-  /** CSV dos itens (rótulo, cluster, pesos, pontuações, posição, grau e força), em UTF-8 com BOM e separador ";" para abrir direto no Excel brasileiro. */
-  function itensCsv(): string {
-    const m = e.mapa!;
-    const grau = new Array(m.itens.length).fill(0), forca = new Array(m.itens.length).fill(0);
-    for (const l of m.links) { grau[l.a]++; grau[l.b]++; forca[l.a] += l.forca; forca[l.b] += l.forca; }
-    const q = (v: unknown) => { const t = String(v ?? ""); return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-    const num = (v: number) => String(Math.round(v * 1e4) / 1e4).replace(".", ",");
-    const cab = ["item", "cluster", ...m.nomesPesos, ...m.nomesPontuacoes, "ligações", "força total das ligações", "x", "y"];
-    const linhas = m.itens.map((it, i) => [it.rotulo, it.cluster ?? "", ...m.nomesPesos.map((n) => num(it.pesos[n] ?? 0)), ...m.nomesPontuacoes.map((n) => num(it.pontuacoes[n] ?? 0)), grau[i], num(forca[i]), num(it.x ?? 0), num(it.y ?? 0)]);
-    return "\ufeff" + [cab, ...linhas].map((r) => r.map(q).join(";")).join("\r\n");
-  }
-
   function gruposExportar(): GrupoExportar[] {
     if (!e.mapa) return [];
     const salvar = salvarArquivo;
@@ -1029,7 +1017,8 @@ export function iniciar(raiz: HTMLElement) {
         { icone: ICONES.imagem, nome: "PNG da tela", dica: "Tamanho atual da janela, resolução dobrada", fn: async () => { const bl = await gerarPng(2); if (bl) await salvar("mapa.png", new Uint8Array(await bl.arrayBuffer()), "image/png"); } },
       ] },
       { titulo: "Dados", acoes: [
-        { icone: ICONES.csv, curto: "CSV", nome: "Itens (CSV)", dica: "Tabela com cluster, pesos, ligações e posição; abre no Excel", fn: () => salvar("itens.csv", itensCsv(), "text/csv") },
+        { icone: ICONES.csv, curto: "CSV", nome: "Itens (CSV)", dica: "Tabela com cluster, pesos, ligações e posição; abre no Excel", fn: () => salvar("itens.csv", itensCsv(e.mapa!), "text/csv") },
+        { icone: ICONES.csv, curto: "Clusters", nome: "Clusters (CSV)", dica: "Uma linha por cluster: nome, nº de itens, percentual do total e silhueta", fn: () => salvar("clusters.csv", clustersCsv(e.mapa!, e.nomesCluster), "text/csv") },
         { icone: ICONES.rede, curto: "GEXF", nome: "Gephi (GEXF)", dica: "Rede com clusters e atributos", fn: () => salvar("rede.gexf", paraGexf(e.mapa!), "application/xml") },
         { icone: ICONES.rede, curto: "GraphML", nome: "GraphML", dica: "Gephi, Cytoscape, yEd, NetworkX", fn: () => salvar("rede.graphml", paraGraphml(e.mapa!), "application/xml") },
         { icone: ICONES.rede, curto: "Pajek", nome: "Pajek", dica: "Arquivos .net e .clu", fn: async () => { const p = paraPajek(e.mapa!); await salvar("rede.net", p.net, "text/plain"); await salvar("rede.clu", p.clu, "text/plain"); } },

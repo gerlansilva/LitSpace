@@ -40,10 +40,24 @@ describe("silhueta e pontes", () => {
   });
 });
 
-import { paraGexf, paraGraphml, paraPajek } from "../src/core/exportacao";
+import { clustersCsv, itensCsv, paraGexf, paraGraphml, paraPajek } from "../src/core/exportacao";
 describe("exportações", () => {
   const m = mapa(3, [1, 1, 2], [[0, 1, 2], [1, 2, 1]]);
   m.itens[0].rotulo = 'A & "B"';
+  it("CSV de itens traz cluster e cabeçalho com BOM", () => {
+    const c = itensCsv(m);
+    expect(c.startsWith("\ufeff")).toBe(true);
+    expect(c.replace("\ufeff", "").split("\r\n")[0]).toBe("item;cluster;ligações;força total das ligações;x;y");
+    expect(c).toContain('"A & ""B""";1;1;2');
+  });
+  it("CSV de clusters traz uma linha por cluster, com nome, itens, percentual e silhueta", () => {
+    const c = clustersCsv(m, new Map([[2, "Tema B"]]));
+    const l = c.replace("\ufeff", "").split("\r\n");
+    expect(l[0]).toBe("cluster;nome;itens;percentual (%);silhueta");
+    expect(l).toHaveLength(3);
+    expect(l[1]).toBe("1;Cluster 1;2;66,67;1");
+    expect(l[2]).toBe("2;Tema B;1;33,33;0");
+  });
   it("GraphML escapa texto e lista nós e arestas", () => {
     const g = paraGraphml(m);
     expect(g).toContain("A &amp; &quot;B&quot;");

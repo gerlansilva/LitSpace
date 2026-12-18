@@ -1,5 +1,6 @@
 # Changelog
 
+- **Exportar clusters**: nova saída **Clusters (CSV)** em Exportar → Dados (uma linha por cluster: id, nome, nº de itens, percentual do total e silhueta média). Em **Clusters separados**, cada quadro ganhou botões **PNG**, **SVG** e **CSV** para baixar a figura daquele cluster ou somente os seus itens, sem passar pelo menu do topo.
 - As análises ficam num painel esquerdo fixo, com a miniatura no topo: grupos Coautoria, Coocorrência, Citação, Acoplamento bibliográfico e Cocitação com todas as unidades como chips (o **?** de cada grupo explica a análise) e, abaixo, "Análises do corpus" (Tempo, Picos, Qualidade, Pontes, Métricas). O painel direito abre na aba Análise, com o controle de contagem fracionada.
 
 ## Não lançado — análise trocável sobre a mesma base

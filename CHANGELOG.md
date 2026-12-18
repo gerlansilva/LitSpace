@@ -1,5 +1,11 @@
 # Changelog
 
+## Não lançado — análises por relação e unidade
+- Criar mapa agora escolhe **Relação** (coautoria, coocorrência, citação, acoplamento, cocitação) e **Unidade** (autores, instituições, países, fontes, documentos, referências).
+- Novas: citação direta (documentos, autores, países, fontes), acoplamento por fonte, autor e país, cocitação de fontes e de autores citados.
+- Contagem fracionada em coautoria, países, instituições e palavras-chave.
+- Layout: itens sobrepostos são afastados após o cálculo.
+
 ## Não lançado
 
 - **Painel lateral por abas**: uma aba para cada coisa, só com ícones (nome na dica e no título da seção): **Aparência, Linhas, Clusters, Cores, Itens, Layout e Dados**. Acabaram os grupos recolhíveis e as três abas longas; cada aba mostra uma seção curta, sem rolagem. A miniatura fica fixa no alto, as setas do teclado trocam de aba, e Linhas só aparece onde faz sentido (Rede e Sobreposição).

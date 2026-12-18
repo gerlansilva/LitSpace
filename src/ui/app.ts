@@ -962,7 +962,7 @@ export function iniciar(raiz: HTMLElement) {
 
   function abrirAssistente() {
     const op: OpcoesTermos = { ...TERMOS_PADRAO, criterio: "frequencia" };
-    const bib = { analise: "palavras-chave" as Analise, minOcorrencias: 2, maxItens: 200, maxAutoresPorDoc: 25, soMaior: false, poda: "nenhuma" as Poda, similaridade: "contagem" as Similaridade, topPorAno: 0 };
+    const bib = { analise: "palavras-chave" as Analise, fracionada: false, minOcorrencias: 2, maxItens: 200, maxAutoresPorDoc: 25, soMaior: false, poda: "nenhuma" as Poda, similaridade: "contagem" as Similaridade, topPorAno: 0 };
     const CHAVE_VOC = "litscape:vocabulario:v1";
     const voc = { apelidos: "", excluir: "" };
     try { Object.assign(voc, JSON.parse(localStorage.getItem(CHAVE_VOC) ?? "{}")); } catch { /* sem armazenamento */ }
@@ -974,7 +974,16 @@ export function iniciar(raiz: HTMLElement) {
       t.oninput = () => { on(t.value); salvarVoc(); };
       return t;
     };
-    const NOMES: Record<string, Analise> = { "Palavras-chave (autor + índice)": "palavras-chave", "Palavras-chave do autor": "palavras-chave-autor", "Coautoria (autores)": "coautoria", "Coautoria de países": "paises", "Coautoria de instituições": "instituicoes", "Termos de título e resumo": "termos", "Acoplamento bibliográfico (documentos)": "acoplamento", "Cocitação (referências citadas)": "cocitacao" };
+    const REL: Record<string, Record<string, Analise>> = {
+      "Coautoria": { "Autores": "coautoria", "Instituições": "instituicoes", "Países": "paises" },
+      "Coocorrência": { "Palavras-chave": "palavras-chave", "Palavras-chave do autor": "palavras-chave-autor", "Termos de título e resumo": "termos" },
+      "Citação": { "Documentos": "citacao-documentos", "Fontes": "citacao-fontes", "Autores": "citacao-autores", "Instituições": "citacao-instituicoes", "Países": "citacao-paises" },
+      "Acoplamento": { "Documentos": "acoplamento", "Fontes": "acoplamento-fontes", "Autores": "acoplamento-autores", "Instituições": "acoplamento-instituicoes", "Países": "acoplamento-paises" },
+      "Cocitação": { "Referências": "cocitacao", "Fontes": "cocitacao-fontes", "Autores": "cocitacao-autores" },
+    };
+    const relDe = (a: Analise) => Object.keys(REL).find((r) => Object.values(REL[r]).includes(a))!;
+    const unDe = (a: Analise) => Object.keys(REL[relDe(a)]).find((u) => REL[relDe(a)][u] === a)!;
+    const ehRef = (a: Analise) => a === "acoplamento" || a === "cocitacao" || /^(citacao|acoplamento|cocitacao)-/.test(a);
     const FORMATOS: Record<string, string> = { "scopus-csv": "Scopus (CSV)", "wos-tab": "Web of Science (tab-delimited)", ris: "RIS", corpus: "Arquivo de texto (um documento por linha)" };
     let texto = "";
     let regsApi: Registro[] | null = null;
@@ -1009,9 +1018,9 @@ export function iniciar(raiz: HTMLElement) {
         parametros.append(grupo(origem === "openalex" ? "Busca no OpenAlex" : "Busca no Crossref", ...campos));
       }
       if (formato !== "corpus" || online) {
-        parametros.append(grupo("Parâmetros", linha("Tipo", sel(Object.keys(NOMES), Object.keys(NOMES).find((k) => NOMES[k] === bib.analise)!, (v) => { bib.analise = NOMES[v]; if (bib.analise === "termos" && bib.poda === "nenhuma") bib.poda = "pathfinder"; desenharParametros(); })), linha(bib.analise === "acoplamento" ? "Mín. de citações" : bib.analise === "cocitacao" ? "Mín. de citações" : "Mín. de ocorrências", num(bib.minOcorrencias, 0, 1000, 1, (v) => (bib.minOcorrencias = v)), bib.analise === "acoplamento" ? "Citações mínimas por documento" : bib.analise === "cocitacao" ? "Citações mínimas por referência" : "Número mínimo de ocorrências"), linha("Máx. de itens", num(bib.maxItens, 10, 2000, 10, (v) => (bib.maxItens = v))), check("Só o maior conjunto", bib.soMaior, (v) => (bib.soMaior = v), "Manter só o maior conjunto conectado"), ...(bib.analise === "coautoria" || bib.analise === "paises" || bib.analise === "instituicoes" || bib.analise.startsWith("palavras") ? [linha("Top por ano", num(bib.topPorAno, 0, 200, 1, (v) => (bib.topPorAno = v)), "Itens mais frequentes em cada ano (0 = desligado)")] : []), linha("Medida", sel(["Contagem", "Cosseno", "Jaccard", "Dice"], ({ contagem: "Contagem", cosseno: "Cosseno", jaccard: "Jaccard", dice: "Dice" } as Record<string, string>)[bib.similaridade], (v) => (bib.similaridade = v.startsWith("Cos") ? "cosseno" : v === "Jaccard" ? "jaccard" : v === "Dice" ? "dice" : "contagem"))), linha("Poda", sel(["Nenhuma", "Pathfinder", "Árvore geradora"], bib.poda === "pathfinder" ? "Pathfinder" : bib.poda === "arvore" ? "Árvore geradora" : "Nenhuma", (v) => (bib.poda = v.startsWith("Path") ? "pathfinder" : v.startsWith("Árv") ? "arvore" : "nenhuma")), "Poda de ligações: Pathfinder mantém as essenciais; árvore geradora, o mínimo"), ...(bib.analise === "coautoria" ? [linha("Máx. autores/doc", num(bib.maxAutoresPorDoc, 2, 500, 1, (v) => (bib.maxAutoresPorDoc = v)))] : [])));
+        parametros.append(grupo("Parâmetros", linha("Relação", sel(Object.keys(REL), relDe(bib.analise), (v) => { bib.analise = Object.values(REL[v])[0]; if (bib.analise === "termos" && bib.poda === "nenhuma") bib.poda = "pathfinder"; desenharParametros(); })), linha("Unidade", sel(Object.keys(REL[relDe(bib.analise)]), unDe(bib.analise), (v) => { bib.analise = REL[relDe(bib.analise)][v]; if (bib.analise === "termos" && bib.poda === "nenhuma") bib.poda = "pathfinder"; desenharParametros(); })), linha(bib.analise === "acoplamento" || bib.analise === "cocitacao" ? "Mín. de citações" : ehRef(bib.analise) ? "Mín. de documentos" : "Mín. de ocorrências", num(bib.minOcorrencias, 0, 1000, 1, (v) => (bib.minOcorrencias = v)), bib.analise === "acoplamento" ? "Citações mínimas por documento" : bib.analise === "cocitacao" ? "Citações mínimas por referência" : ehRef(bib.analise) ? "Documentos mínimos por item" : "Número mínimo de ocorrências"), linha("Máx. de itens", num(bib.maxItens, 10, 2000, 10, (v) => (bib.maxItens = v))), check("Só o maior conjunto", bib.soMaior, (v) => (bib.soMaior = v), "Manter só o maior conjunto conectado"), ...(["coautoria", "paises", "instituicoes", "palavras-chave", "palavras-chave-autor"].includes(bib.analise) ? [check("Contagem fracionada", bib.fracionada, (v) => (bib.fracionada = v), "Cada documento vale 1, dividido entre os itens que ele traz")] : []), ...(bib.analise === "coautoria" || bib.analise === "paises" || bib.analise === "instituicoes" || bib.analise.startsWith("palavras") ? [linha("Top por ano", num(bib.topPorAno, 0, 200, 1, (v) => (bib.topPorAno = v)), "Itens mais frequentes em cada ano (0 = desligado)")] : []), linha("Medida", sel(["Contagem", "Cosseno", "Jaccard", "Dice"], ({ contagem: "Contagem", cosseno: "Cosseno", jaccard: "Jaccard", dice: "Dice" } as Record<string, string>)[bib.similaridade], (v) => (bib.similaridade = v.startsWith("Cos") ? "cosseno" : v === "Jaccard" ? "jaccard" : v === "Dice" ? "dice" : "contagem"))), linha("Poda", sel(["Nenhuma", "Pathfinder", "Árvore geradora"], bib.poda === "pathfinder" ? "Pathfinder" : bib.poda === "arvore" ? "Árvore geradora" : "Nenhuma", (v) => (bib.poda = v.startsWith("Path") ? "pathfinder" : v.startsWith("Árv") ? "arvore" : "nenhuma")), "Poda de ligações: Pathfinder mantém as essenciais; árvore geradora, o mínimo"), ...(bib.analise === "coautoria" ? [linha("Máx. autores/doc", num(bib.maxAutoresPorDoc, 2, 500, 1, (v) => (bib.maxAutoresPorDoc = v)))] : [])));
       }
-      if (bib.analise !== "acoplamento" && bib.analise !== "cocitacao") {
+      if (!ehRef(bib.analise)) {
         const rot = (t: string) => { const d = h("div", { class: "dica" }, t); return d; };
         parametros.append(grupo("Vocabulário", rot("Apelidos (principal#variante#variante, um por linha)"), caixa(voc.apelidos, "Educação Estatística#Statistics Education#educacao estatistica", (v) => (voc.apelidos = v)), rot("Excluir (um por linha; * como curinga, ex.: dados*)"), caixa(voc.excluir, "fora\ntela\nfinalidade", (v) => (voc.excluir = v))));
       }
@@ -1062,7 +1071,7 @@ export function iniciar(raiz: HTMLElement) {
           regs = await busca({ consulta: on.consulta, max: on.max, email: on.email || undefined, chave: on.chave || undefined, progresso: (n, t) => (status.textContent = `Baixando… ${n} de ${t}`) });
           if (!regs.length) throw new Error("A busca não retornou documentos.");
         }
-        const precisaRefs = bib.analise === "acoplamento" || bib.analise === "cocitacao";
+        const precisaRefs = ehRef(bib.analise);
         const lidos = regs ?? (formato === "corpus" ? null : lerRegistros(texto, formato));
         if (precisaRefs && lidos && !lidos.some((r) => r.referencias?.length)) throw new Error("Estes dados não trazem as referências citadas. Use Scopus (inclua a coluna References), Web of Science (inclua Cited References) ou a busca no OpenAlex/Crossref.");
         let rotulosRef: Record<string, string> | undefined;

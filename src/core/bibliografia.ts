@@ -1,3 +1,4 @@
+import { aplicarContagemFracionada, ehAnaliseRelacao, mapaPorRelacao, type AnaliseRelacao } from "./relacoes";
 import type { Item, Link, Mapa } from "./tipos";
 import { lerAfiliacoes } from "./afiliacoes";
 import { finalizarConjuntos } from "./componentes";
@@ -152,9 +153,9 @@ export function lerRegistros(texto: string, formato: FormatoBib): Registro[] {
   return [];
 }
 
-export type Analise = "palavras-chave" | "palavras-chave-autor" | "coautoria" | "paises" | "instituicoes" | "termos" | "acoplamento" | "cocitacao";
+export type Analise = "palavras-chave" | "palavras-chave-autor" | "coautoria" | "paises" | "instituicoes" | "termos" | "acoplamento" | "cocitacao" | AnaliseRelacao;
 
-export interface OpcoesBib { analise: Analise; /** mantém só o maior conjunto conectado (padrão: manter todos) */ soMaior?: boolean; /** poda de ligações: Pathfinder ou árvore geradora */ poda?: Poda; /** seleção por ano: em vez dos mais frequentes no total, os N mais frequentes de cada ano (0 = desligado) */ topPorAno?: number; /** medida de similaridade das ligações (coocorrência) */ similaridade?: Similaridade; minOcorrencias: number; maxItens: number; maxAutoresPorDoc?: number; termos?: Partial<OpcoesTermos>; /** Apelidos e exclusões (palavras-chave, autores e termos). */ vocabulario?: Vocabulario; /** Rótulos já resolvidos para referências (chave → texto), p. ex. buscados no OpenAlex. */ rotulosRef?: Record<string, string> }
+export interface OpcoesBib { analise: Analise; /** contagem fracionada: cada documento vale 1, dividido entre seus itens (coautoria, países, instituições, palavras-chave) */ fracionada?: boolean; /** mantém só o maior conjunto conectado (padrão: manter todos) */ soMaior?: boolean; /** poda de ligações: Pathfinder ou árvore geradora */ poda?: Poda; /** seleção por ano: em vez dos mais frequentes no total, os N mais frequentes de cada ano (0 = desligado) */ topPorAno?: number; /** medida de similaridade das ligações (coocorrência) */ similaridade?: Similaridade; minOcorrencias: number; maxItens: number; maxAutoresPorDoc?: number; termos?: Partial<OpcoesTermos>; /** Apelidos e exclusões (palavras-chave, autores e termos). */ vocabulario?: Vocabulario; /** Rótulos já resolvidos para referências (chave → texto), p. ex. buscados no OpenAlex. */ rotulosRef?: Record<string, string> }
 
 const normPalavra = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -219,7 +220,7 @@ export function mapaBibliografico(regs: Registro[], o: OpcoesBib): Mapa {
 
 /** Listas de itens por documento (e rótulos) das análises de coocorrência; null para as demais. */
 export function listasDeCoocorrencia(regs: Registro[], o: OpcoesBib): { listas: string[][]; rot: Map<string, string> } | null {
-  if (o.analise === "acoplamento" || o.analise === "cocitacao" || o.analise === "termos") return null;
+  if (o.analise === "acoplamento" || o.analise === "cocitacao" || o.analise === "termos" || ehAnaliseRelacao(o.analise)) return null;
   const rot = new Map<string, string>();
   const porPalavra = (f: (r: Registro) => string[]) => regs.map((r) => f(r).flatMap((p) => { const a = aplicarVocabulario(o.vocabulario, p); if (a === null) return []; const k = normPalavra(a); if (!rot.has(k)) rot.set(k, k); return [k]; }));
   let listas: string[][];
@@ -234,11 +235,13 @@ export function listasDeCoocorrencia(regs: Registro[], o: OpcoesBib): { listas: 
 export const opcoesDeTermos = (o: OpcoesBib): Partial<OpcoesTermos> => ({ ...o.termos, soMaior: o.soMaior, poda: o.poda, similaridade: o.similaridade, vocabulario: o.vocabulario, minOcorrencias: o.termos?.minOcorrencias ?? o.minOcorrencias, maxItens: o.termos?.maxItens ?? o.maxItens });
 
 function mapaBibliograficoBase(regs: Registro[], o: OpcoesBib): Mapa {
+  if (ehAnaliseRelacao(o.analise)) return mapaPorRelacao(regs, o, o.analise);
   if (o.analise === "acoplamento") return mapaAcoplamento(regs, o);
   if (o.analise === "cocitacao") return mapaCocitacao(regs, o);
   if (o.analise === "termos") return mapaDeTermos(regs.map((r) => `${r.titulo}. ${r.resumo}`), opcoesDeTermos(o), { anos: regs.map((r) => r.ano), citacoes: regs.map((r) => r.citacoes) });
   const { listas, rot } = listasDeCoocorrencia(regs, o)!;
-  return mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda, o.similaridade, o.topPorAno);
+  const m = mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda, o.similaridade, o.topPorAno);
+  return o.fracionada ? aplicarContagemFracionada(m, listas, rot) : m;
 }
 
 // ---------- Referências: acoplamento bibliográfico e cocitação ----------

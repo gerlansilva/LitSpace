@@ -1,3 +1,4 @@
+import { ehAnaliseRelacao } from "./relacoes";
 import { chaveReferencia, listasDeCoocorrencia, mapaBibliografico, opcoesDeTermos, selecionarPorAno, type OpcoesBib, type Registro } from "./bibliografia";
 import type { Poda, Similaridade } from "./poda";
 import { candidatosDeTermos, contarTermos, TERMOS_PADRAO } from "./termos";
@@ -18,7 +19,7 @@ export interface ParametrosDados {
 }
 
 export const ehTermos = (c: OpcoesBib) => c.analise === "termos";
-export const ehReferencias = (c: OpcoesBib) => c.analise === "acoplamento" || c.analise === "cocitacao";
+export const ehReferencias = (c: OpcoesBib) => c.analise === "acoplamento" || c.analise === "cocitacao" || (ehAnaliseRelacao(c.analise) && !c.analise.startsWith("citacao-"));
 /** Análises em que "mais frequentes por ano" faz sentido. */
 export const aceitaTopPorAno = (c: OpcoesBib) => !ehTermos(c) && c.analise !== "acoplamento";
 
@@ -82,6 +83,14 @@ export function criarContador(regs: Registro[], c: OpcoesBib): Contador {
       const n = candidatosDeTermos(ocorr, min).length;
       const manter = n === 0 ? 0 : Math.min(Math.max(1, Math.round(n * fracao)), maxItens > 0 ? maxItens : Infinity);
       return { elegiveis: n, mostrados: manter, aproximado: true };
+    };
+  }
+  if (ehAnaliseRelacao(c.analise)) {
+    // análises por unidade: monta o mapa sem layout para contar (o custo é só o das ligações)
+    return ({ min, maxItens, soMaior }) => {
+      const n = mapaBibliografico(regs, comParametros(c, { ...parametrosDe(c), min, maxItens, soMaior })).itens.length;
+      const el = mapaBibliografico(regs, comParametros(c, { ...parametrosDe(c), min, maxItens: 100000, soMaior: false })).itens.length;
+      return { elegiveis: el, mostrados: n };
     };
   }
   if (c.analise === "acoplamento") {

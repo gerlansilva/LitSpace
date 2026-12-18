@@ -140,3 +140,17 @@ export function paraCsv(cab: string[], linhas: (string | number | undefined)[][]
   const q = (v: string | number | undefined) => { const t = typeof v === "number" ? String(Math.round(v * 100) / 100).replace(".", ",") : String(v ?? ""); return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   return "\ufeff" + [cab, ...linhas].map((r) => r.map(q).join(";")).join("\r\n");
 }
+
+/** Pares ano-palavra-chave mais frequentes (cada palavra conta uma vez por documento). */
+export function palavrasPorAno(regs: Registro[], topo: number): { ano: number; palavra: string; n: number }[] {
+  const c = new Map<string, { ano: number; palavra: string; n: number }>();
+  for (const r of regs) {
+    if (typeof r.ano !== "number") continue;
+    for (const palavra of chavesDoRegistro(r, "palavras")) {
+      const k = r.ano + "\u0000" + palavra;
+      const x = c.get(k) ?? { ano: r.ano, palavra, n: 0 };
+      x.n++; c.set(k, x);
+    }
+  }
+  return [...c.values()].sort((a, b) => b.n - a.n || a.ano - b.ano).slice(0, topo);
+}

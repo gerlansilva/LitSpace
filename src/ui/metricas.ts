@@ -1,6 +1,6 @@
 import type { Registro } from "../core/bibliografia";
 import { definirDpi } from "../core/png";
-import { maisCitados, matrizColaboracao, paraCsv, resumoCorpus, tabelaMetricas, type Dimensao, type Ordem } from "../core/metricas";
+import { maisCitados, matrizColaboracao, palavrasPorAno, paraCsv, resumoCorpus, tabelaMetricas, type Dimensao, type Ordem } from "../core/metricas";
 import { svgMapaMundi } from "./mapamundi";
 import { svgCordas } from "./cordas";
 import { corCluster, css } from "./paletas";
@@ -13,8 +13,8 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 const f1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 });
 const f2 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
-type Aba = "resumo" | Dimensao | "docs" | "colab";
-const ABAS: [Aba, string][] = [["resumo", "Produção"], ["paises", "Países"], ["instituicoes", "Instituições"], ["autores", "Autores"], ["periodicos", "Periódicos"], ["palavras", "Palavras"], ["docs", "Citados"], ["colab", "Colaboração"]];
+type Aba = "resumo" | "visao" | Dimensao | "docs" | "colab";
+const ABAS: [Aba, string][] = [["resumo", "Produção"], ["visao", "Painel"], ["paises", "Países"], ["instituicoes", "Instituições"], ["autores", "Autores"], ["periodicos", "Periódicos"], ["palavras", "Palavras"], ["docs", "Citados"], ["colab", "Colaboração"]];
 const NOME_DIM: Record<Dimensao, string> = { paises: "País", instituicoes: "Instituição", autores: "Autor", periodicos: "Periódico", palavras: "Palavra-chave" };
 
 /** Converte um SVG em PNG com a largura física e o dpi pedidos. */
@@ -110,7 +110,7 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
   const mostrar = (a: Aba) => {
     abas.innerHTML = ""; ctl.innerHTML = ""; corpo.innerHTML = ""; acoesBox.innerHTML = ""; info("");
     for (const [k, nome] of ABAS) {
-      if (k !== "resumo" && k !== "docs" && k !== "colab" && !tem(k)) continue;
+      if (k !== "resumo" && k !== "visao" && k !== "docs" && k !== "colab" && !tem(k)) continue;
       if (k === "colab" && !tem("paises") && !tem("instituicoes")) continue;
       const b = document.createElement("button"); b.type = "button"; b.className = "sb" + (k === a ? " ativa" : ""); b.textContent = nome; b.setAttribute("aria-pressed", String(k === a)); b.onclick = () => mostrar(k); abas.append(b);
     }
@@ -127,6 +127,17 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
         const linhas = r.anos.map((x) => [x.ano, x.documentos, x.acumulado, x.citacoes]);
         acoesBox.append(acao(ICONES.csv, "Dados da produção anual em CSV", () => void salvarArquivo(base + "-producao-anual.csv", paraCsv(["ano", "documentos", "acumulado", "citações"], linhas), "text/csv"), "CSV"));
       }
+      return;
+    }
+    if (a === "visao") {
+      const CARTOES: [Dimensao, string][] = [["autores", "Autores mais produtivos"], ["instituicoes", "Instituições mais frequentes"], ["paises", "Países mais frequentes"], ["periodicos", "Periódicos mais frequentes"], ["palavras", "Palavras-chave mais frequentes"]];
+      corpo.innerHTML = `<div class="met-cartoes">${CARTOES.filter(([d]) => tem(d)).map(([d, tit]) => {
+        const l = tabelaMetricas(regs, d, 10);
+        if (l.length < 2) return "";
+        const mx = Math.max(1, ...l.map((x) => x.documentos));
+        return `<section class="met-cartao"><h4>${tit}<span>${l.length}</span></h4>${l.map((x, i) => `<div class="mc-l"><i>${i + 1}</i><em title="${esc(x.nome)}">${esc(x.nome)}</em><u><s style="width:${(100 * x.documentos) / mx}%"></s></u><b>${x.documentos}</b></div>`).join("")}</section>`;
+      }).join("")}</div>`;
+      info("Documentos por item (top 10). Cada documento conta uma vez para cada país, instituição ou autor.");
       return;
     }
     if (a === "docs") {
@@ -174,6 +185,13 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
     const cab = ["#", NOME_DIM[a], "Documentos", "Citações", "Citações por documento", "h", "g", "Período"];
     tabela(cab, l.map((x, i) => [i + 1, x.nome, x.documentos, x.citacoes, x.media, x.h, x.g, x.de ? (x.de === x.ate ? String(x.de) : `${x.de}–${x.ate}`) : ""]),
       `<tr>${cab.map((c) => `<th>${c}</th>`).join("")}</tr>` + l.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.nome)}</td><td class="n">${x.documentos}</td><td class="n">${x.citacoes}</td><td class="n">${f2(x.media)}</td><td class="n">${x.h}</td><td class="n">${x.g}</td><td>${x.de ? (x.de === x.ate ? x.de : `${x.de}–${x.ate}`) : ""}</td></tr>`).join("") , `${base}-${a}`);
+    if (a === "palavras") {
+      const pa = palavrasPorAno(regs, 15);
+      if (pa.length) {
+        const sec = document.createElement("div"); sec.innerHTML = `<h4 class="met-sub">Palavras-chave por ano</h4><div class="tabela-rolagem"><table class="met-tab"><tr><th>Ano</th><th>Palavra-chave</th><th>Ocorrências</th></tr>${pa.map((x) => `<tr><td>${x.ano}</td><td>${esc(x.palavra)}</td><td class="n">${x.n}</td></tr>`).join("")}</table></div>`;
+        corpo.append(sec);
+      }
+    }
     info("Os índices h e g são calculados só com os documentos deste corpus (não são os do Scopus ou do Google Acadêmico). Documentos com vários países, instituições ou autores contam uma vez para cada um.");
   };
   mostrar(aba0);

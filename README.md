@@ -1,9 +1,9 @@
-<p align="center"><img src="docs/img/logo.png" alt="LitScape" width="460"></p>
+<p align="center"><img src="docs/img/logo.png" alt="LitSpace" width="460"></p>
 
 <p align="center"><b>Mapas bibliométricos para explorar a literatura científica.</b><br>
 Rede, sobreposição e densidade, a partir de Scopus, Web of Science, RIS, OpenAlex e Crossref.</p>
 
-O LitScape cria mapas de co-ocorrência de palavras-chave, termos, autores, **acoplamento bibliográfico** e **cocitação**. Os itens são posicionados pela distância (itens que aparecem juntos ficam perto) e agrupados em clusters. O programa foi inspirado no [VOSviewer](https://www.vosviewer.com), mas **não é cópia nem tem relação com ele**; veja [Métodos](docs/metodos.md).
+O LitSpace cria mapas de co-ocorrência de palavras-chave, termos, autores, **acoplamento bibliográfico** e **cocitação**. Os itens são posicionados pela distância (itens que aparecem juntos ficam perto) e agrupados em clusters. O programa foi inspirado no [VOSviewer](https://www.vosviewer.com), mas **não é cópia nem tem relação com ele**; veja [Métodos](docs/metodos.md).
 
 **Versão web (sem instalar nada):** https://gerlansilva.github.io/LitSpace/
 
@@ -65,7 +65,7 @@ Versão 0.1.0, em desenvolvimento. Os algoritmos e a interface têm testes autom
 
 ## Relação com o VOSviewer
 
-O LitScape é um programa independente, inspirado no VOSviewer (N. J. van Eck e L. Waltman, CWTS, Universidade de Leiden). Nenhum código do VOSviewer foi copiado: o posicionamento e o agrupamento foram reimplementados a partir dos artigos publicados, e o formato de arquivos de mapa e rede é lido e gravado para permitir a comparação. O LitScape não tem relação com o VOSviewer nem com seus autores.
+O LitSpace é um programa independente, inspirado no VOSviewer (N. J. van Eck e L. Waltman, CWTS, Universidade de Leiden). Nenhum código do VOSviewer foi copiado: o posicionamento e o agrupamento foram reimplementados a partir dos artigos publicados, e o formato de arquivos de mapa e rede é lido e gravado para permitir a comparação. O LitSpace não tem relação com o VOSviewer nem com seus autores.
 
 ## Licença
 

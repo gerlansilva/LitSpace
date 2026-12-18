@@ -5,5 +5,5 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .run(tauri::generate_context!())
-        .expect("erro ao executar o LitScape");
+        .expect("erro ao executar o LitSpace");
 }

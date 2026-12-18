@@ -1,9 +1,9 @@
 {
-  "name": "litscape",
+  "name": "litspace",
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "LitScape — mapas bibliométricos, inspirados no VOSviewer",
+  "description": "LitSpace — mapas bibliométricos, inspirados no VOSviewer",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

@@ -1,16 +1,16 @@
 # Identidade visual
 
-![Logo LitScape](img/logo.png)
+![Logo LitSpace](img/logo.png)
 
 ## Logo
 
-Uma rede de quatro grupos (halos) nas cores da paleta Tinta, sem fundo, com o nome "LitScape". O ícone do aplicativo usa a mesma marca sobre placa branca.
+Uma rede de quatro grupos (halos) nas cores da paleta Tinta, sem fundo, com o nome "LitSpace". O ícone do aplicativo usa a mesma marca sobre placa branca.
 
 | Arquivo | Uso |
 |---|---|
-| `branding/litscape-logo-horizontal.svg` | Marca + nome, texto convertido em curvas |
-| `branding/litscape-marca.svg`, `litscape-marca-simples.svg` | Só a marca (a simples, para tamanhos pequenos) |
-| `branding/litscape-icone.svg`, `icone-1024.png` | Ícone do aplicativo |
+| `branding/litspace-logo-horizontal.svg` | Marca + nome, texto convertido em curvas |
+| `branding/litspace-marca.svg`, `litspace-marca-simples.svg` | Só a marca (a simples, para tamanhos pequenos) |
+| `branding/litspace-icone.svg`, `icone-1024.png` | Ícone do aplicativo |
 | `branding/site/` | Para site: SVG (claro e fundo escuro) e PNG em 1600 e 4000 px |
 | `public/logo.svg`, `marca.svg`, `icone.svg` | Usados dentro do programa |
 

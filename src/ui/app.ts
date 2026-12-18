@@ -123,7 +123,7 @@ export function iniciar(raiz: HTMLElement) {
   const abas = h("div", { class: "abas" });
   const tela = h("div", { class: "tela" });
   const canvas = h("canvas", { role: "img", tabindex: "0", "aria-label": "Mapa bibliométrico. Use + e − para zoom, setas para mover, T para a tabela e ? para ajuda." });
-  const vazio = h("div", { class: "vazio" }, `<div class="cartao"><img class="logo-grande" src="${import.meta.env.BASE_URL}logo.svg" alt="LitScape"><h3>${T.msg.vazioTitulo}</h3><p>${T.msg.vazioDica}</p></div>`);
+  const vazio = h("div", { class: "vazio" }, `<div class="cartao"><img class="logo-grande" src="${import.meta.env.BASE_URL}logo.svg" alt="LitSpace"><h3>${T.msg.vazioTitulo}</h3><p>${T.msg.vazioDica}</p></div>`);
   const bAbrir = h("button", { class: "b prim", type: "button" }, "Abrir…");
   const bEx = h("button", { class: "b", type: "button" }, "Exemplo");
   vazio.querySelector(".cartao")!.append(h("div", { class: "acoes" }), );
@@ -140,7 +140,7 @@ export function iniciar(raiz: HTMLElement) {
   const tituloAn = h("div", { class: "titulo-analise" });
   tela.append(tituloAn);
   visao.append(abas, tela);
-  const entrada = h("input", { type: "file", multiple: "", accept: ".txt,.csv,.tsv,.litscape,text/plain,application/json", style: "display:none", "aria-label": "Abrir arquivos" });
+  const entrada = h("input", { type: "file", multiple: "", accept: ".txt,.csv,.tsv,.litspace,.litscape,text/plain,application/json", style: "display:none", "aria-label": "Abrir arquivos" });
   document.body.append(entrada);
 
   // ---------- desenho ----------
@@ -571,10 +571,10 @@ export function iniciar(raiz: HTMLElement) {
         ),
         sep(),
         fb(ICONES.comparar, "Comparar", "Comparar dois períodos", () => abrirComparacao(e), { off: !(e.mapa?.registros && e.mapa.config) }),
-        fb(ICONES.projeto, "Projeto", "Salvar o projeto (.litscape) para continuar depois", () => void salvarArquivo((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litscape", criarProjeto(e), "application/json")),
+        fb(ICONES.projeto, "Projeto", "Salvar o projeto (.litspace) para continuar depois", () => void salvarArquivo((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litspace", criarProjeto(e), "application/json")),
       );
     } else if (fita === "exportar") {
-      const FORA = new Set(["PNG, alta resolução", "PNG da tela", "Projeto (.litscape)"]);
+      const FORA = new Set(["PNG, alta resolução", "PNG da tela", "Projeto (.litspace)"]);
       const gs = gruposExportar();
       gs.forEach((g, gi) => {
         const bs = g.acoes.filter((x) => !FORA.has(x.nome)).map((a) => fb(gi === 0 ? a.icone : "", a.curto ?? a.nome, `${a.nome}: ${a.dica}`, () => void a.fn(), { texto: true }));
@@ -1025,7 +1025,7 @@ export function iniciar(raiz: HTMLElement) {
         { icone: ICONES.csv, curto: "VOS", nome: "Formato VOSviewer", dica: "Arquivos de mapa e de rede (.txt)", fn: async () => { const x = exportarMapa(); await salvar("mapa.txt", x.mapa, "text/plain"); await salvar("rede.txt", x.rede, "text/plain"); } },
       ] },
       { titulo: "Projeto", acoes: [
-        { icone: ICONES.projeto, nome: "Projeto (.litscape)", dica: "Mapa, documentos e configurações para continuar depois", fn: () => salvar((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litscape", criarProjeto(e), "application/json") },
+        { icone: ICONES.projeto, nome: "Projeto (.litspace)", dica: "Mapa, documentos e configurações para continuar depois", fn: () => salvar((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litspace", criarProjeto(e), "application/json") },
       ] },
     ];
   }
@@ -1058,7 +1058,7 @@ export function iniciar(raiz: HTMLElement) {
   function abrirAssistente() {
     const op: OpcoesTermos = { ...TERMOS_PADRAO, criterio: "frequencia" };
     const bib = { analise: "palavras-chave" as Analise, fracionada: false, minOcorrencias: 2, maxItens: 200, maxAutoresPorDoc: 25, soMaior: false, poda: "nenhuma" as Poda, similaridade: "contagem" as Similaridade, topPorAno: 0 };
-    const CHAVE_VOC = "litscape:vocabulario:v1";
+    const CHAVE_VOC = "litspace:vocabulario:v1";
     const voc = { apelidos: "", excluir: "" };
     try { Object.assign(voc, JSON.parse(localStorage.getItem(CHAVE_VOC) ?? "{}")); } catch { /* sem armazenamento */ }
     const salvarVoc = () => { try { localStorage.setItem(CHAVE_VOC, JSON.stringify(voc)); } catch { /* ignora */ } };

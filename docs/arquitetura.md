@@ -1,6 +1,6 @@
 # Arquitetura
 
-O LitScape é uma aplicação web (TypeScript, Vite, Canvas 2D) empacotada como aplicativo desktop com Tauri 2. Não há servidor: todo o cálculo roda no próprio dispositivo, e a única rede usada é a das buscas online (OpenAlex e Crossref), feita direto pelo programa.
+O LitSpace é uma aplicação web (TypeScript, Vite, Canvas 2D) empacotada como aplicativo desktop com Tauri 2. Não há servidor: todo o cálculo roda no próprio dispositivo, e a única rede usada é a das buscas online (OpenAlex e Crossref), feita direto pelo programa.
 
 ## Estrutura de pastas
 

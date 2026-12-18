@@ -19,11 +19,11 @@ export function montarBoasVindas(raiz: HTMLElement, a: AcoesInicio): { abrir: ()
   el.className = "boasvindas";
   el.setAttribute("role", "dialog");
   el.setAttribute("aria-modal", "true");
-  el.setAttribute("aria-label", "Boas-vindas ao LitScape");
+  el.setAttribute("aria-label", "Boas-vindas ao LitSpace");
   el.innerHTML = `
     <div class="bv-cartao">
       <button type="button" class="bv-x" data-a="fechar" aria-label="Fechar">×</button>
-      <img class="bv-logo" src="${base}logo.svg" alt="LitScape">
+      <img class="bv-logo" src="${base}logo.svg" alt="LitSpace">
       <p class="bv-lema">Mapas bibliométricos de termos, autores, periódicos e países</p>
       <p class="bv-txt">Construa e visualize redes bibliométricas: coautoria, acoplamento bibliográfico, cocitação e coocorrência de termos e palavras-chave.</p>
       <p class="bv-txt">Importe do Scopus, Web of Science, RIS, OpenAlex ou Crossref, ou abra mapas do VOSviewer. Comece por <b>Criar um mapa…</b> ou por um exemplo.</p>

@@ -36,7 +36,7 @@ export function paraGraphml(m: Mapa): string {
     '<key id="rotulo" for="node" attr.name="label" attr.type="string"/>', '<key id="cluster" for="node" attr.name="cluster" attr.type="int"/>',
     '<key id="x" for="node" attr.name="x" attr.type="double"/>', '<key id="y" for="node" attr.name="y" attr.type="double"/>',
     ...chavesPeso.map((p, k) => `<key id="p${k}" for="node" attr.name="${xml(p)}" attr.type="double"/>`),
-    '<key id="forca" for="edge" attr.name="weight" attr.type="double"/>', '<graph id="LitScape" edgedefault="undirected">'];
+    '<key id="forca" for="edge" attr.name="weight" attr.type="double"/>', '<graph id="LitSpace" edgedefault="undirected">'];
   m.itens.forEach((it, i) => {
     linhas.push(`<node id="n${i}"><data key="rotulo">${xml(it.rotulo)}</data>${it.cluster !== undefined ? `<data key="cluster">${it.cluster}</data>` : ""}${it.x !== undefined ? `<data key="x">${it.x}</data><data key="y">${it.y}</data>` : ""}${chavesPeso.map((p, k) => `<data key="p${k}">${it.pesos[p] ?? 0}</data>`).join("")}</node>`);
   });

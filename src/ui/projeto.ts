@@ -2,9 +2,9 @@ import type { Mapa } from "../core/tipos";
 import type { Estado } from "./estado";
 import { paletaAtiva, type RGB } from "./paletas";
 
-/** Arquivo de projeto do LitScape (.litscape): mapa com renomeações e mesclagens, nomes e cores de cluster, aba e opções. */
+/** Arquivo de projeto do LitSpace (.litspace): mapa com renomeações e mesclagens, nomes e cores de cluster, aba e opções. */
 export interface Projeto {
-  formato: "litscape-projeto";
+  formato: "litspace-projeto";
   versao: 1;
   salvoEm: string;
   nome: string;
@@ -32,7 +32,7 @@ export function criarProjeto(e: Estado): string {
   if (!e.mapa) throw new Error("Não há mapa aberto.");
   const { coresCluster, ...resto } = e.opcoes;
   const p: Projeto = {
-    formato: "litscape-projeto",
+    formato: "litspace-projeto",
     versao: 1,
     salvoEm: new Date().toISOString(),
     nome: e.nomeArquivo,
@@ -47,7 +47,7 @@ export function criarProjeto(e: Estado): string {
   return JSON.stringify(p, trocar);
 }
 
-export const pareceProjeto = (texto: string) => /^\s*\{\s*"formato"\s*:\s*"litscape-projeto"/.test(texto);
+export const pareceProjeto = (texto: string) => /^\s*\{\s*"formato"\s*:\s*"lit(?:space|scape)-projeto"/.test(texto);
 
 export function lerProjeto(texto: string): Projeto {
   let p: Projeto;
@@ -56,7 +56,7 @@ export function lerProjeto(texto: string): Projeto {
   } catch {
     throw new Error("o arquivo de projeto está corrompido.");
   }
-  if (p?.formato !== "litscape-projeto" || p.versao !== 1) throw new Error("não é um projeto do LitScape, ou é de uma versão mais nova.");
+  if ((p?.formato as string) !== "litspace-projeto" && (p?.formato as string) !== "litscape-projeto" || !p || p.versao !== 1) throw new Error("não é um projeto do LitSpace, ou é de uma versão mais nova.");
   const m = p.mapa;
   if (!m || !Array.isArray(m.itens) || !Array.isArray(m.links) || !Array.isArray(m.nomesPesos) || !Array.isArray(m.nomesPontuacoes)) throw new Error("o projeto não contém um mapa válido.");
   const n = m.itens.length;

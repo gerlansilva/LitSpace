@@ -66,7 +66,7 @@ Os artefatos ficam disponíveis na execução do fluxo.
 
 ### Assinatura gratuita (ad hoc) no macOS
 
-O aplicativo sai com **assinatura ad hoc**, que é gratuita e não exige conta de desenvolvedor da Apple: `signingIdentity: "-"` em `tauri.conf.json` e `APPLE_SIGNING_IDENTITY: "-"` no fluxo. Como a assinatura não é de um desenvolvedor identificado, o macOS pede confirmação na primeira abertura: **botão direito no aplicativo > Abrir > Abrir**. Se o sistema ainda bloquear um aplicativo baixado, rode `xattr -cr /Applications/LitScape.app` e abra de novo.
+O aplicativo sai com **assinatura ad hoc**, que é gratuita e não exige conta de desenvolvedor da Apple: `signingIdentity: "-"` em `tauri.conf.json` e `APPLE_SIGNING_IDENTITY: "-"` no fluxo. Como a assinatura não é de um desenvolvedor identificado, o macOS pede confirmação na primeira abertura: **botão direito no aplicativo > Abrir > Abrir**. Se o sistema ainda bloquear um aplicativo baixado, rode `xattr -cr /Applications/LitSpace.app` e abra de novo.
 
 ### Ícones
 

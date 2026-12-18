@@ -5,7 +5,8 @@ import { svgMapaMundi } from "./mapamundi";
 import { svgCordas } from "./cordas";
 import { corCluster, css } from "./paletas";
 import { salvarArquivo } from "./arquivos";
-import { modalBase } from "./detalhes";
+import { botaoIcone, grupoSeg, modalBase } from "./detalhes";
+import { ICONES } from "./icones";
 import type { Estado } from "./estado";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -13,7 +14,7 @@ const f1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }
 const f2 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 type Aba = "resumo" | Dimensao | "docs" | "colab";
-const ABAS: [Aba, string][] = [["resumo", "Produção anual"], ["paises", "Países"], ["instituicoes", "Instituições"], ["autores", "Autores"], ["periodicos", "Periódicos"], ["palavras", "Palavras-chave"], ["docs", "Mais citados"], ["colab", "Colaboração"]];
+const ABAS: [Aba, string][] = [["resumo", "Produção"], ["paises", "Países"], ["instituicoes", "Instituições"], ["autores", "Autores"], ["periodicos", "Periódicos"], ["palavras", "Palavras"], ["docs", "Citados"], ["colab", "Colaboração"]];
 const NOME_DIM: Record<Dimensao, string> = { paises: "País", instituicoes: "Instituição", autores: "Autor", periodicos: "Periódico", palavras: "Palavra-chave" };
 
 /** Converte um SVG em PNG com a largura física e o dpi pedidos. */
@@ -65,13 +66,14 @@ function graficoAnual(anos: { ano: number; documentos: number; citacoes: number;
 export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
   const regs: Registro[] | undefined = e.mapa?.registros;
   if (!regs?.length) return;
-  const { fundo, cx } = modalBase("Métricas do corpus");
+  const { fundo, cx, info } = modalBase("Métricas do corpus", { fechar: () => fim() });
   cx.classList.add("separados-modal");
   const fim = () => { fundo.remove(); document.removeEventListener("keydown", tecla); };
   const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") fim(); };
   document.addEventListener("keydown", tecla);
   fundo.onclick = (ev) => { if (ev.target === fundo) fim(); };
   const abas = document.createElement("div"); abas.className = "tabela-abas";
+  const acoesBox = document.createElement("span"); acoesBox.className = "modal-cab-esp acoes-av";
   const ctl = document.createElement("div"); ctl.className = "met-controles";
   const corpo = document.createElement("div"); corpo.className = "met-corpo";
   cx.append(abas, ctl, corpo);
@@ -87,36 +89,33 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
     s.onchange = () => on(s.value);
     l.append(s); return l;
   };
-  const acao = (txt: string, on: () => void) => { const b = document.createElement("button"); b.type = "button"; b.className = "b"; b.textContent = txt; b.onclick = on; return b; };
+  const acao = (icone: string, titulo: string, on: () => void, texto = "") => botaoIcone(icone, titulo, on, "", texto);
 
   function tabela(cab: string[], linhas: (string | number)[][], html: string, nomeArq: string) {
     corpo.innerHTML = `<div class="tabela-rolagem"><table class="met-tab">${html}</table></div>`;
-    const bar = document.createElement("div"); bar.className = "met-acoes";
-    bar.append(
-      acao("Salvar CSV", () => void salvarArquivo(nomeArq + ".csv", paraCsv(cab, linhas), "text/csv")),
-      acao("Copiar tabela", async () => { try { await navigator.clipboard.writeText([cab, ...linhas].map((l) => l.join("\t")).join("\n")); } catch { /* sem permissão */ } }),
-    );
-    corpo.append(bar);
+    acoesBox.append(grupoSeg(
+      acao(ICONES.csv, "Salvar a tabela em CSV", () => void salvarArquivo(nomeArq + ".csv", paraCsv(cab, linhas), "text/csv"), "CSV"),
+      acao(ICONES.copiar, "Copiar a tabela (para colar no Excel ou no Word)", async () => { try { await navigator.clipboard.writeText([cab, ...linhas].map((l) => l.join("\t")).join("\n")); } catch { /* sem permissão */ } }),
+    ));
   }
 
   function figura(svg: string, nomeArq: string) {
-    const bar = document.createElement("div"); bar.className = "met-acoes";
-    bar.append(
-      acao("PNG 17 cm, 300 dpi", async () => void salvarArquivo(nomeArq + "-17cm-300dpi.png", await svgParaPng(svg, 17, 300), "image/png")),
-      acao("PNG 8,5 cm, 300 dpi", async () => void salvarArquivo(nomeArq + "-8,5cm-300dpi.png", await svgParaPng(svg, 8.5, 300), "image/png")),
-      acao("SVG (vetorial)", () => void salvarArquivo(nomeArq + ".svg", `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`, "image/svg+xml")),
-    );
-    corpo.append(bar);
+    acoesBox.append(grupoSeg(
+      acao(ICONES.imagem, "Figura PNG, 17 cm de largura, 300 dpi", async () => void salvarArquivo(nomeArq + "-17cm-300dpi.png", await svgParaPng(svg, 17, 300), "image/png"), "17 cm"),
+      acao(ICONES.imagem, "Figura PNG, 8,5 cm de largura (1 coluna), 300 dpi", async () => void salvarArquivo(nomeArq + "-8,5cm-300dpi.png", await svgParaPng(svg, 8.5, 300), "image/png"), "8,5 cm"),
+      acao(ICONES.vetor, "Figura SVG (vetorial)", () => void salvarArquivo(nomeArq + ".svg", `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`, "image/svg+xml"), "SVG"),
+    ));
   }
 
   const mostrar = (a: Aba) => {
-    abas.innerHTML = ""; ctl.innerHTML = ""; corpo.innerHTML = "";
+    abas.innerHTML = ""; ctl.innerHTML = ""; corpo.innerHTML = ""; acoesBox.innerHTML = ""; info("");
     for (const [k, nome] of ABAS) {
       if (k !== "resumo" && k !== "docs" && k !== "colab" && !tem(k)) continue;
       if (k === "colab" && !tem("paises") && !tem("instituicoes")) continue;
-      const b = document.createElement("button"); b.type = "button"; b.className = "b" + (k === a ? " prim" : ""); b.textContent = nome; b.onclick = () => mostrar(k); abas.append(b);
+      const b = document.createElement("button"); b.type = "button"; b.className = "sb" + (k === a ? " ativa" : ""); b.textContent = nome; b.setAttribute("aria-pressed", String(k === a)); b.onclick = () => mostrar(k); abas.append(b);
     }
-    const nTop = () => sel("Mostrar", [["10", "10"], ["20", "20"], ["50", "50"], ["100", "100"]], String(topo), (v) => { topo = +v; mostrar(a); });
+    abas.append(acoesBox);
+    const nTop = () => sel("Top", [["10", "10"], ["20", "20"], ["50", "50"], ["100", "100"]], String(topo), (v) => { topo = +v; mostrar(a); });
     if (a === "resumo") {
       const r = resumo;
       const kpi = (rot: string, v: string) => `<div class="kpi"><b>${v}</b><span>${rot}</span></div>`;
@@ -126,8 +125,7 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
         const d = document.createElement("div"); d.className = "met-fig"; d.innerHTML = svg; corpo.append(d);
         figura(svg, base + "-producao-anual");
         const linhas = r.anos.map((x) => [x.ano, x.documentos, x.acumulado, x.citacoes]);
-        const bar = corpo.lastElementChild!;
-        bar.append(acao("CSV da produção anual", () => void salvarArquivo(base + "-producao-anual.csv", paraCsv(["ano", "documentos", "acumulado", "citações"], linhas), "text/csv")));
+        acoesBox.append(acao(ICONES.csv, "Dados da produção anual em CSV", () => void salvarArquivo(base + "-producao-anual.csv", paraCsv(["ano", "documentos", "acumulado", "citações"], linhas), "text/csv"), "CSV"));
       }
       return;
     }
@@ -145,7 +143,7 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
         sel("Unidade", [["paises", "Países"], ["instituicoes", "Instituições"]].filter(([v]) => tem(v as Dimensao)) as [string, string][], dimColab, (v) => { dimColab = v as typeof dimColab; mostrar(a); }),
       );
       if (dimColab === "paises") ctl.append(sel("Figura", [["mapa", "Mapa-múndi"], ["cordas", "Diagrama de cordas"]], visColab, (v) => { visColab = v as typeof visColab; mostrar(a); }));
-      ctl.append(sel("Mostrar", [["10", "10"], ["15", "15"], ["20", "20"], ["30", "30"], ["40", "40"]], String(topoColab), (v) => { topoColab = +v; mostrar(a); }));
+      ctl.append(sel("Top", [["10", "10"], ["15", "15"], ["20", "20"], ["30", "30"], ["40", "40"]], String(topoColab), (v) => { topoColab = +v; mostrar(a); }));
       if (mapa) ctl.append(sel("Arcos", [["0", "Automático (até 30)"], ["1", "Todos"], ["2", "Só ≥ 2 documentos"], ["3", "Só ≥ 3"], ["5", "Só ≥ 5"]], String(minParColab), (v) => { minParColab = +v; mostrar(a); }));
       const t = document.createElement("label"); t.textContent = "Título "; const inp = document.createElement("input"); inp.type = "text"; inp.value = titulo; inp.placeholder = "opcional"; inp.onchange = () => { titulo = inp.value; mostrar(a); }; t.append(inp); ctl.append(t);
       const { nomes, docs, m } = matrizColaboracao(regs, dimColab, topoColab);
@@ -153,9 +151,10 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
       for (let i = 0; i < nomes.length; i++) for (let j = i + 1; j < nomes.length; j++) if (m[i][j]) linhas.push([nomes[i], nomes[j], m[i][j]]);
       linhas.sort((x, y) => (y[2] as number) - (x[2] as number));
       const pronto = (svg: string, nota: string) => {
-        corpo.innerHTML = `<p class="sobre">${nota}</p><div class="met-fig">${svg}</div>`;
+        info(nota);
+        corpo.innerHTML = `<div class="met-fig">${svg}</div>`;
         figura(svg, `${base}-${mapa ? "mapa-colaboracao" : "colaboracao-" + dimColab}`);
-        (corpo.lastElementChild as HTMLElement).append(acao("CSV dos pares", () => void salvarArquivo(`${base}-colaboracao-${dimColab}.csv`, paraCsv(["A", "B", "documentos em coautoria"], linhas), "text/csv")));
+        acoesBox.append(acao(ICONES.csv, "Pares de coautoria em CSV", () => void salvarArquivo(`${base}-colaboracao-${dimColab}.csv`, paraCsv(["A", "B", "documentos em coautoria"], linhas), "text/csv"), "CSV"));
       };
       if (mapa) {
         corpo.innerHTML = `<p class="sobre">Carregando o mapa…</p>`;
@@ -170,14 +169,12 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
       return;
     }
     // país, instituição, autor, periódico, palavra
-    ctl.append(nTop(), sel("Ordenar por", [["documentos", "Documentos"], ["citacoes", "Citações"], ["media", "Citações por documento"], ["h", "Índice h"]], ordem, (v) => { ordem = v as Ordem; mostrar(a); }), sel("Mínimo de documentos", [["1", "1"], ["2", "2"], ["3", "3"], ["5", "5"]], String(minDocs), (v) => { minDocs = +v; mostrar(a); }));
+    ctl.append(nTop(), sel("Ordem", [["documentos", "Documentos"], ["citacoes", "Citações"], ["media", "Citações por documento"], ["h", "Índice h"]], ordem, (v) => { ordem = v as Ordem; mostrar(a); }), sel("Mín. docs", [["1", "1"], ["2", "2"], ["3", "3"], ["5", "5"]], String(minDocs), (v) => { minDocs = +v; mostrar(a); }));
     const l = tabelaMetricas(regs, a, topo, ordem, minDocs);
     const cab = ["#", NOME_DIM[a], "Documentos", "Citações", "Citações por documento", "h", "g", "Período"];
     tabela(cab, l.map((x, i) => [i + 1, x.nome, x.documentos, x.citacoes, x.media, x.h, x.g, x.de ? (x.de === x.ate ? String(x.de) : `${x.de}–${x.ate}`) : ""]),
       `<tr>${cab.map((c) => `<th>${c}</th>`).join("")}</tr>` + l.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.nome)}</td><td class="n">${x.documentos}</td><td class="n">${x.citacoes}</td><td class="n">${f2(x.media)}</td><td class="n">${x.h}</td><td class="n">${x.g}</td><td>${x.de ? (x.de === x.ate ? x.de : `${x.de}–${x.ate}`) : ""}</td></tr>`).join("") , `${base}-${a}`);
-    const nota = document.createElement("p"); nota.className = "sobre";
-    nota.textContent = "Os índices h e g são calculados só com os documentos deste corpus (não são os do Scopus ou do Google Acadêmico). Documentos com vários países, instituições ou autores contam uma vez para cada um.";
-    corpo.append(nota);
+    info("Os índices h e g são calculados só com os documentos deste corpus (não são os do Scopus ou do Google Acadêmico). Documentos com vários países, instituições ou autores contam uma vez para cada um.");
   };
   mostrar(aba0);
 }

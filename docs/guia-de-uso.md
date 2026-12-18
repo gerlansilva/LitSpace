@@ -23,10 +23,20 @@ Este guia percorre o LitScape do primeiro mapa à exportação. Os nomes entre a
 
 A janela tem três áreas:
 
-- **Fita de opções**, acima do mapa: abas curtas (**Arquivo**, **Visualização**, **Análises**, **Exportar**) e, embaixo, uma linha de botões com ícone e rótulo para cada aba. Desfazer e refazer ficam no canto.
-- **Painel esquerdo** (recolhível pelo ícone de painel), com três abas: **Estilo** (escala, rótulos, linhas, clusters e cores), **Itens** (lista e busca de itens) e **Cálculo** (posicionamento, agrupamento, girar e espelhar).
-- **Área central**, com as abas **Rede**, **Sobreposição** e **Densidade**, e no canto os botões desfazer, refazer, **Tabela**, **Clusters** e **?**.
-- **Painel direito**, com a visão geral do mapa e as opções de aparência da aba ativa. Sem mapa aberto, mostra um resumo de como começar e os atalhos.
+- **Fita de opções**, uma única linha de 40 px acima do mapa: à esquerda o ícone do painel lateral e a marca (tela inicial e créditos), depois as abas **Arquivo**, **Visualização**, **Análises** e **Exportar**; ao lado delas ficam os botões de ícone da aba ativa e, no canto direito, **?** (como ler o mapa), desfazer e refazer. Passe o mouse sobre um ícone para ver o nome e o atalho. O rótulo só aparece onde o ícone sozinho seria ambíguo (por exemplo, **Criar**, os formatos de exportação e a visualização ativa).
+- **Painel esquerdo** (recolhível pelo primeiro ícone da fita), com três abas em ícones: **Estilo** (controles deslizantes, caixas e listas para escala, rótulos, linhas, clusters e cores; a miniatura no alto move a vista), **Itens** (busca e lista; o ícone de camadas liga ou desliga o agrupamento por cluster) e **Cálculo** (layout, agrupamento, girar e espelhar). A aba ativa mostra o nome. Nas linhas do painel, passe o mouse sobre o rótulo curto para ver a descrição completa.
+- **Área central**, com o mapa; a legenda de clusters (canto superior direito) pode ser recolhida pelo título, e os ícones **+**, **−** e de ajuste à janela ficam no canto inferior direito.
+
+Ícones principais da fita:
+
+| Aba | Ícones |
+|---|---|
+| Arquivo | Criar mapa (com rótulo), abrir arquivo, abrir exemplo, comparar períodos, salvar projeto |
+| Visualização | Rede, sobreposição e densidade (o ativo mostra o nome), clusters separados, tabela |
+| Análises | Tempo, Picos, Qualidade, Pontes e Métricas |
+| Exportar | PNG 8,5 cm e 17 cm, SVG, CSV, GEXF, GraphML, Pajek, formato VOSviewer; o último ícone abre a janela de opções |
+
+Nas janelas, o ícone **i** mostra ou esconde a explicação da análise, o **×** fecha (ou use **Esc**) e as saídas de figura e tabela são grupos de ícones (PNG, SVG, CSV, copiar).
 
 Você pode **arrastar arquivos** para a janela em vez de usar os botões.
 
@@ -73,7 +83,7 @@ O acoplamento e a cocitação precisam das **referências citadas**. Se os dados
 
 ![Visualização por sobreposição](img/sobreposicao.png)
 
-A posição continua a mesma da rede; só a cor muda. Em **Pontuações**, escolha o que colorir (por exemplo, *Ano médio de publicação* ou *Citações médias*) e o **Esquema de cores**. Os campos **Valor mínimo** e **Valor máximo** ajustam a faixa; **Faixa automática** a restaura. A barra de cores aparece no canto do mapa.
+A posição continua a mesma da rede; só a cor muda. Em **Pontuações**, escolha o que colorir (por exemplo, *Ano médio de publicação* ou *Citações médias*) e o esquema de **Cores**. Os campos **Mínimo** e **Máximo** ajustam a faixa; o ícone de seta circular a restaura (faixa automática). A barra de cores aparece no canto do mapa.
 
 ## 6. Visualização por densidade
 
@@ -119,24 +129,24 @@ O programa divide os documentos em período A (até o ano de corte) e período B
 
 ## 10. Painéis de ajuste
 
-**Painel direito** (varia com a aba):
+**Aba Estilo** (painel esquerdo; varia com a aba de visualização):
 
 | Grupo | Opções |
 |---|---|
 | Aparência | Escala, tamanho dos itens, pesos, forma (círculos ou caixas) |
-| Rótulos | Contorno claro no texto, variação do tamanho, máximo de caracteres |
-| Linhas | Variação da espessura, força mínima, número máximo de linhas, linhas coloridas e curvas, modo de exibição |
-| Clusters | Áreas suaves, nome do cluster no mapa |
-| Cores | Fundo preto, paleta de clusters, paleta para daltonismo, cor de cada cluster |
+| Rótulos | Contorno, variação, forma, máximo de caracteres |
+| Linhas | Espessura, força mín., máx. de linhas, coloridas, curvas, mostrar (todas, internas ou mais fortes) |
+| Clusters | Áreas, nomes no mapa e o ícone de etiqueta, que nomeia os clusters automaticamente |
+| Cores | Fundo preto, paleta, daltonismo, cor de cada cluster |
 | Pontuações / Densidade | Pontuação e esquema de cores, faixa de valores, largura do kernel |
 
 **Aba Cálculo** (painel esquerdo):
 
 | Grupo | Opções |
 |---|---|
-| Posicionamento | Normalização (força de associação, fracionamento, LinLog/modularidade ou nenhuma), atração, repulsão, cálculo (automático, exato ou aproximado), restaurar padrões, atualizar layout |
-| Agrupamento | Resolução, tamanho mínimo do cluster, juntar clusters pequenos, atualizar agrupamento |
-| Girar e espelhar | Ângulo, espelhar na horizontal e na vertical |
+| Layout | Normalização (associação, fracionamento ou nenhuma), atração, repulsão, modo (auto, exato ou rápido), compactar; ícone de restaurar padrões e botão **Aplicar** |
+| Agrupamento | Resolução, tamanho mínimo, juntar pequenos e **Aplicar** |
+| Girar e espelhar | Ângulo e três ícones: girar, espelhar na horizontal e na vertical |
 | Histórico | Desfazer e refazer |
 
 Grupos recolhíveis (como **Cores** e **Linhas**) começam fechados; clique no título para abrir.

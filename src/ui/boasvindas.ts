@@ -25,8 +25,8 @@ export function montarBoasVindas(raiz: HTMLElement, a: AcoesInicio): { abrir: ()
       <button type="button" class="bv-x" data-a="fechar" aria-label="Fechar">×</button>
       <img class="bv-logo" src="${base}logo.svg" alt="LitScape">
       <p class="bv-lema">Mapas bibliométricos de termos, autores, periódicos e países</p>
-      <p class="bv-txt">O LitScape é uma ferramenta para construir e visualizar redes bibliométricas, como redes de coautoria, de acoplamento bibliográfico, de cocitação e de coocorrência de termos e palavras-chave.</p>
-      <p class="bv-txt">Importe dados do Scopus, da Web of Science, de arquivos RIS, do OpenAlex ou do Crossref, ou abra mapas no formato do VOSviewer. Para começar, use <b>Criar um mapa…</b> ou clique em um dos exemplos abaixo.</p>
+      <p class="bv-txt">Construa e visualize redes bibliométricas: coautoria, acoplamento bibliográfico, cocitação e coocorrência de termos e palavras-chave.</p>
+      <p class="bv-txt">Importe do Scopus, Web of Science, RIS, OpenAlex ou Crossref, ou abra mapas do VOSviewer. Comece por <b>Criar um mapa…</b> ou por um exemplo.</p>
       <div class="bv-acoes">
         <button type="button" class="b prim" data-a="criar">Criar um mapa…</button>
         <button type="button" class="b" data-a="abrir">Abrir arquivo…</button>

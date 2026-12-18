@@ -1,7 +1,8 @@
 import { intermediacao, picosKleinberg, silhueta, type Pico } from "../core/analises";
 import { modularidade } from "../core/cluster";
 import type { Mapa } from "../core/tipos";
-import { modalBase } from "./detalhes";
+import { botaoIcone, grupoSeg, modalBase } from "./detalhes";
+import { ICONES } from "./icones";
 import { nomeDoCluster, type Estado } from "./estado";
 import { corCluster, css } from "./paletas";
 import { svgParaPng } from "./metricas";
@@ -162,7 +163,7 @@ export type AbaAv = "tempo" | "picos" | "qualidade" | "pontes";
 export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
   const m = e.mapa;
   if (!m) return;
-  const { fundo, cx } = modalBase("Análises avançadas");
+  const { fundo, cx, info } = modalBase("Análises avançadas", { fechar: () => fim() });
   cx.classList.add("separados-modal");
   const fim = () => { fundo.remove(); document.removeEventListener("keydown", tecla); };
   const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") fim(); };
@@ -170,49 +171,61 @@ export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
   fundo.onclick = (ev) => { if (ev.target === fundo) fim(); };
   const abas = document.createElement("div");
   abas.className = "tabela-abas";
+  const acoesBox = document.createElement("span");
+  acoesBox.className = "modal-cab-esp acoes-av";
   const corpo = document.createElement("div");
   cx.append(abas, corpo);
-  const nomes: [AbaAv, string][] = [["tempo", "Linha do tempo"], ["picos", "Picos de atividade"], ["qualidade", "Qualidade dos clusters"], ["pontes", "Itens-ponte"]];
+  const nomes: [AbaAv, string][] = [["tempo", "Tempo"], ["picos", "Picos"], ["qualidade", "Qualidade"], ["pontes", "Pontes"]];
   let tempo: DadosTempo | null | undefined;
   const dadosT = () => (tempo === undefined ? (tempo = dadosTempo(m)) : tempo);
   const semAnos = '<p class="sobre">Esta análise precisa de documentos com ano de publicação (mapas criados a partir de Scopus, Web of Science, RIS ou OpenAlex).</p>';
 
   const mostrar = (a: AbaAv) => {
     abas.innerHTML = "";
+    acoesBox.innerHTML = "";
+    const TITULOS: Record<AbaAv, string> = { tempo: "Linha do tempo por cluster", picos: "Picos de atividade (Kleinberg)", qualidade: "Qualidade dos clusters (silhueta)", pontes: "Itens-ponte (intermediação)" };
     for (const [k, nome] of nomes) {
       const b = document.createElement("button");
-      b.type = "button"; b.className = "b" + (k === a ? " prim" : ""); b.textContent = nome;
+      b.type = "button"; b.className = "sb" + (k === a ? " ativa" : ""); b.textContent = nome; b.title = TITULOS[k]; b.setAttribute("aria-label", TITULOS[k]);
+      b.setAttribute("aria-pressed", String(k === a));
       b.onclick = () => mostrar(k);
       abas.append(b);
     }
+    abas.append(acoesBox);
     if (a === "tempo") {
       const t = dadosT();
-      corpo.innerHTML = t ? `<p class="sobre">Cada faixa é um cluster e cada linha é um item, em ordem de primeira aparição. As bolhas marcam os anos em que o item aparece (tamanho = nº de documentos naquele ano) e o traço liga o primeiro ao último ano. Em cada cluster aparecem os itens de maior peso.</p>${linhaDoTempo(e, t)}` : semAnos;
+      info("Cada faixa é um cluster; cada linha, um item (por ordem de primeira aparição). Bolhas: anos em que o item aparece (tamanho = nº de documentos). Em cada cluster, os itens de maior peso.");
+      corpo.innerHTML = t ? linhaDoTempo(e, t) : semAnos;
     } else if (a === "picos") {
       const t = dadosT();
+      info("Itens cuja frequência subiu de forma abrupta em certo período, em relação ao total de documentos de cada ano (método de Kleinberg, 2002). Barras vermelhas: o pico.");
       if (!t) { corpo.innerHTML = semAnos; return; }
       const linhas = m.itens.map((it, i) => ({ it, i, p: picosKleinberg(t.anos, t.porAno[i], t.totalPorAno) })).filter((x) => x.p.length).sort((x, y) => Math.max(...y.p.map((q) => q.peso)) - Math.max(...x.p.map((q) => q.peso)));
-      corpo.innerHTML = `<p class="sobre">Itens cuja frequência subiu de forma abrupta em certo período, em relação ao total de documentos de cada ano (método de Kleinberg, 2002). As barras vermelhas marcam o pico.</p>` + (linhas.length ? `<div class="tabela-area"><table class="tabela"><thead><tr><th>Item</th><th>Cluster</th><th>Período do pico</th><th>Força</th><th>Documentos por ano</th></tr></thead><tbody>${linhas.slice(0, 80).map(({ it, i, p }) => { const q = p.reduce((a, b) => (b.peso > a.peso ? b : a)); return `<tr><td>${esc(it.rotulo)}</td><td><span class="pt" style="background:${css(corCluster(it.cluster ?? 0, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, it.cluster))}</td><td class="num">${q.inicio}–${q.fim}</td><td class="num">${q.peso.toFixed(1)}</td><td>${minibarras(t.porAno[i], p, t.anos)}</td></tr>`; }).join("")}</tbody></table></div>` : '<p class="sobre">Nenhum item teve pico nítido neste conjunto.</p>');
+      corpo.innerHTML = (linhas.length ? `<div class="tabela-area"><table class="tabela"><thead><tr><th>Item</th><th>Cluster</th><th>Período do pico</th><th>Força</th><th>Documentos por ano</th></tr></thead><tbody>${linhas.slice(0, 80).map(({ it, i, p }) => { const q = p.reduce((a, b) => (b.peso > a.peso ? b : a)); return `<tr><td>${esc(it.rotulo)}</td><td><span class="pt" style="background:${css(corCluster(it.cluster ?? 0, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, it.cluster))}</td><td class="num">${q.inicio}–${q.fim}</td><td class="num">${q.peso.toFixed(1)}</td><td>${minibarras(t.porAno[i], p, t.anos)}</td></tr>`; }).join("")}</tbody></table></div>` : '<p class="sobre">Nenhum item teve pico nítido neste conjunto.</p>');
       if (linhas.length) {
         const topN = linhasDePicos(m, t, 25);
         const tit = m.config?.analise === "cocitacao" ? `As ${topN.length} referências com os maiores picos de citação` : `Os ${topN.length} itens com os maiores picos de frequência`;
         const svg = figuraPicos(topN, t.anos, tit);
-        const barra = document.createElement("div"); barra.className = "acoes-linha";
-        const bt = (rot: string, fn: () => void) => { const b = document.createElement("button"); b.type = "button"; b.className = "b"; b.textContent = rot; b.onclick = fn; return b; };
-        barra.append(bt("Figura PNG, 17 cm, 300 dpi", async () => void salvarArquivo("picos-17cm-300dpi.png", await svgParaPng(svg, 17, 300), "image/png")), bt("SVG", () => void salvarArquivo("picos.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`, "image/svg+xml")), bt("CSV", () => void salvarArquivo("picos.csv", "referencia;ano;forca;inicio;fim;doi\n" + topN.map((x) => `"${x.rotulo.replace(/"/g, '""')}";${x.anoRef ?? ""};${x.peso.toFixed(2)};${x.inicio};${x.fim};${x.doi ?? ""}`).join("\n"), "text/csv")));
-        const prev = document.createElement("div"); prev.className = "fig-picos"; prev.innerHTML = svg; corpo.prepend(barra); barra.after(prev);
+        acoesBox.append(grupoSeg(
+          botaoIcone(ICONES.imagem, "Figura PNG, 17 cm, 300 dpi", async () => void salvarArquivo("picos-17cm-300dpi.png", await svgParaPng(svg, 17, 300), "image/png"), "", "PNG"),
+          botaoIcone(ICONES.vetor, "Figura SVG (vetorial)", () => void salvarArquivo("picos.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`, "image/svg+xml"), "", "SVG"),
+          botaoIcone(ICONES.csv, "Dados em CSV", () => void salvarArquivo("picos.csv", "referencia;ano;forca;inicio;fim;doi\n" + topN.map((x) => `"${x.rotulo.replace(/"/g, '""')}";${x.anoRef ?? ""};${x.peso.toFixed(2)};${x.inicio};${x.fim};${x.doi ?? ""}`).join("\n"), "text/csv"), "", "CSV"),
+        ));
+        const prev = document.createElement("div"); prev.className = "fig-picos"; prev.innerHTML = svg; corpo.prepend(prev);
       }
     } else if (a === "qualidade") {
       const s = silhueta(m);
       const q = modularidade(m.links, m.itens.map((i) => i.cluster ?? 0), 1);
       const lin = [...s.porCluster].sort((x, y) => y[1].media - x[1].media);
-      corpo.innerHTML = `<p class="sobre">Silhueta geral: <b>${s.geral.toFixed(2)}</b> · Modularidade (Q): <b>${q.toFixed(2)}</b>. Silhueta perto de 1 indica cluster coeso e bem separado; perto de 0, cluster misturado com os vizinhos; negativa, itens que parecem pertencer a outro cluster.</p><div class="tabela-area"><table class="tabela"><thead><tr><th>Cluster</th><th>Itens</th><th>Silhueta</th><th></th></tr></thead><tbody>${lin.map(([c, v]) => `<tr><td><span class="pt" style="background:${css(corCluster(c, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, c))}</td><td class="num">${v.itens}</td><td class="num">${v.media.toFixed(2)}</td><td><div style="height:8px;width:${Math.max(2, Math.round(Math.max(0, v.media) * 140))}px;background:${css(corCluster(c, e.opcoes.coresCluster))};border-radius:4px"></div></td></tr>`).join("")}</tbody></table></div>`;
+      info("Silhueta perto de 1: cluster coeso e bem separado; perto de 0: misturado com os vizinhos; negativa: itens que parecem de outro cluster.");
+      corpo.innerHTML = `<div class="kpis kpis-s"><div class="kpi"><b>${s.geral.toFixed(2)}</b><span>silhueta geral</span></div><div class="kpi"><b>${q.toFixed(2)}</b><span>modularidade (Q)</span></div></div><div class="tabela-area"><table class="tabela"><thead><tr><th>Cluster</th><th>Itens</th><th>Silhueta</th><th></th></tr></thead><tbody>${lin.map(([c, v]) => `<tr><td><span class="pt" style="background:${css(corCluster(c, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, c))}</td><td class="num">${v.itens}</td><td class="num">${v.media.toFixed(2)}</td><td><div style="height:8px;width:${Math.max(2, Math.round(Math.max(0, v.media) * 140))}px;background:${css(corCluster(c, e.opcoes.coresCluster))};border-radius:4px"></div></td></tr>`).join("")}</tbody></table></div>`;
     } else {
       const b = intermediacao(m);
       const outros = m.itens.map(() => new Set<number>());
       for (const l of m.links) { const ca = m.itens[l.a].cluster, cb = m.itens[l.b].cluster; if (ca !== undefined && cb !== undefined && ca !== cb) { outros[l.a].add(cb); outros[l.b].add(ca); } }
       const top = b.map((v, i) => ({ v, i })).filter((x) => x.v > 0 && outros[x.i].size >= 1).sort((x, y) => y.v - x.v).slice(0, 25);
-      corpo.innerHTML = `<p class="sobre">Itens por onde passam os caminhos mais curtos entre outros itens (intermediação). Costumam ligar temas diferentes e indicam pontos de articulação entre clusters.</p><div class="tabela-area"><table class="tabela"><thead><tr><th>Item</th><th>Cluster</th><th>Intermediação</th><th>Clusters ligados</th></tr></thead><tbody>${top.map(({ v, i }) => `<tr><td>${esc(m.itens[i].rotulo)}</td><td><span class="pt" style="background:${css(corCluster(m.itens[i].cluster ?? 0, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, m.itens[i].cluster))}</td><td class="num">${v.toFixed(2)}</td><td class="num">${outros[i].size}</td></tr>`).join("")}</tbody></table></div>`;
+      info("Itens por onde passam os caminhos mais curtos entre outros itens (intermediação). Costumam ligar temas diferentes e indicam articulação entre clusters.");
+      corpo.innerHTML = `<div class="tabela-area"><table class="tabela"><thead><tr><th>Item</th><th>Cluster</th><th>Intermediação</th><th>Clusters ligados</th></tr></thead><tbody>${top.map(({ v, i }) => `<tr><td>${esc(m.itens[i].rotulo)}</td><td><span class="pt" style="background:${css(corCluster(m.itens[i].cluster ?? 0, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, m.itens[i].cluster))}</td><td class="num">${v.toFixed(2)}</td><td class="num">${outros[i].size}</td></tr>`).join("")}</tbody></table></div>`;
     }
   };
   mostrar(aba);

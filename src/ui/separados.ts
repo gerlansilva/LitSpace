@@ -10,18 +10,15 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 export function abrirClustersSeparados(e: Estado, isolar: (c: number) => void) {
   const m = e.mapa;
   if (!m) return;
-  const { fundo, cx } = modalBase("Clusters separados");
+  const { fundo, cx } = modalBase("Clusters separados", { fechar: () => fim(), info: "Cada quadro mostra um cluster ampliado, só com os itens e as ligações internas. Clique num quadro para isolá-lo no mapa." });
   cx.classList.add("separados-modal");
   const fim = () => { fundo.remove(); document.removeEventListener("keydown", tecla); };
   const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") fim(); };
   document.addEventListener("keydown", tecla);
   fundo.onclick = (ev) => { if (ev.target === fundo) fim(); };
-  const info = document.createElement("p");
-  info.className = "sobre";
-  info.textContent = "Cada quadro mostra um cluster ampliado, só com os itens e as ligações internas. Clique num quadro para isolá-lo no mapa.";
   const grade = document.createElement("div");
   grade.className = "separados-grade";
-  cx.append(info, grade);
+  cx.append(grade);
   const clusters = [...new Set(m.itens.map((i) => i.cluster).filter((c): c is number => c !== undefined))].sort((a, b) => a - b);
   for (const c of clusters) {
     const idx = m.itens.map((_, i) => i).filter((i) => m.itens[i].cluster === c && m.itens[i].x !== undefined);
@@ -51,10 +48,4 @@ export function abrirClustersSeparados(e: Estado, isolar: (c: number) => void) {
     card.onclick = () => { fim(); isolar(c); };
     grade.append(card);
   }
-  const rod = document.createElement("div");
-  rod.className = "tabela-rodape";
-  const ok = Object.assign(document.createElement("button"), { type: "button", className: "b prim", textContent: "Fechar" });
-  ok.onclick = fim;
-  rod.append(ok);
-  cx.append(rod);
 }

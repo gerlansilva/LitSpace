@@ -1,5 +1,5 @@
-/** Ícones de traço (24×24), no estilo dos botões do VOSviewer Online. */
-const tr = (d: string) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+/** Ícones de traço (viewBox 24×24, traço 1,6), exibidos a 16 px nos botões de 28 px. */
+const tr = (d: string) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 
 export const ICONES = {
   desfazer: tr('<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>'),
@@ -21,5 +21,29 @@ export const ICONES = {
   comparar: tr('<rect x="3" y="5" width="11" height="11" rx="2"/><rect x="10" y="9" width="11" height="11" rx="2"/>'),
   inicio: tr('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'),
   painel: tr('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>'),
+  estilo: tr('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
+  lista: tr('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),
+  calculo: tr('<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>'),
+  agrupar: tr('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
+  girar: tr('<path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v4h-4"/>'),
+  restaurar: tr('<path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v4h4"/>'),
+  aplicar: tr('<path d="M4 12a8 8 0 0 1 13.7-5.7L20 8"/><path d="M20 4v4h-4"/><path d="M20 12a8 8 0 0 1-13.7 5.7L4 16"/><path d="M4 20v-4h4"/>'),
+  espelharH: tr('<path d="M12 3v18" stroke-dasharray="2 3"/><path d="M8 7 3 17h5z"/><path d="m16 7 5 10h-5z"/>'),
+  espelharV: tr('<path d="M3 12h18" stroke-dasharray="2 3"/><path d="M7 8 17 3v5z"/><path d="m7 16 10 5v-5z"/>'),
+  copiar: tr('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>'),
+  info: tr('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'),
+  fechar: tr('<path d="M6 6l12 12M18 6 6 18"/>'),
+  nomear: tr('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="8" cy="9" r="1.2"/>'),
+  mais: tr('<path d="M12 5v14M5 12h14"/>'),
+  menos: tr('<path d="M5 12h14"/>'),
+  ajustar: tr('<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>'),
+  recolher: tr('<path d="m6 15 6-6 6 6"/>'),
+  expandir: tr('<path d="m6 9 6 6 6-6"/>'),
+  qualidade: tr('<path d="M4 16a8 8 0 1 1 16 0"/><path d="m12 16 4-5"/>'),
+  pontes: tr('<path d="M3 17h18M5 17v-5a7 7 0 0 1 14 0v5M12 12v5M8 14v3M16 14v3"/>'),
+  anterior: tr('<path d="m15 6-6 6 6 6"/>'),
+  proximo: tr('<path d="m9 6 6 6-6 6"/>'),
+  editar: tr('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'),
+  mesclar: tr('<path d="M6 3v5c0 3 6 4 6 8v5M18 3v5c0 3-6 4-6 8"/>'),
   projeto: tr('<path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>'),
 };

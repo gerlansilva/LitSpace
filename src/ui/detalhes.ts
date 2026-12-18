@@ -2,6 +2,7 @@ import { nomeDoCluster, type Estado } from "./estado";
 import { corCluster, css } from "./paletas";
 import { salvarArquivo } from "./arquivos";
 import type { Mapa } from "../core/tipos";
+import { ICONES } from "./icones";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, html = "") => {
@@ -29,24 +30,14 @@ export function renderDetalhe(e: Estado, alvo: HTMLElement, selecionar: (i: numb
   alvo.style.display = "flex";
   const cor = css(corCluster(it.cluster, e.opcoes.coresCluster));
   const topo = el("div", { class: "detalhe-topo" }, `<span class="pt" style="background:${cor}"></span><strong>${esc(it.rotulo)}</strong>`);
-  const x = el("button", { type: "button", class: "detalhe-x", "aria-label": "Fechar detalhes", title: "Fechar (Esc)" }, "×");
-  x.onclick = fechar;
-  topo.append(x);
+  if (acoes) topo.append(botaoIcone(ICONES.editar, "Renomear item", () => acoes.renomear(i)), botaoIcone(ICONES.mesclar, "Mesclar com sinônimos (ex.: singular e plural)", () => acoes.mesclar(i)));
+  topo.append(botaoIcone(ICONES.fechar, "Fechar detalhes (Esc)", fechar));
   const metricas = [
     it.cluster !== undefined ? esc(nomeDoCluster(e, it.cluster)) : "",
     ...Object.entries(it.pesos).map(([k, v]) => `${esc(k)}: <b>${fmt(v)}</b>`),
     ...Object.entries(it.pontuacoes).map(([k, v]) => `${esc(k)}: <b>${fmt(v)}</b>`),
   ].filter(Boolean);
   alvo.append(topo, el("div", { class: "detalhe-met" }, metricas.join(" · ")));
-  if (acoes) {
-    const bt = el("div", { class: "detalhe-acoes" });
-    const r = el("button", { type: "button", class: "b" }, "Renomear");
-    r.onclick = () => acoes.renomear(i);
-    const mg = el("button", { type: "button", class: "b", title: "Une sinônimos (ex.: singular e plural) num só item" }, "Mesclar com…");
-    mg.onclick = () => acoes.mesclar(i);
-    bt.append(r, mg);
-    alvo.append(bt);
-  }
   // vizinhos mais fortes
   const viz = m.links
     .filter((l) => l.a === i || l.b === i)
@@ -54,7 +45,7 @@ export function renderDetalhe(e: Estado, alvo: HTMLElement, selecionar: (i: numb
     .sort((a, b) => b.f - a.f)
     .slice(0, 6);
   if (viz.length) {
-    const bloco = el("div", { class: "detalhe-viz" }, "<span>Mais ligado a:</span>");
+    const bloco = el("div", { class: "detalhe-viz" }, "<span>Ligado a:</span>");
     for (const v of viz) {
       const b = el("button", { type: "button", class: "chip" }, `${esc(m.itens[v.j].rotulo)} <small>${fmt(v.f)}</small>`);
       b.onclick = () => selecionar(v.j);
@@ -66,7 +57,7 @@ export function renderDetalhe(e: Estado, alvo: HTMLElement, selecionar: (i: numb
   const regs = m.registros;
   if (regs && it.docs?.length) {
     const docs = [...it.docs].sort((a, b) => (regs[b].citacoes ?? -1) - (regs[a].citacoes ?? -1));
-    alvo.append(el("div", { class: "detalhe-sec" }, `Documentos (${docs.length}) — mais citados primeiro`));
+    alvo.append(el("div", { class: "detalhe-sec" }, `Documentos (${docs.length}) · mais citados`));
     const lista = el("div", { class: "detalhe-docs" });
     for (const d of docs.slice(0, 60)) {
       const r = regs[d];
@@ -136,16 +127,19 @@ export function abrirTabela(e: Estado, selecionar: (i: number) => void) {
   const pintar = () => {
     cx.innerHTML = "";
     const topo = el("div", { class: "tabela-topo" }, "<h3>Tabela</h3>");
+    topo.append(el("span", { class: "modal-cab-esp" }));
     const abas = el("div", { class: "painel-abas tabela-abas" });
-    for (const [k, nome] of [["itens", `Itens (${m.itens.length})`], ...(regs ? [["docs", `Documentos (${regs.length})`]] : [])] as [string, string][]) {
+    for (const [k, nome] of [["itens", `Itens · ${m.itens.length}`], ...(regs ? [["docs", `Documentos · ${regs.length}`]] : [])] as [string, string][]) {
       const b = el("button", { type: "button" }, nome);
       if (aba === k) b.className = "ativa";
       b.onclick = () => { aba = k as "itens" | "docs"; ordem = aba === "itens" ? { col: 1, asc: false } : { col: 4, asc: false }; pintar(); };
       abas.append(b);
     }
-    const f = el("input", { type: "search", placeholder: aba === "itens" ? "Filtrar itens…" : "Filtrar por título ou autor…", value: filtro });
+    const f = el("input", { type: "search", placeholder: aba === "itens" ? "Filtrar…" : "Título ou autor…", value: filtro });
     f.oninput = () => { filtro = f.value; corpo(); };
-    topo.append(abas, f);
+    const csv = botaoIcone(ICONES.csv, "Exportar esta tabela em CSV");
+    const x = botaoIcone(ICONES.fechar, "Fechar (Esc)", fechar, "modal-x");
+    topo.append(abas, f, csv, x);
     cx.append(topo);
     if (aba === "docs" && e.selecionado !== null && m.itens[e.selecionado]?.docs) {
       const l = el("label", { class: "chk" }, `<input type="checkbox" ${soSel ? "checked" : ""}> Só documentos de “${esc(m.itens[e.selecionado].rotulo)}”`);
@@ -154,12 +148,6 @@ export function abrirTabela(e: Estado, selecionar: (i: number) => void) {
     }
     const area = el("div", { class: "tabela-area" });
     cx.append(area);
-    const rodape = el("div", { class: "tabela-rodape" });
-    const csv = el("button", { type: "button", class: "b" }, "Exportar CSV");
-    const ok = el("button", { type: "button", class: "b prim" }, "Fechar");
-    ok.onclick = fechar;
-    rodape.append(csv, ok);
-    cx.append(rodape);
     const corpo = () => {
       const { cols, idx } = linhasAtuais();
       area.innerHTML = "";
@@ -202,19 +190,53 @@ export function abrirTabela(e: Estado, selecionar: (i: number) => void) {
   ativarModal(fundo);
 }
 
-export function modalBase(titulo: string) {
+/** Botão quadrado só de ícone (28 px), com dica e nome acessível. */
+export function botaoIcone(icone: string, titulo: string, on?: () => void, extra = "", texto = ""): HTMLButtonElement {
+  const b = el("button", { type: "button", class: "ib" + (texto ? " t" : "") + (extra ? " " + extra : ""), title: titulo, "aria-label": titulo }, icone + (texto ? `<span>${esc(texto)}</span>` : ""));
+  if (on) b.onclick = on;
+  return b;
+}
+
+/** Grupo segmentado de botões (ex.: PNG | SVG | CSV). */
+export function grupoSeg(...bs: HTMLElement[]): HTMLElement {
+  const g = el("span", { class: "seg", role: "group" });
+  g.append(...bs);
+  return g;
+}
+
+/** Ícone "i" que mostra ou esconde um texto explicativo (no lugar de parágrafos fixos). */
+export function infoRecolhivel(texto: string): { btn: HTMLButtonElement; caixa: HTMLElement; definir: (t: string) => void } {
+  const caixa = el("p", { class: "sobre info-txt" });
+  caixa.hidden = true;
+  const btn = botaoIcone(ICONES.info, "Sobre esta janela", () => { caixa.hidden = !caixa.hidden; btn.classList.toggle("ativo", !caixa.hidden); btn.setAttribute("aria-expanded", String(!caixa.hidden)); });
+  btn.setAttribute("aria-expanded", "false");
+  const definir = (t: string) => { caixa.innerHTML = t; btn.style.display = t ? "" : "none"; if (!t) caixa.hidden = true; };
+  caixa.textContent = texto;
+  definir(texto);
+  return { btn, caixa, definir };
+}
+
+export function modalBase(titulo: string, opc: { x?: boolean; fechar?: () => void; info?: string } = {}) {
   const fundo = el("div", { class: "modal-fundo", role: "dialog", "aria-modal": "true", "aria-label": titulo });
-  const cx = el("div", { class: "modal" }, `<h3>${esc(titulo)}</h3>`);
+  const cx = el("div", { class: "modal" });
+  const cab = el("div", { class: "modal-cab" }, `<h3>${esc(titulo)}</h3><span class="modal-cab-esp"></span>`);
+  const inf = infoRecolhivel(opc.info ?? "");
+  cab.append(inf.btn);
+  if (opc.x !== false) {
+    const x = botaoIcone(ICONES.fechar, "Fechar (Esc)", () => (opc.fechar ? opc.fechar() : fundo.remove()), "modal-x");
+    cab.append(x);
+  }
+  cx.append(cab, inf.caixa);
   fundo.append(cx);
   document.body.append(fundo);
   ativarModal(fundo);
-  return { fundo, cx };
+  return { fundo, cx, cab, info: inf.definir };
 }
 
 /** Pede um texto ao usuário. Devolve null se cancelado. */
 export function pedirTexto(titulo: string, inicial: string): Promise<string | null> {
   return new Promise((res) => {
-    const { fundo, cx } = modalBase(titulo);
+    const { fundo, cx } = modalBase(titulo, { x: false });
     const inp = el("input", { type: "text", class: "largo", value: inicial });
     const rod = el("div", { class: "tabela-rodape" });
     const c = el("button", { type: "button", class: "b" }, "Cancelar");
@@ -235,8 +257,7 @@ export function pedirTexto(titulo: string, inicial: string): Promise<string | nu
 export function escolherMesclagem(e: Estado, i: number): Promise<{ indices: number[]; rotulo: string } | null> {
   return new Promise((res) => {
     const m = e.mapa!;
-    const { fundo, cx } = modalBase(`Mesclar com “${m.itens[i].rotulo}”`);
-    cx.append(el("p", { class: "sobre" }, "Marque os itens que são sinônimos. Eles viram um só: documentos unidos e links recalculados. Dá para desfazer com Ctrl+Z."));
+    const { fundo, cx } = modalBase(`Mesclar com “${m.itens[i].rotulo}”`, { x: false, info: "Marque os itens que são sinônimos. Eles viram um só: documentos unidos e links recalculados. Dá para desfazer com Ctrl+Z." });
     const f = el("input", { type: "search", class: "largo", placeholder: "Filtrar itens…" });
     const lista = el("div", { class: "lista mescla-lista" });
     const marcados = new Set<number>();
@@ -270,18 +291,13 @@ export function escolherMesclagem(e: Estado, i: number): Promise<{ indices: numb
 
 /** Janela "Como ler este mapa". */
 export function abrirAjuda(html: string) {
-  const { fundo, cx } = modalBase("Como ler este mapa");
+  const fim = () => { fundo.remove(); document.removeEventListener("keydown", tecla); };
+  const { fundo, cx } = modalBase("Como ler este mapa", { fechar: fim });
   cx.classList.add("ajuda-modal");
   cx.append(el("div", { class: "ajuda-corpo" }, html));
-  const ok = el("button", { type: "button", class: "b prim" }, "Entendi");
-  const fim = () => { fundo.remove(); document.removeEventListener("keydown", tecla); };
   const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") fim(); };
   document.addEventListener("keydown", tecla);
-  ok.onclick = fim;
   fundo.onclick = (ev) => { if (ev.target === fundo) fim(); };
-  const rod = el("div", { class: "tabela-rodape" });
-  rod.append(ok);
-  cx.append(rod);
 }
 
 /** Acessibilidade das janelas: foco inicial, Esc fecha, Tab circula, foco volta a quem abriu. */
@@ -292,7 +308,7 @@ export function ativarModal(fundo: HTMLElement) {
   fundo.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") {
       ev.stopPropagation();
-      const b = [...fundo.querySelectorAll("button")].find((x) => /^(Cancelar|Fechar|Entendi)$/.test(x.textContent?.trim() ?? ""));
+      const b = fundo.querySelector<HTMLElement>("button.modal-x") ?? [...fundo.querySelectorAll("button")].find((x) => /^(Cancelar|Fechar|Entendi)$/.test(x.textContent?.trim() ?? ""));
       if (b) b.click(); else fundo.remove();
     } else if (ev.key === "Tab") {
       const f = focaveis();

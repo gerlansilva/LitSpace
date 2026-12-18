@@ -34,7 +34,7 @@ export function abrirComparacao(e: Estado) {
   const cfg = base?.config;
   if (!base || !regs || !cfg) return;
   const anos = regs.map((r) => r.ano).filter((a): a is number => a !== undefined).sort((a, b) => a - b);
-  const { fundo, cx } = modalBase("Comparar dois períodos");
+  const { fundo, cx } = modalBase("Comparar dois períodos", { fechar: () => fim() });
   cx.classList.add("comparar-modal");
   if (anos.length < 4) {
     cx.append(Object.assign(document.createElement("p"), { className: "sobre", textContent: "Os documentos não têm anos suficientes para comparar períodos." }));
@@ -44,18 +44,13 @@ export function abrirComparacao(e: Estado) {
   const mediana = anos[Math.floor(anos.length / 2) - (anos.length % 2 === 0 ? 1 : 0)];
   const ctl = document.createElement("div");
   ctl.className = "comparar-ctl";
-  ctl.innerHTML = `<label>Período A: até o ano <input type="number" min="${anos[0]}" max="${anos[anos.length - 1] - 1}" value="${mediana}"></label><span class="sobre" id="cmp-info"></span>`;
+  ctl.innerHTML = `<label>A até <input type="number" min="${anos[0]}" max="${anos[anos.length - 1] - 1}" value="${mediana}"></label><span class="sobre" id="cmp-info"></span>`;
   const corpo = document.createElement("div");
   corpo.className = "comparar-corpo";
-  const rod = document.createElement("div");
-  rod.className = "tabela-rodape";
-  const ok = Object.assign(document.createElement("button"), { type: "button", className: "b prim", textContent: "Fechar" });
-  rod.append(ok);
-  cx.append(ctl, corpo, rod);
+  cx.append(ctl, corpo);
   const fim = () => { fundo.remove(); document.removeEventListener("keydown", tecla); };
   const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") fim(); };
   document.addEventListener("keydown", tecla);
-  ok.onclick = fim;
   fundo.onclick = (ev) => { if (ev.target === fundo) fim(); };
 
   const inp = ctl.querySelector("input")!;
@@ -66,7 +61,7 @@ export function abrirComparacao(e: Estado) {
     corpo.innerHTML = "";
     const rA = regs.filter((r) => r.ano !== undefined && r.ano <= corte);
     const rB = regs.filter((r) => r.ano !== undefined && r.ano > corte);
-    info.textContent = `A: ${rA.length} documentos (${anos[0]}–${corte}) · B: ${rB.length} documentos (${corte + 1}–${anos[anos.length - 1]})`;
+    info.textContent = `A: ${rA.length} docs (${anos[0]}–${corte}) · B: ${rB.length} docs (${corte + 1}–${anos[anos.length - 1]})`;
     // frequência mínima menor em amostras menores
     const cfgX = (n: number) => ({ ...cfg, minOcorrencias: Math.max(1, Math.min(cfg.minOcorrencias, Math.round(cfg.minOcorrencias * n / regs.length) || 1)) });
     const mA = criar(rA, cfgX(rA.length));
@@ -107,15 +102,15 @@ export function abrirComparacao(e: Estado) {
     };
     const wrap = document.createElement("div");
     wrap.className = "comparar-lado";
-    wrap.append(painel(`Período A (até ${corte})`, mA), painel(`Período B (a partir de ${corte + 1})`, mB));
+    wrap.append(painel(`A · até ${corte}`, mA), painel(`B · de ${corte + 1}`, mB));
     const so = (a: Mapa, b: Set<string>) => a.itens.filter((i) => !b.has(i.rotulo.toLowerCase())).sort((x, y) => (y.pesos["Documentos"] ?? 0) - (x.pesos["Documentos"] ?? 0)).slice(0, 15).map((i) => esc(i.rotulo));
     const leg = document.createElement("div");
     leg.className = "comparar-leg";
     const sA = so(mA, rotB), sB = so(mB, rotA);
     const ambos = mA.itens.filter((i) => rotB.has(i.rotulo.toLowerCase())).length;
-    leg.innerHTML = `<div><span class="pt" style="background:rgb(${COR_A})"></span><b>Só no período A (saíram):</b> ${sA.join(", ") || "—"}</div>
-      <div><span class="pt" style="background:rgb(${COR_B})"></span><b>Só no período B (emergentes):</b> ${sB.join(", ") || "—"}</div>
-      <div><span class="pt" style="background:rgb(${COR_AB})"></span><b>Nos dois períodos:</b> ${ambos} itens. A posição no mapa de cada período é independente: compare as cores e os grupos, não as coordenadas.</div>`;
+    leg.innerHTML = `<div><span class="pt" style="background:rgb(${COR_A})"></span><b>Só em A:</b> ${sA.join(", ") || "—"}</div>
+      <div><span class="pt" style="background:rgb(${COR_B})"></span><b>Só em B:</b> ${sB.join(", ") || "—"}</div>
+      <div><span class="pt" style="background:rgb(${COR_AB})"></span><b>Nos dois:</b> ${ambos} itens <span title="A posição no mapa de cada período é independente: compare as cores e os grupos, não as coordenadas." style="color:#667085">(posições independentes)</span></div>`;
     corpo.append(wrap, leg);
   };
   inp.onchange = pintar;

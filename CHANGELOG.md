@@ -2,6 +2,9 @@
 
 ## Não lançado
 
+- **Interface compacta**: sistema visual com botões de ícone de 28 px (ícone de 16 px, traço de 1,6) e dica em todos. A fita passou de duas linhas (109 px) para uma só (40 px), com as abas e os ícones lado a lado e rótulo só onde o ícone é ambíguo. Painel lateral mais estreito (256 px) com abas em ícones, miniatura menor, rótulos de uma ou duas palavras (a descrição completa fica na dica), e botões largos substituídos por ícones: restaurar, aplicar, girar, espelhar na horizontal e na vertical, nomear clusters, agrupar a lista de itens. Legenda de clusters recolhível, zoom em grupo vertical e rodapé de 26 px.
+- Janelas mais enxutas: o ícone "i" mostra ou esconde as explicações longas, o "×" fecha (e o botão "Fechar" repetido saiu), as saídas de figura e tabela são grupos de ícones (PNG, SVG, CSV, copiar) na linha das abas, a janela Exportar virou uma grade de ladrilhos sem texto de apoio, e o assistente Criar traz os campos de vocabulário recolhidos e rótulos curtos. A tela inicial ganhou textos menores.
+
 - **Picos de atividade** agora geram uma figura no estilo "Top 25 com os maiores picos de citação" (referência, ano, força, início, fim e linha do tempo com o pico em vermelho), exportável em PNG 17 cm/300 dpi, SVG e CSV. Em redes de cocitação, mostra as referências mais citadas em surtos.
 
 - **Interface enxuta**: removidas a aba Ajuda (o "?" fica ao lado de desfazer), o botão Painel repetido, a caixa de busca flutuante (a busca é a da aba Itens; Ctrl+F abre), as dicas do estado vazio e dois contadores do rodapé. Abas do painel renomeadas para **Estilo | Itens | Cálculo**; a fita de Exportar mostra só os formatos principais (o resto fica em Opções).

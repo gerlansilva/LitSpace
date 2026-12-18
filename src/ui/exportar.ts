@@ -1,10 +1,10 @@
-import { ativarModal } from "./detalhes";
+import { ativarModal, botaoIcone } from "./detalhes";
 import { ICONES } from "./icones";
 
-export interface AcaoExportar { icone: string; nome: string; dica: string; fn: () => unknown }
+export interface AcaoExportar { icone: string; nome: string; dica: string; fn: () => unknown; /** rótulo curto para a fita (ex.: "17 cm", "GEXF") */ curto?: string }
 export interface GrupoExportar { titulo: string; acoes: AcaoExportar[] }
 
-/** Janela "Exportar": cartões com ícone, nome curto e uma linha de explicação, em grupos (figura, dados, projeto). */
+/** Janela "Exportar": ladrilhos compactos (ícone + nome) em grupos; a explicação de cada um fica na dica (title). */
 export interface OpcaoExportar { rotulo: string; tipo: "check" | "texto"; valor: boolean | string; on: (v: boolean | string) => void }
 
 export function abrirExportar(grupos: GrupoExportar[], opcoes: OpcaoExportar[] = []) {
@@ -15,11 +15,15 @@ export function abrirExportar(grupos: GrupoExportar[], opcoes: OpcaoExportar[] =
   fundo.setAttribute("aria-label", "Exportar");
   const cx = document.createElement("div");
   cx.className = "modal exportar";
-  cx.innerHTML = "<h3>Exportar</h3>";
+  const cab = document.createElement("div");
+  cab.className = "modal-cab";
+  cab.innerHTML = '<h3>Exportar</h3><span class="modal-cab-esp"></span>';
+  cab.append(botaoIcone(ICONES.fechar, "Fechar (Esc)", () => fundo.remove(), "modal-x"));
+  cx.append(cab);
   if (opcoes.length) {
     const t = document.createElement("div");
     t.className = "exp-titulo";
-    t.textContent = "Aparência da figura";
+    t.textContent = "Aparência";
     const linha = document.createElement("div");
     linha.className = "exp-opcoes";
     for (const o of opcoes) {
@@ -42,23 +46,13 @@ export function abrirExportar(grupos: GrupoExportar[], opcoes: OpcaoExportar[] =
       b.type = "button";
       b.className = "exp-cartao";
       b.title = a.dica;
-      b.innerHTML = `<span class="exp-ic">${a.icone}</span><span class="exp-nome"></span><span class="exp-dica"></span>`;
+      b.innerHTML = `<span class="exp-ic">${a.icone}</span><span class="exp-nome"></span>`;
       (b.querySelector(".exp-nome") as HTMLElement).textContent = a.nome;
-      (b.querySelector(".exp-dica") as HTMLElement).textContent = a.dica;
       b.onclick = async () => { fundo.remove(); await a.fn(); };
       grade.append(b);
     }
     cx.append(t, grade);
   }
-  const fechar = document.createElement("button");
-  fechar.className = "b";
-  fechar.type = "button";
-  fechar.textContent = "Fechar";
-  fechar.onclick = () => fundo.remove();
-  const ac = document.createElement("div");
-  ac.className = "acoes";
-  ac.append(fechar);
-  cx.append(ac);
   fundo.append(cx);
   fundo.onclick = (ev) => { if (ev.target === fundo) fundo.remove(); };
   document.body.append(fundo);

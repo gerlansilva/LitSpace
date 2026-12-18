@@ -3,7 +3,7 @@ export const T = {
   titulo: "LitScape",
   abas: { rede: "Rede", sobreposicao: "Sobreposição", densidade: "Densidade" },
   abasTitulo: { rede: "Visualização em rede", sobreposicao: "Visualização por sobreposição", densidade: "Visualização por densidade" },
-  painel: { ver: "Ver", itens: "Itens", analise: "Atualizar" },
+  painel: { ver: "Estilo", itens: "Itens", analise: "Cálculo" },
   arquivo: {
     mapa: "Mapa",
     criar: "Criar…",
@@ -41,7 +41,7 @@ export const T = {
     densidadeItens: "Densidade de itens",
     densidadeClusters: "Densidade de clusters",
   },
-  itens: { filtro: "Filtro", agrupar: "Agrupar itens por cluster", itensDe: (n: number, c: number) => `${n} itens (${c} clusters):`, cluster: (c: number, n: number) => `Cluster ${c} (${n} itens)`, semCluster: "Sem cluster" },
+  itens: { filtro: "Buscar item…", agrupar: "Agrupar itens por cluster", itensDe: (n: number, c: number) => `${n} itens (${c} clusters):`, cluster: (c: number, n: number) => `Cluster ${c} (${n} itens)`, semCluster: "Sem cluster" },
   analise: {
     normalizacao: "Normalização",
     metodo: "Método",

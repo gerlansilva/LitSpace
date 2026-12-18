@@ -23,8 +23,8 @@ Este guia percorre o LitScape do primeiro mapa à exportação. Os nomes entre a
 
 A janela tem três áreas:
 
-- **Fita de opções**, acima do mapa: abas curtas (**Arquivo**, **Visualização**, **Análises**, **Exportar**, **Ajuda**) e, embaixo, uma linha de botões com ícone e rótulo para cada aba. Desfazer e refazer ficam no canto.
-- **Painel esquerdo** (recolhível pelo ícone de painel), com três abas: **Ver** (escala, rótulos, linhas, clusters e cores), **Itens** (lista e busca de itens) e **Atualizar** (posicionamento, agrupamento, girar e espelhar).
+- **Fita de opções**, acima do mapa: abas curtas (**Arquivo**, **Visualização**, **Análises**, **Exportar**) e, embaixo, uma linha de botões com ícone e rótulo para cada aba. Desfazer e refazer ficam no canto.
+- **Painel esquerdo** (recolhível pelo ícone de painel), com três abas: **Estilo** (escala, rótulos, linhas, clusters e cores), **Itens** (lista e busca de itens) e **Cálculo** (posicionamento, agrupamento, girar e espelhar).
 - **Área central**, com as abas **Rede**, **Sobreposição** e **Densidade**, e no canto os botões desfazer, refazer, **Tabela**, **Clusters** e **?**.
 - **Painel direito**, com a visão geral do mapa e as opções de aparência da aba ativa. Sem mapa aberto, mostra um resumo de como começar e os atalhos.
 
@@ -99,7 +99,7 @@ A cor mostra onde há mais itens de peso alto: do tom mais escuro (poucos) ao ma
 
 ![Como ler este mapa](img/como-ler.png)
 
-A aba **Itens** do painel esquerdo lista todos os itens, com filtro e agrupamento por cluster. A caixa **Buscar item…** acima do mapa localiza um item (**Ctrl+F** ou **Cmd+F**).
+A aba **Itens** do painel esquerdo lista todos os itens, com filtro e agrupamento por cluster. **Ctrl+F** (ou **Cmd+F**) abre essa aba e foca a busca.
 
 ## 8. Limpar o mapa: renomear e mesclar
 
@@ -130,7 +130,7 @@ O programa divide os documentos em período A (até o ano de corte) e período B
 | Cores | Fundo preto, paleta de clusters, paleta para daltonismo, cor de cada cluster |
 | Pontuações / Densidade | Pontuação e esquema de cores, faixa de valores, largura do kernel |
 
-**Aba Atualizar** (painel esquerdo):
+**Aba Cálculo** (painel esquerdo):
 
 | Grupo | Opções |
 |---|---|

@@ -18,7 +18,7 @@ import type { Poda, Similaridade } from "../core/poda";
 import { abrirAnalises } from "./avancadas";
 import { paraGexf, paraGraphml, paraPajek } from "../core/exportacao";
 import { rotularClusters } from "../core/rotulos";
-import { montarBoasVindas, CREDITOS } from "./boasvindas";
+import { montarBoasVindas } from "./boasvindas";
 import { criarProjeto, lerProjeto, pareceProjeto } from "./projeto";
 import { buscarCrossref, buscarOpenAlex, lerJsonApi, resolverRotulosOpenAlex } from "../core/apis";
 import { lerVocabulario } from "../core/vocabulario";
@@ -175,7 +175,7 @@ export function iniciar(raiz: HTMLElement) {
     }
     vazio.style.display = e.mapa ? "none" : "flex";
     carregando.style.display = calculando ? "flex" : "none";
-    busca.style.display = e.mapa ? "block" : "none";
+    busca.style.display = "none";
     legendar();
     // em telas estreitas a legenda sai de cena enquanto o painel de detalhes está aberto
     tela.classList.toggle("estreita-detalhe", tela.clientWidth < 700 && detalhe.style.display === "flex");
@@ -452,7 +452,7 @@ export function iniciar(raiz: HTMLElement) {
 
   // ---------- painéis ----------
   /** Faixa de opções (fita): abas curtas em cima e, embaixo, uma linha de botões com ícone e rótulo curto. */
-  type FitaAba = "arquivo" | "ver" | "analises" | "exportar" | "ajuda";
+  type FitaAba = "arquivo" | "ver" | "analises" | "exportar";
   let fita: FitaAba = "arquivo";
   function montarAbas() {
     abas.innerHTML = "";
@@ -463,7 +463,7 @@ export function iniciar(raiz: HTMLElement) {
     const marca = h("button", { type: "button", class: "marca-min", title: "Tela inicial e créditos", "aria-label": "Tela inicial e créditos" }, `<img src="${import.meta.env.BASE_URL}icone.svg" alt="" height="26">`);
     marca.onclick = () => telaInicial();
     topo.append(gav, marca);
-    const NOMES: [FitaAba, string][] = [["arquivo", "Arquivo"], ["ver", "Visualização"], ["analises", "Análises"], ["exportar", "Exportar"], ["ajuda", "Ajuda"]];
+    const NOMES: [FitaAba, string][] = [["arquivo", "Arquivo"], ["ver", "Visualização"], ["analises", "Análises"], ["exportar", "Exportar"]];
     for (const [k, nome] of NOMES) {
       const b = h("button", { type: "button", role: "tab", "aria-selected": String(fita === k) }, nome);
       if (fita === k) b.className = "ativa";
@@ -477,7 +477,7 @@ export function iniciar(raiz: HTMLElement) {
       b.onclick = on;
       return b;
     };
-    topo.append(pq(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0), pq(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0));
+    topo.append(pq(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e)), false), pq(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0), pq(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0));
 
     const linhaOp = h("div", { class: "fita-opcoes" });
     const fb = (icone: string, rotulo: string, titulo: string, on: () => void, opts: { off?: boolean; sempre?: boolean; ativo?: boolean } = {}) => {
@@ -504,7 +504,6 @@ export function iniciar(raiz: HTMLElement) {
         sep(),
         fb(ICONES.clusters, "Clusters", "Ver um cluster de cada vez", () => abrirClustersSeparados(e, (c) => focarCluster(c))),
         fb(ICONES.tabela, "Tabela", "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem)),
-        fb(ICONES.painel, "Painel", "Mostrar ou ocultar o painel lateral", () => { app.classList.toggle("sem-lateral"); requestAnimationFrame(() => redesenhar()); }, { sempre: true }),
       );
     } else if (fita === "analises") {
       linhaOp.append(
@@ -516,17 +515,12 @@ export function iniciar(raiz: HTMLElement) {
         fb(ICONES.metricas, "Métricas", "Métricas do corpus, países, instituições, mais citados e colaboração", () => abrirMetricas(e), { off: !e.mapa?.registros }),
       );
     } else if (fita === "exportar") {
+      const FORA = new Set(["PNG, alta resolução", "PNG da tela", "Projeto (.litscape)"]);
       for (const g of gruposExportar()) {
-        for (const a of g.acoes) linhaOp.append(fb(a.icone, a.nome.replace(/^PNG, /, "PNG ").replace(/ \(.*\)$/, ""), a.dica, () => void a.fn()));
+        for (const a of g.acoes.filter((x) => !FORA.has(x.nome))) linhaOp.append(fb(a.icone, a.nome.replace(/^PNG, /, "PNG ").replace(/ \(.*\)$/, ""), a.dica, () => void a.fn()));
         linhaOp.append(sep());
       }
       linhaOp.append(fb(ICONES.exportar, "Opções", "Fundo transparente, título e todas as opções de exportação", () => abrirExportar(gruposExportar(), exportOpcoes())));
-    } else {
-      linhaOp.append(
-        fb(ICONES.ajuda, "Ler o mapa", "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e))),
-        fb(ICONES.inicio, "Tela inicial", "Tela inicial e créditos", () => telaInicial(), { sempre: true }),
-        fb(ICONES.projeto, "Guia de uso", "Abrir o guia de uso no GitHub", () => window.open(CREDITOS.repositorio + "/blob/main/docs/guia-de-uso.md", "_blank", "noopener"), { sempre: true }),
-      );
     }
     abas.append(topo, linhaOp);
   }
@@ -535,8 +529,7 @@ export function iniciar(raiz: HTMLElement) {
     status.innerHTML = "";
     if (e.mapa) {
       const s = estatisticas(e.mapa);
-      const f = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
-      status.append(h("span", {}, `${T.status.itens}: <b>${s.itens}</b>`), h("span", {}, `${T.status.clusters}: <b>${s.clusters}</b>`), h("span", {}, `${T.status.links}: <b>${s.links}</b>`), ...(e.aba !== "densidade" ? [h("span", { title: "Linhas desenhadas na tela" }, `Linhas exibidas: <b>${Math.min(e.opcoes.linhasMax, e.mapa.links.filter((l) => l.forca >= e.opcoes.forcaMinima).length)}</b>`)] : []), h("span", {}, `${T.status.forca}: <b>${f(s.forcaTotal)}</b>`));
+      status.append(h("span", {}, `${T.status.itens}: <b>${s.itens}</b>`), h("span", {}, `${T.status.clusters}: <b>${s.clusters}</b>`), h("span", {}, `${T.status.links}: <b>${s.links}</b>`));
     }
     if (mensagem) status.append(h("span", { class: mensagem.startsWith(T.msg.arquivoInvalido) ? "erro" : "" }, esc(mensagem)));
   }
@@ -619,7 +612,7 @@ export function iniciar(raiz: HTMLElement) {
     const o = e.opcoes;
     const m = e.mapa;
     const R = () => { montarStatus(); redesenhar(); };
-    if (!m) return void dir.append(h("div", { class: "dicas" }, "<h4>Para começar</h4><ul><li><b>Criar…</b> importa Scopus, Web of Science, RIS, OpenAlex ou Crossref, ou busca online.</li><li><b>Abrir…</b> lê mapa e rede no formato do VOSviewer.</li><li>Arraste arquivos para a janela.</li></ul><h4>Atalhos</h4><ul><li><b>T</b> tabela · <b>?</b> como ler o mapa</li><li><b>+ / −</b> zoom · <b>0</b> centralizar</li><li><b>Ctrl+Z</b> desfazer</li></ul>"));
+    if (!m) return void dir.append(h("p", { class: "sobre" }, "Crie ou abra um mapa na aba Arquivo."));
     const mini = h("canvas", { class: "mini" });
     mini.style.position = "static";
     const esquemas = Object.keys(ESQUEMAS);
@@ -1066,7 +1059,7 @@ export function iniciar(raiz: HTMLElement) {
     }
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "z") { ev.preventDefault(); ev.shiftKey ? refazer() : desfazer(); return; }
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "o") { ev.preventDefault(); entrada.click(); return; }
-    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "f") { ev.preventDefault(); busca.focus(); return; }
+    if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "f") { ev.preventDefault(); if (!e.mapa) return; app.classList.remove("sem-lateral"); painel = "itens"; montarEsquerda(); (document.querySelector(".lateral input.largo") as HTMLInputElement | null)?.focus(); return; }
     if (!e.mapa) return;
     const passo = 40 / geometria(e.mapa, e.vista, tela.clientWidth, tela.clientHeight).px;
     if (ev.key === "+" || ev.key === "=") zoomPor(1.25);

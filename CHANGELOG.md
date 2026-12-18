@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- **Interface enxuta**: removidas a aba Ajuda (o "?" fica ao lado de desfazer), o botão Painel repetido, a caixa de busca flutuante (a busca é a da aba Itens; Ctrl+F abre), as dicas do estado vazio e dois contadores do rodapé. Abas do painel renomeadas para **Estilo | Itens | Cálculo**; a fita de Exportar mostra só os formatos principais (o resto fica em Opções).
+
 - Redes de coautoria de **países** e de **instituições** (lidas do campo de afiliações do Scopus).
 - Janela **Métricas do corpus** (ícone de gráfico na barra do mapa): produção anual com crescimento, tabelas por país, instituição, autor, periódico e palavra-chave (10, 20, 50 ou 100; ordenadas por documentos, citações, média ou índice h; com h e g), documentos mais citados e **diagrama de cordas** da colaboração entre países ou instituições. Tudo sai em CSV; as figuras, em PNG de 300 dpi e SVG.
 - **Mapa-múndi da colaboração** entre países (aba Colaboração das Métricas): países pintados pela produção (escala azul), arcos cinza por coautorias e nomes em português; paleta na família do programa Redes. Mapa-base Natural Earth (domínio público).

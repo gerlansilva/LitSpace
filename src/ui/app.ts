@@ -1357,7 +1357,7 @@ export function iniciar(raiz: HTMLElement) {
     redesenhar();
   }
   montarTudo();
-  void Promise.all([document.fonts?.load("500 12px Inter"), document.fonts?.load("400 12px Inter")]).then(() => redesenhar()).catch(() => {});
+  void Promise.all([document.fonts?.load("600 12px Inter"), document.fonts?.load("400 12px Inter")]).then(() => redesenhar()).catch(() => {});
   const bv = montarBoasVindas(raiz, { criar: () => abrirAssistente(), abrir: () => entrada.click(), exemplo: (q) => void abrirExemplo(q) });
   const abreAlgo = ["mapa", "exemplo", "corpus", "oa"].some((k) => new URLSearchParams(location.search).has(k));
   if (!abreAlgo) bv.abrir();

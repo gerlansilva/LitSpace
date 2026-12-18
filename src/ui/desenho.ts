@@ -213,7 +213,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
     }
   }
   const caixas: { x0: number; y0: number; x1: number; y1: number }[] = [];
-  const fonte = (i: number) => (10.5 + 6 * o.variacaoRotulo * nrm[i] + 1.5 * (1 - o.variacaoRotulo)) * o.escala * Math.min(1.5, Math.max(1, Math.sqrt(e.vista.zoom)));
+  const fonte = (i: number) => (11 + 7 * o.variacaoRotulo * nrm[i] + 1.5 * (1 - o.variacaoRotulo)) * o.escala * Math.min(1.5, Math.max(1, Math.sqrt(e.vista.zoom)));
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const destaque = foco ?? null;

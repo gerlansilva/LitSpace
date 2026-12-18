@@ -1,6 +1,6 @@
 import type { Item, Link, Mapa } from "./tipos";
 import { finalizarConjuntos } from "./componentes";
-import type { Poda } from "./poda";
+import type { Poda, Similaridade } from "./poda";
 import { mapaDeTermos, type OpcoesTermos } from "./termos";
 import { aplicarVocabulario, type Vocabulario } from "./vocabulario";
 
@@ -149,12 +149,12 @@ export function lerRegistros(texto: string, formato: FormatoBib): Registro[] {
 
 export type Analise = "palavras-chave" | "palavras-chave-autor" | "coautoria" | "termos" | "acoplamento" | "cocitacao";
 
-export interface OpcoesBib { analise: Analise; /** mantém só o maior conjunto conectado (padrão: manter todos) */ soMaior?: boolean; /** poda de ligações: Pathfinder ou árvore geradora */ poda?: Poda; minOcorrencias: number; maxItens: number; maxAutoresPorDoc?: number; termos?: Partial<OpcoesTermos>; /** Apelidos e exclusões (palavras-chave, autores e termos). */ vocabulario?: Vocabulario; /** Rótulos já resolvidos para referências (chave → texto), p. ex. buscados no OpenAlex. */ rotulosRef?: Record<string, string> }
+export interface OpcoesBib { analise: Analise; /** mantém só o maior conjunto conectado (padrão: manter todos) */ soMaior?: boolean; /** poda de ligações: Pathfinder ou árvore geradora */ poda?: Poda; /** medida de similaridade das ligações (coocorrência) */ similaridade?: Similaridade; minOcorrencias: number; maxItens: number; maxAutoresPorDoc?: number; termos?: Partial<OpcoesTermos>; /** Apelidos e exclusões (palavras-chave, autores e termos). */ vocabulario?: Vocabulario; /** Rótulos já resolvidos para referências (chave → texto), p. ex. buscados no OpenAlex. */ rotulosRef?: Record<string, string> }
 
 const normPalavra = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Mapa de coocorrência a partir de listas de itens por registro (contagem binária por registro). */
-export function mapaDeCoocorrencia(listas: string[][], regs: Registro[], rotulos: Map<string, string>, minOcorr: number, maxItens: number, soMaior = false, poda?: Poda): Mapa {
+export function mapaDeCoocorrencia(listas: string[][], regs: Registro[], rotulos: Map<string, string>, minOcorr: number, maxItens: number, soMaior = false, poda?: Poda, sim?: Similaridade): Mapa {
   const oc = new Map<string, number>();
   const soma = new Map<string, { ano: number; nAno: number; cit: number; nCit: number }>();
   listas.forEach((l, k) => {
@@ -186,7 +186,7 @@ export function mapaDeCoocorrencia(listas: string[][], regs: Registro[], rotulos
     return { id: String(i + 1), rotulo: rotulos.get(t) ?? t, pesos: { Documentos: oc.get(t)! }, pontuacoes: pont, docs: docsDe.get(t) ?? [] };
   });
   const mapa: Mapa = { itens, links, nomesPesos: ["Documentos"], nomesPontuacoes: [...new Set(itens.flatMap((i) => Object.keys(i.pontuacoes)))] };
-  return finalizarConjuntos(mapa, soMaior, poda);
+  return finalizarConjuntos(mapa, soMaior, poda, sim);
 }
 
 export function mapaBibliografico(regs: Registro[], o: OpcoesBib): Mapa {
@@ -198,12 +198,12 @@ function mapaBibliograficoBase(regs: Registro[], o: OpcoesBib): Mapa {
   if (o.analise === "cocitacao") return mapaCocitacao(regs, o);
   const rot = new Map<string, string>();
   const porPalavra = (f: (r: Registro) => string[]) => regs.map((r) => f(r).flatMap((p) => { const a = aplicarVocabulario(o.vocabulario, p); if (a === null) return []; const k = normPalavra(a); if (!rot.has(k)) rot.set(k, k); return [k]; }));
-  if (o.analise === "termos") return mapaDeTermos(regs.map((r) => `${r.titulo}. ${r.resumo}`), { ...o.termos, soMaior: o.soMaior, poda: o.poda, vocabulario: o.vocabulario, minOcorrencias: o.termos?.minOcorrencias ?? o.minOcorrencias, maxItens: o.termos?.maxItens ?? o.maxItens }, { anos: regs.map((r) => r.ano), citacoes: regs.map((r) => r.citacoes) });
+  if (o.analise === "termos") return mapaDeTermos(regs.map((r) => `${r.titulo}. ${r.resumo}`), { ...o.termos, soMaior: o.soMaior, poda: o.poda, similaridade: o.similaridade, vocabulario: o.vocabulario, minOcorrencias: o.termos?.minOcorrencias ?? o.minOcorrencias, maxItens: o.termos?.maxItens ?? o.maxItens }, { anos: regs.map((r) => r.ano), citacoes: regs.map((r) => r.citacoes) });
   let listas: string[][];
   if (o.analise === "palavras-chave") listas = porPalavra((r) => [...r.palavrasAutor, ...r.palavrasIndice]);
   else if (o.analise === "palavras-chave-autor") listas = porPalavra((r) => r.palavrasAutor);
   else listas = regs.map((r) => { const l = (r.autores.length > (o.maxAutoresPorDoc ?? 25) ? [] : r.autores).flatMap((a) => { const x = aplicarVocabulario(o.vocabulario, a); return x === null ? [] : [x]; }); l.forEach((a) => rot.set(a, a)); return l; });
-  return mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda);
+  return mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda, o.similaridade);
 }
 
 // ---------- Referências: acoplamento bibliográfico e cocitação ----------
@@ -271,7 +271,7 @@ export function mapaAcoplamento(regs: Registro[], o: OpcoesBib): Mapa {
     return { id: String(i + 1), rotulo: rot, pesos: { Citações: r.citacoes ?? 0, Referências: conjuntos[i].size }, pontuacoes: pont, docs: [k] };
   });
   const mapa: Mapa = { itens, links, nomesPesos: ["Citações", "Referências"], nomesPontuacoes: [...new Set(itens.flatMap((i) => Object.keys(i.pontuacoes)))] };
-  return finalizarConjuntos(mapa, o.soMaior, o.poda);
+  return finalizarConjuntos(mapa, o.soMaior, o.poda, o.similaridade);
 }
 
 /** Cocitação: referências citadas como itens; a força do link é o número de documentos que citam as duas. */
@@ -288,7 +288,7 @@ export function mapaCocitacao(regs: Registro[], o: OpcoesBib): Mapa {
     if (!rot.has(k)) rot.set(k, conhecidos.get(k) ?? o.rotulosRef?.[k] ?? rotuloReferencia(ref));
     return k;
   }));
-  const m = mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda);
+  const m = mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda, o.similaridade);
   return {
     ...m,
     nomesPesos: ["Citações"],

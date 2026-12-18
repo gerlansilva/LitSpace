@@ -11,7 +11,9 @@ import { textoLeitura } from "./ajuda";
 import { abrirComparacao } from "./comparar";
 import { abrirClustersSeparados } from "./separados";
 import { aplicarOpcoes, carregarSessao, salvarSessao, assinaturaMapa } from "./sessao";
-import type { Poda } from "../core/poda";
+import { abrirExportar, ICONES, type GrupoExportar } from "./exportar";
+import { definirDpi } from "../core/png";
+import type { Poda, Similaridade } from "../core/poda";
 import { abrirAnalises } from "./avancadas";
 import { paraGexf, paraGraphml, paraPajek } from "../core/exportacao";
 import { rotularClusters } from "../core/rotulos";
@@ -411,18 +413,19 @@ export function iniciar(raiz: HTMLElement) {
     const esp = h("span", { class: "abas-esp" });
     abas.append(esp);
     const ic = (txt: string, titulo: string, on: () => void, off = false) => {
-      const b = h("button", { type: "button", class: "ic", title: titulo, "aria-label": titulo }, txt);
+      const b = h("button", { type: "button", class: txt.startsWith("<svg") ? "ic ic-svg" : "ic", title: titulo, "aria-label": titulo }, txt);
       b.disabled = off || !e.mapa;
       b.onclick = on;
       return b;
     };
     abas.append(
-      ic("↶", "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0),
-      ic("↷", "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0),
-      ic("Tabela", "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem)),
-      ic("Análises", "Linha do tempo, picos, qualidade dos clusters e itens-ponte", () => abrirAnalises(e), !e.mapa),
-      ic("Clusters", "Ver clusters separados", () => abrirClustersSeparados(e, (c) => { e.clusterFoco = c; legendar(); redesenhar(); })),
-      ic("?", "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e))),
+      ic(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0),
+      ic(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0),
+      ic(ICONES.tabela, "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem)),
+      ic(ICONES.analises, "Análises: linha do tempo, picos, qualidade dos clusters e itens-ponte", () => abrirAnalises(e), !e.mapa),
+      ic(ICONES.clusters, "Ver clusters separados", () => abrirClustersSeparados(e, (c) => { e.clusterFoco = c; legendar(); redesenhar(); })),
+      ic(ICONES.exportar, "Exportar figura, dados e projeto", () => abrirExportar(gruposExportar())),
+      ic(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e))),
     );
   }
 
@@ -562,21 +565,12 @@ export function iniciar(raiz: HTMLElement) {
     if (painel === "arquivo") {
       corpo.append(
         grupo(T.arquivo.mapa, botao(T.arquivo.criar, () => abrirAssistente(), true), botao(T.arquivo.abrir, () => entrada.click()), botao(T.arquivo.abrirExemplo, () => void abrirExemplo())),
-        grupo("Exportar", botao(T.arquivo.salvar, async () => {
-          if (!e.mapa) return;
-          const x = exportarMapa();
-          await salvarArquivo("mapa.txt", x.mapa, "text/plain");
-          await salvarArquivo("rede.txt", x.rede, "text/plain");
-        }), botao("Salvar projeto (.litscape)…", async () => { if (e.mapa) await salvarArquivo((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litscape", criarProjeto(e), "application/json"); }, false, !e.mapa), botao("GraphML (Gephi)…", async () => { if (e.mapa) await salvarArquivo("rede.graphml", paraGraphml(e.mapa), "application/xml"); }, false, !e.mapa), botao("GEXF (Gephi)…", async () => { if (e.mapa) await salvarArquivo("rede.gexf", paraGexf(e.mapa), "application/xml"); }, false, !e.mapa), botao("Pajek (.net e .clu)…", async () => { if (!e.mapa) return; const p = paraPajek(e.mapa); await salvarArquivo("rede.net", p.net, "text/plain"); await salvarArquivo("rede.clu", p.clu, "text/plain"); }, false, !e.mapa), botao("Exportar imagem (SVG)", async () => { if (e.mapa) await salvarArquivo("mapa.svg", gerarSvg(), "image/svg+xml"); }, false, !e.mapa), botao(T.arquivo.captura, async () => {
-          if (!e.mapa) return;
-          const blob = await gerarPng(2);
-          if (blob) await salvarArquivo("mapa.png", new Uint8Array(await blob.arrayBuffer()), "image/png");
-        })),
+        grupo("Exportar", botao("Exportar figura, dados ou projeto…", () => abrirExportar(gruposExportar()), false, !e.mapa)),
         grupo("Análises", botao("Linha do tempo e picos…", () => abrirAnalises(e, "tempo"), false, !e.mapa), botao("Qualidade dos clusters…", () => abrirAnalises(e, "qualidade"), false, !e.mapa), botao("Itens-ponte…", () => abrirAnalises(e, "pontes"), false, !e.mapa)),
         grupo("Comparar", botao("Comparar dois períodos…", () => abrirComparacao(e), false, !(e.mapa?.registros && e.mapa.config))),
         grupo(T.arquivo.info, h("div", { class: "sobre" }, e.mapa ? `${esc(e.nomeArquivo)}<br>${estatisticas(e.mapa).itens} itens · ${estatisticas(e.mapa).clusters} clusters · ${estatisticas(e.mapa).links} links` : "—")),
         botao("Tela inicial e créditos", () => telaInicial()),
-        h("div", { class: "sobre" }, `${T.titulo} — programa inspirado no VOSviewer. Sem relação com o VOSviewer nem com seus autores.`),
+        h("div", { class: "sobre" }, `${T.titulo} — mapas bibliométricos. Sem relação com o VOSviewer nem com seus autores.`),
       );
     } else if (painel === "itens" && e.mapa) {
       const m = e.mapa;
@@ -659,6 +653,53 @@ export function iniciar(raiz: HTMLElement) {
     return new Promise((r) => cv.toBlob(r, "image/png"));
   }
 
+  /** CSV dos itens (rótulo, cluster, pesos, pontuações, posição, grau e força), em UTF-8 com BOM e separador ";" para abrir direto no Excel brasileiro. */
+  function itensCsv(): string {
+    const m = e.mapa!;
+    const grau = new Array(m.itens.length).fill(0), forca = new Array(m.itens.length).fill(0);
+    for (const l of m.links) { grau[l.a]++; grau[l.b]++; forca[l.a] += l.forca; forca[l.b] += l.forca; }
+    const q = (v: unknown) => { const t = String(v ?? ""); return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+    const num = (v: number) => String(Math.round(v * 1e4) / 1e4).replace(".", ",");
+    const cab = ["item", "cluster", ...m.nomesPesos, ...m.nomesPontuacoes, "ligações", "força total das ligações", "x", "y"];
+    const linhas = m.itens.map((it, i) => [it.rotulo, it.cluster ?? "", ...m.nomesPesos.map((n) => num(it.pesos[n] ?? 0)), ...m.nomesPontuacoes.map((n) => num(it.pontuacoes[n] ?? 0)), grau[i], num(forca[i]), num(it.x ?? 0), num(it.y ?? 0)]);
+    return "\ufeff" + [cab, ...linhas].map((r) => r.map(q).join(";")).join("\r\n");
+  }
+
+  function gruposExportar(): GrupoExportar[] {
+    if (!e.mapa) return [];
+    const salvar = salvarArquivo;
+    return [
+      { titulo: "Figura para o artigo", acoes: [
+        { icone: ICONES.imagem, nome: "PNG, 1 coluna", dica: "8,5 cm de largura, 300 dpi", fn: () => pngArtigo(8.5, 300) },
+        { icone: ICONES.imagem, nome: "PNG, 2 colunas", dica: "17 cm de largura, 300 dpi", fn: () => pngArtigo(17, 300) },
+        { icone: ICONES.imagem, nome: "PNG, alta resolução", dica: "17 cm de largura, 600 dpi", fn: () => pngArtigo(17, 600) },
+        { icone: ICONES.vetor, nome: "SVG (vetorial)", dica: "Edita no Inkscape ou Illustrator; sem perda de qualidade", fn: () => salvar("mapa.svg", gerarSvg(), "image/svg+xml") },
+        { icone: ICONES.imagem, nome: "PNG da tela", dica: "Tamanho atual da janela, resolução dobrada", fn: async () => { const bl = await gerarPng(2); if (bl) await salvar("mapa.png", new Uint8Array(await bl.arrayBuffer()), "image/png"); } },
+      ] },
+      { titulo: "Dados e tabelas", acoes: [
+        { icone: ICONES.csv, nome: "Itens (CSV)", dica: "Tabela com cluster, pesos, ligações e posição; abre no Excel", fn: () => salvar("itens.csv", itensCsv(), "text/csv") },
+        { icone: ICONES.rede, nome: "Gephi (GEXF)", dica: "Rede com clusters e atributos", fn: () => salvar("rede.gexf", paraGexf(e.mapa!), "application/xml") },
+        { icone: ICONES.rede, nome: "GraphML", dica: "Gephi, Cytoscape, yEd, NetworkX", fn: () => salvar("rede.graphml", paraGraphml(e.mapa!), "application/xml") },
+        { icone: ICONES.rede, nome: "Pajek", dica: "Arquivos .net e .clu", fn: async () => { const p = paraPajek(e.mapa!); await salvar("rede.net", p.net, "text/plain"); await salvar("rede.clu", p.clu, "text/plain"); } },
+        { icone: ICONES.csv, nome: "Formato VOSviewer", dica: "Arquivos de mapa e de rede (.txt)", fn: async () => { const x = exportarMapa(); await salvar("mapa.txt", x.mapa, "text/plain"); await salvar("rede.txt", x.rede, "text/plain"); } },
+      ] },
+      { titulo: "Projeto", acoes: [
+        { icone: ICONES.projeto, nome: "Projeto (.litscape)", dica: "Mapa, documentos e configurações para continuar depois", fn: () => salvar((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litscape", criarProjeto(e), "application/json") },
+      ] },
+    ];
+  }
+
+  /** PNG com largura física em cm e densidade em dpi (metadado gravado no arquivo). */
+  async function pngArtigo(larguraCm: number, dpi: number) {
+    if (!e.mapa) return;
+    const pxAlvo = Math.round((larguraCm / 2.54) * dpi);
+    const escala = Math.min(8, pxAlvo / Math.max(1, tela.clientWidth));
+    const blob = await gerarPng(escala);
+    if (!blob) return;
+    const bytes = definirDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
+    await salvarArquivo(`mapa-${String(larguraCm).replace(".", ",")}cm-${dpi}dpi.png`, bytes, "image/png");
+  }
+
   function gerarSvg(): string {
     const w = tela.clientWidth, hh = tela.clientHeight;
     const ctx = new ContextoSvg(w, hh);
@@ -673,7 +714,7 @@ export function iniciar(raiz: HTMLElement) {
 
   function abrirAssistente() {
     const op: OpcoesTermos = { ...TERMOS_PADRAO, criterio: "frequencia" };
-    const bib = { analise: "palavras-chave" as Analise, minOcorrencias: 2, maxItens: 200, maxAutoresPorDoc: 25, soMaior: false, poda: "nenhuma" as Poda };
+    const bib = { analise: "palavras-chave" as Analise, minOcorrencias: 2, maxItens: 200, maxAutoresPorDoc: 25, soMaior: false, poda: "nenhuma" as Poda, similaridade: "contagem" as Similaridade };
     const CHAVE_VOC = "litscape:vocabulario:v1";
     const voc = { apelidos: "", excluir: "" };
     try { Object.assign(voc, JSON.parse(localStorage.getItem(CHAVE_VOC) ?? "{}")); } catch { /* sem armazenamento */ }
@@ -716,7 +757,7 @@ export function iniciar(raiz: HTMLElement) {
         parametros.append(grupo(origem === "openalex" ? "Busca no OpenAlex" : "Busca no Crossref", ...campos));
       }
       if (formato !== "corpus" || online) {
-        parametros.append(grupo("Tipo de análise", linha("Análise", sel(Object.keys(NOMES), Object.keys(NOMES).find((k) => NOMES[k] === bib.analise)!, (v) => { bib.analise = NOMES[v]; if (bib.analise === "termos" && bib.poda === "nenhuma") bib.poda = "pathfinder"; desenharParametros(); })), linha(bib.analise === "acoplamento" ? "Citações mínimas por documento" : bib.analise === "cocitacao" ? "Citações mínimas por referência" : "Nº mínimo de ocorrências", num(bib.minOcorrencias, 0, 1000, 1, (v) => (bib.minOcorrencias = v))), linha("Nº máximo de itens", num(bib.maxItens, 10, 2000, 10, (v) => (bib.maxItens = v))), check("Manter só o maior conjunto conectado", bib.soMaior, (v) => (bib.soMaior = v)), linha("Poda de ligações", sel(["Nenhuma", "Pathfinder (mantém as essenciais)", "Árvore geradora (mínimo)"], bib.poda === "pathfinder" ? "Pathfinder (mantém as essenciais)" : bib.poda === "arvore" ? "Árvore geradora (mínimo)" : "Nenhuma", (v) => (bib.poda = v.startsWith("Path") ? "pathfinder" : v.startsWith("Árv") ? "arvore" : "nenhuma"))), ...(bib.analise === "coautoria" ? [linha("Máx. de autores por documento", num(bib.maxAutoresPorDoc, 2, 500, 1, (v) => (bib.maxAutoresPorDoc = v)))] : [])));
+        parametros.append(grupo("Tipo de análise", linha("Análise", sel(Object.keys(NOMES), Object.keys(NOMES).find((k) => NOMES[k] === bib.analise)!, (v) => { bib.analise = NOMES[v]; if (bib.analise === "termos" && bib.poda === "nenhuma") bib.poda = "pathfinder"; desenharParametros(); })), linha(bib.analise === "acoplamento" ? "Citações mínimas por documento" : bib.analise === "cocitacao" ? "Citações mínimas por referência" : "Nº mínimo de ocorrências", num(bib.minOcorrencias, 0, 1000, 1, (v) => (bib.minOcorrencias = v))), linha("Nº máximo de itens", num(bib.maxItens, 10, 2000, 10, (v) => (bib.maxItens = v))), check("Manter só o maior conjunto conectado", bib.soMaior, (v) => (bib.soMaior = v)), linha("Medida de ligação", sel(["Contagem de coocorrências", "Cosseno", "Jaccard", "Dice"], ({ contagem: "Contagem de coocorrências", cosseno: "Cosseno", jaccard: "Jaccard", dice: "Dice" } as Record<string, string>)[bib.similaridade], (v) => (bib.similaridade = v.startsWith("Cos") ? "cosseno" : v === "Jaccard" ? "jaccard" : v === "Dice" ? "dice" : "contagem"))), linha("Poda de ligações", sel(["Nenhuma", "Pathfinder (mantém as essenciais)", "Árvore geradora (mínimo)"], bib.poda === "pathfinder" ? "Pathfinder (mantém as essenciais)" : bib.poda === "arvore" ? "Árvore geradora (mínimo)" : "Nenhuma", (v) => (bib.poda = v.startsWith("Path") ? "pathfinder" : v.startsWith("Árv") ? "arvore" : "nenhuma"))), ...(bib.analise === "coautoria" ? [linha("Máx. de autores por documento", num(bib.maxAutoresPorDoc, 2, 500, 1, (v) => (bib.maxAutoresPorDoc = v)))] : [])));
       }
       if (bib.analise !== "acoplamento" && bib.analise !== "cocitacao") {
         const rot = (t: string) => { const d = h("div", { class: "dica" }, t); return d; };

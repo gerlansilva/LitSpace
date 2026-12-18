@@ -204,3 +204,11 @@ No assistente **Criar**, "Poda de ligações" reduz o emaranhado de linhas: **Pa
 ## Exportar para Gephi e Pajek
 
 No painel Arquivo, em Exportar: **GraphML** e **GEXF** (Gephi, Cytoscape, yEd, NetworkX) e **Pajek** (.net e .clu, com os clusters).
+
+## Exportar figuras para o artigo
+
+O botão de seta para baixo na barra do mapa abre a janela **Exportar**. Para figuras, use o PNG de 1 coluna (8,5 cm) ou de 2 colunas (17 cm), ambos em 300 dpi; o dpi fica gravado no arquivo, então Word e LaTeX mostram o tamanho real. O SVG é vetorial e pode ser retocado no Inkscape ou Illustrator. A tabela de itens (CSV) traz cluster, pesos, ligações e posição de cada item, para citar números no texto.
+
+## Medida de ligação
+
+Em mapas de coocorrência o assistente Criar permite trocar a contagem por cosseno, Jaccard ou Dice. Essas medidas corrigem o viés a favor de itens muito frequentes e variam de 0 a 1.

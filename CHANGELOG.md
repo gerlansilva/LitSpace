@@ -2,6 +2,10 @@
 
 ## Não lançado
 
+- Janela **Exportar** (botão com ícone na barra do mapa): figura para o artigo (PNG de 1 ou 2 colunas em 300 dpi, PNG de 600 dpi com a densidade gravada no arquivo, SVG), tabela de itens em CSV (abre no Excel), Gephi, GraphML, Pajek, formato VOSviewer e projeto.
+- Botões da barra do mapa agora usam ícones com dica ao passar o mouse.
+- Medida de ligação no assistente Criar: contagem, cosseno, Jaccard ou Dice (mapas de coocorrência).
+
 - Análises avançadas (botão "Análises" na barra do mapa e grupo "Análises" no painel Arquivo): linha do tempo por cluster (ano médio dos documentos de cada item), picos de atividade pelo método de Kleinberg (2002), qualidade dos clusters (silhueta e modularidade) e itens-ponte (intermediação).
 - Exportação para Gephi (GraphML e GEXF) e Pajek (.net e .clu).
 - Poda de ligações no assistente Criar: Pathfinder (r = ∞, q = n − 1) ou árvore geradora de maior força. Em mapas de termos o Pathfinder já vem marcado.

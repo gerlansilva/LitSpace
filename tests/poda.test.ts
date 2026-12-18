@@ -13,3 +13,14 @@ describe("poda de links", () => {
   });
   it("mantém componentes separados", () => expect(podarPathfinder(4, [L(0, 1, 3), L(2, 3, 1)])).toHaveLength(2));
 });
+
+import { reponderarLinks } from "../src/core/poda";
+describe("similaridade", () => {
+  const m: any = { itens: [{ pesos: { Docs: 4 } }, { pesos: { Docs: 9 } }], links: [{ a: 0, b: 1, forca: 3 }], nomesPesos: ["Docs"], nomesPontuacoes: [] };
+  it("cosseno, Jaccard e Dice", () => {
+    expect(reponderarLinks(m, "cosseno").links[0].forca).toBeCloseTo(3 / 6);
+    expect(reponderarLinks(m, "jaccard").links[0].forca).toBeCloseTo(3 / 10);
+    expect(reponderarLinks(m, "dice").links[0].forca).toBeCloseTo(6 / 13);
+    expect(reponderarLinks(m, "contagem")).toBe(m);
+  });
+});

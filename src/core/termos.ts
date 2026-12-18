@@ -1,6 +1,6 @@
 import type { Item, Link, Mapa } from "./tipos";
 import { finalizarConjuntos } from "./componentes";
-import type { Poda } from "./poda";
+import type { Poda, Similaridade } from "./poda";
 import { aplicarVocabulario, type Vocabulario } from "./vocabulario";
 
 export interface OpcoesTermos {
@@ -17,6 +17,7 @@ export interface OpcoesTermos {
   /** mantém só o maior conjunto conectado (padrão: manter todos) */
   soMaior?: boolean;
   poda?: Poda;
+  similaridade?: Similaridade;
   /** critério para escolher os termos: relevância (como o VOSviewer), frequência, ou os dois combinados (padrão) */
   criterio?: "relevancia" | "frequencia" | "misto";
 }
@@ -217,5 +218,5 @@ export function mapaDeTermos(docs: string[], opcoes: Partial<OpcoesTermos> = {},
     return { id: String(i + 1), rotulo: t.termo, pesos: { [nomePeso]: t.ocorrencias }, pontuacoes: pont, docs: t.docs };
   });
   const mapa = { itens, links: r.links, nomesPesos: [nomePeso], nomesPontuacoes: [...new Set(itens.flatMap((i) => Object.keys(i.pontuacoes)))] };
-  return finalizarConjuntos(mapa, opcoes.soMaior, opcoes.poda);
+  return finalizarConjuntos(mapa, opcoes.soMaior, opcoes.poda, opcoes.similaridade);
 }

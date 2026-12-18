@@ -11,6 +11,7 @@ import { textoLeitura } from "./ajuda";
 import { abrirComparacao } from "./comparar";
 import { abrirClustersSeparados } from "./separados";
 import { aplicarOpcoes, carregarSessao, salvarSessao } from "./sessao";
+import { rotularClusters } from "../core/rotulos";
 import { montarBoasVindas } from "./boasvindas";
 import { criarProjeto, lerProjeto, pareceProjeto } from "./projeto";
 import { buscarCrossref, buscarOpenAlex, lerJsonApi, resolverRotulosOpenAlex } from "../core/apis";
@@ -269,6 +270,7 @@ export function iniciar(raiz: HTMLElement) {
     e.vista.cx = (b.x0 + b.x1) / 2;
     e.vista.cy = (b.y0 + b.y1) / 2;
     prepararMapa().then(() => {
+      if (e.mapa === m && e.nomesCluster.size === 0) e.nomesCluster = rotularClusters(m);
       centralizar();
       montarTudo();
     });
@@ -518,7 +520,7 @@ export function iniciar(raiz: HTMLElement) {
       dir.append(
         grupo(T.opcoes.rotulos, check("Contorno claro no texto", !!o.contornoRotulo[e.aba], (v) => ((o.contornoRotulo[e.aba] = v), R())), linha(T.opcoes.variacaoTamanho, slider(o.variacaoRotulo, 0, 1, 0.1, (v) => ((o.variacaoRotulo = v), R()))), linha(T.opcoes.forma, sel([T.opcoes.circulos, T.opcoes.molduras], o.formaItem === "circulos" ? T.opcoes.circulos : T.opcoes.molduras, (v) => ((o.formaItem = v === T.opcoes.circulos ? "circulos" : "molduras"), R()))), linha(T.opcoes.comprimentoMax, slider(o.comprimentoMax, 5, 60, 1, (v) => ((o.comprimentoMax = v), R())))),
         grupo(T.opcoes.linhas, linha("Variação da espessura", slider(o.variacaoLinha, 0, 1, 0.1, (v) => ((o.variacaoLinha = v), R()))), linha(T.opcoes.forcaMinima, num(o.forcaMinima, 0, 1e9, 1, (v) => ((o.forcaMinima = v), R()))), linha(T.opcoes.linhasMax, num(o.linhasMax, 0, 100000, 100, (v) => ((o.linhasMax = v), R()))), check(T.opcoes.linhasColoridas, o.linhasColoridas, (v) => ((o.linhasColoridas = v), R())), check(T.opcoes.linhasCurvas, o.linhasCurvas, (v) => ((o.linhasCurvas = v), R())), linha("Mostrar linhas", sel(["Todas", "Só dentro dos clusters", "Só as mais fortes"], o.linhasModo === "todas" ? "Todas" : o.linhasModo === "dentro" ? "Só dentro dos clusters" : "Só as mais fortes", (v) => ((o.linhasModo = v === "Todas" ? "todas" : v.startsWith("Só dentro") ? "dentro" : "fortes"), R())))),
-        grupo("Clusters", check("Áreas suaves por cluster", o.halos, (v) => ((o.halos = v), R())), check("Nome do cluster no mapa", o.nomesCluster, (v) => ((o.nomesCluster = v), R()))),
+        grupo("Clusters", check("Áreas suaves por cluster", o.halos, (v) => ((o.halos = v), R())), check("Nome do cluster no mapa", o.nomesCluster, (v) => ((o.nomesCluster = v), R())), botao("Nomear clusters automaticamente", () => { e.nomesCluster = rotularClusters(m); legendar(); montarEsquerda(); R(); })),
         grupo(T.opcoes.cores, check(T.opcoes.fundoPreto, o.fundoPreto, (v) => ((o.fundoPreto = v), R())), linha("Paleta", sel(Object.keys(PALETAS), paletaAtiva.nome, (v) => { paletaAtiva.nome = v; e.opcoes.coresCluster.clear(); montarDireita(); legendar(); R(); })), check("Paleta para daltonismo", paletaAtiva.daltonismo, (v) => { paletaAtiva.daltonismo = v; e.opcoes.coresCluster.clear(); montarDireita(); legendar(); R(); }), ...coresClusters(R)),
       );
     } else if (m) {

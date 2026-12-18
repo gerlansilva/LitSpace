@@ -3,8 +3,8 @@ import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson"
 import { PAIS_PT } from "./paisesPt";
 const pt = (n: string) => PAIS_PT[n] ?? n;
 
-/** Paleta do mapa-múndi (a mesma família de cores do programa Redes): fundo claro, terra lilás, arcos cinza. */
-export const PALETA = { fundo: "#f7f8fb", terra: "#eceaf5", escalaMin: [222, 216, 250], escalaMax: [106, 59, 255], arco: "#7b8198", anel: "#2f2bff" };
+/** Paleta do mapa-múndi (a mesma família de cores do programa Redes): fundo claro, terra azul-acinzentada, arcos cinza. */
+export const PALETA = { fundo: "#f7f8fb", terra: "#edf0f5", escalaMin: [222, 235, 250], escalaMax: [74, 144, 217], arco: "#7b8198", anel: "#2f6fc4" };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const n1 = (v: number) => (Math.round(v * 10) / 10).toString();
 

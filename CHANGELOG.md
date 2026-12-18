@@ -4,7 +4,7 @@
 
 - Redes de coautoria de **países** e de **instituições** (lidas do campo de afiliações do Scopus).
 - Janela **Métricas do corpus** (ícone de gráfico na barra do mapa): produção anual com crescimento, tabelas por país, instituição, autor, periódico e palavra-chave (10, 20, 50 ou 100; ordenadas por documentos, citações, média ou índice h; com h e g), documentos mais citados e **diagrama de cordas** da colaboração entre países ou instituições. Tudo sai em CSV; as figuras, em PNG de 300 dpi e SVG.
-- **Mapa-múndi da colaboração** entre países (aba Colaboração das Métricas): países pintados pela produção (escala lilás), arcos cinza por coautorias e nomes em português; paleta na família do programa Redes. Mapa-base Natural Earth (domínio público).
+- **Mapa-múndi da colaboração** entre países (aba Colaboração das Métricas): países pintados pela produção (escala azul), arcos cinza por coautorias e nomes em português; paleta na família do programa Redes. Mapa-base Natural Earth (domínio público).
 - **Tela inicial** no formato do VOSviewer Online: janela sobre o fundo esmaecido, descrição, miniaturas de exemplos (Periódicos e Termos) e botão Fechar.
 - Gráfico de produção anual refeito no mesmo estilo das demais figuras (dois painéis, mesma paleta e tipografia).
 

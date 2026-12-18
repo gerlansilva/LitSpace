@@ -1,5 +1,6 @@
 # Changelog
 
+- **Desenho do mapa no padrão do VOSviewer Online**: nós e rótulos proporcionais ao peso relativo à média (raio 2,5–8 px e fonte 9–16 px, em vez de 4–15 px e 11–18 px), rótulos em Inter 400 com preto a 80% e sem contorno por padrão, linhas com opacidade 0,4 e largura média 1,5 px, curvas por padrão, esmaecimento misturando com o fundo em vez de sumir, rótulos centralizados também na sobreposição, e menos peso visual na densidade. O layout padrão passa a usar repulsão 1 (como no VOSviewer) e une componentes desconectados por similaridade mínima em vez de encaixá-los em prateleira. Sessões salvas com as opções antigas são descartadas.
 - **Exportar clusters**: nova saída **Clusters (CSV)** em Exportar → Dados (uma linha por cluster: id, nome, nº de itens, percentual do total e silhueta média). Em **Clusters separados**, cada quadro ganhou botões **PNG**, **SVG** e **CSV** para baixar a figura daquele cluster ou somente os seus itens, sem passar pelo menu do topo.
 - As análises ficam num painel esquerdo fixo, com a miniatura no topo: grupos Coautoria, Coocorrência, Citação, Acoplamento bibliográfico e Cocitação com todas as unidades como chips (o **?** de cada grupo explica a análise) e, abaixo, "Análises do corpus" (Tempo, Picos, Qualidade, Pontes, Métricas). O painel direito abre na aba Análise, com o controle de contagem fracionada.
 

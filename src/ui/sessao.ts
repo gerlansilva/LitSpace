@@ -1,7 +1,8 @@
 import { paletaAtiva, type RGB } from "./paletas";
 import type { Estado, OpcoesVisuais } from "./estado";
 
-const CHAVE = "litspace:sessao:v1";
+// v2: descarta opções visuais antigas (fonte Open Sans, contorno, linhas retas) para valerem os novos padrões
+const CHAVE = "litspace:sessao:v2";
 // opções específicas de cada mapa: não entram na sessão geral
 const IGNORAR = new Set(["coresCluster", "peso", "pontuacao", "sobreposicaoMin", "sobreposicaoMax"]);
 

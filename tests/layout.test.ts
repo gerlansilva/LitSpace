@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { calcularLayout } from "../src/core/layout";
+import { calcularLayout, LAYOUT_PADRAO } from "../src/core/layout";
 import { mapaDiario } from "./util";
 
 /** Correlação de Pearson entre as matrizes de distâncias (invariante a rotação/reflexão/escala). */
@@ -82,5 +82,30 @@ describe("layout aproximado (mapas grandes)", () => {
     const r = calcularLayout(2000, L, {});
     expect(Date.now() - t).toBeLessThan(30000);
     expect(Array.from(r.x).every(Number.isFinite) && Array.from(r.y).every(Number.isFinite)).toBe(true);
+  }, 60000);
+});
+
+describe("componentes desconectados (como no VOSviewer)", () => {
+  it("o padrão usa atração 2 e repulsão 1", () => {
+    expect(LAYOUT_PADRAO.atracao).toBe(2);
+    expect(LAYOUT_PADRAO.repulsao).toBe(1);
+  });
+
+  it("atrai componentes com similaridade mínima em vez de encaixá-los em prateleira", () => {
+    const links = [
+      { a: 0, b: 1, forca: 5 },
+      { a: 1, b: 2, forca: 4 },
+      { a: 3, b: 4, forca: 5 },
+      { a: 4, b: 5, forca: 4 },
+    ];
+    const L = calcularLayout(6, links, { evitarSobreposicao: false, iteracoesMax: 500 });
+    expect([...L.x, ...L.y].every(Number.isFinite)).toBe(true);
+    const d = (i: number, j: number) => Math.hypot(L.x[i] - L.x[j], L.y[i] - L.y[j]);
+    const dentro = (d(0, 1) + d(1, 2) + d(3, 4) + d(4, 5)) / 4;
+    const entre = (d(0, 3) + d(0, 4) + d(1, 4) + d(2, 5) + d(1, 3) + d(2, 4)) / 6;
+    expect(dentro).toBeGreaterThan(0);
+    expect(entre).toBeGreaterThan(dentro);
+    // o mapa fica compacto o bastante para caber numa figura: nada de componentes a distância arbitrária
+    expect(entre / dentro).toBeLessThan(60);
   }, 60000);
 });

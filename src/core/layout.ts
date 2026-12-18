@@ -25,7 +25,7 @@ export interface OpcoesLayout {
 
 export const LAYOUT_PADRAO: OpcoesLayout = {
   atracao: 2,
-  repulsao: 0,
+  repulsao: 1,
   normalizacao: "forca-associacao",
   inicios: 1,
   iteracoesMax: 1000,
@@ -294,12 +294,29 @@ export function normalizarCoordenadas(x: Float64Array, y: Float64Array): void {
   if (f > 0) for (let i = 0; i < n; i++) (x[i] /= f), (y[i] /= f);
 }
 
+/** Similaridade mínima entre componentes desconectados (1% da ligação mais forte), como no VOSviewer. */
+function conectarComponentes(s: Float64Array, n: number): void {
+  let max = 0;
+  for (let k = 0; k < s.length; k++) if (s[k] > max) max = s[k];
+  if (!(max > 0)) return;
+  const piso = 0.01 * max;
+  for (let i = 0; i < n; i++)
+    for (let j = i + 1; j < n; j++) {
+      const k = i * n + j;
+      if (s[k] === 0) {
+        s[k] = piso;
+        s[j * n + i] = piso;
+      }
+    }
+}
+
 /** Posicionamento de um único conjunto conectado, pela técnica de minimização de energia. */
-function layoutBase(n: number, links: Link[], opcoes: Partial<OpcoesLayout> = {}) {
+function layoutBase(n: number, links: Link[], opcoes: Partial<OpcoesLayout> = {}, ligarComponentes = false) {
   const o = { ...LAYOUT_PADRAO, ...opcoes };
   if (o.repulsao >= o.atracao) throw new Error("A repulsão deve ser menor que a atração.");
   const aprox = o.aproximar === "sempre" || (o.aproximar === "auto" && n > LIMITE_EXATO);
   const s = aprox ? new Float64Array(0) : normalizarForcas(n, links, o.normalizacao);
+  if (!aprox && ligarComponentes) conectarComponentes(s, n);
   const sv = aprox ? forcasEsparsas(n, links, o.normalizacao) : new Float64Array(0);
   const arv = aprox ? new Arvore(n) : null;
   const fEnergia = (px: Float64Array, py: Float64Array) => (aprox ? energiaAprox(arv!, px, py, links, sv, o.atracao, o.repulsao) : energia(px, py, s, o.atracao, o.repulsao));
@@ -378,7 +395,11 @@ export function comprimirDistantes(x: Float64Array, y: Float64Array, fator = 0.3
   }
 }
 
-/** Calcula o posicionamento (layout): cada conjunto conectado é posicionado à parte e depois todos são encaixados lado a lado. */
+/**
+ * Calcula o posicionamento (layout). Com componentes desconectados, o padrão ("Compactar") os atrai com
+ * similaridade mínima para um mapa único, como no VOSviewer. Em mapas grandes (cálculo aproximado), os
+ * componentes ainda são posicionados à parte e encaixados lado a lado.
+ */
 function calcularLayoutBase(n: number, links: Link[], opcoes: Partial<OpcoesLayout> = {}) {
   const o = { ...LAYOUT_PADRAO, ...opcoes };
   if (o.repulsao >= o.atracao) throw new Error("A repulsão deve ser menor que a atração.");
@@ -391,6 +412,13 @@ function calcularLayoutBase(n: number, links: Link[], opcoes: Partial<OpcoesLayo
   const x = new Float64Array(n), y = new Float64Array(n);
   if (grupos.size <= 1) {
     const r = layoutBase(n, links, o);
+    comprimirDistantes(r.x, r.y);
+    normalizarCoordenadas(r.x, r.y);
+    return { x: r.x, y: r.y, energia: r.energia };
+  }
+  const aprox = o.aproximar === "sempre" || (o.aproximar === "auto" && n > LIMITE_EXATO);
+  if (!aprox) {
+    const r = layoutBase(n, links, o, true);
     comprimirDistantes(r.x, r.y);
     normalizarCoordenadas(r.x, r.y);
     return { x: r.x, y: r.y, energia: r.energia };

@@ -41,13 +41,33 @@ export function pesoDe(mapa: Mapa, o: OpcoesVisuais): number[] {
   return w;
 }
 
-function normaliza(w: number[]): number[] {
-  // estica a faixa mínimo–máximo: com pesos parecidos (ex.: 2 a 3 documentos) a diferença ainda aparece
-  const max = Math.max(...w, 1e-12);
-  const min = Math.min(...w);
-  if (max - min < 1e-12) return w.map(() => 0.5);
-  return w.map((v) => 0.15 + 0.85 * Math.sqrt((v - min) / (max - min)));
+/** Fonte única do app: Inter (embutida) também no canvas, como o Roboto no VOSviewer. */
+export const FONTE_MAPA = '"Inter", system-ui, -apple-system, "Segoe UI", sans-serif';
+export const ESPACO_LETRA = "0.05em";
+
+/** Peso relativo à média (1 = item médio), como no VOSviewer Online — sem esticar mínimo–máximo. */
+export function pesosRelativos(w: number[]): number[] {
+  if (!w.length) return [];
+  const media = w.reduce((s, v) => s + v, 0) / w.length;
+  return w.map((v) => (media > 0 ? Math.max(0, v) / media : 1));
 }
+
+/** Raio do círculo em px: (16 · pesoRelativo^variação) / 2, mínimo 2,5 — como no VOSviewer Online. */
+export function raioItem(rel: number, variacao: number, escala = 1, tamanho = 1): number {
+  return Math.max(2.5, 8 * Math.pow(Math.max(0, rel), variacao)) * escala * tamanho;
+}
+
+/** Tamanho do rótulo em px: 9 + 4 · pesoRelativo^variação — como no VOSviewer Online. */
+export function tamanhoRotulo(rel: number, variacao: number, escala = 1): number {
+  return (9 + 4 * Math.pow(Math.max(0, rel), variacao)) * escala;
+}
+
+/** Mistura uma cor com o fundo (esmaecimento suave do VOSviewer, em vez de sumir). */
+const fundir = (cor: RGB, fundo: RGB, t: number): RGB => [
+  cor[0] + (fundo[0] - cor[0]) * t,
+  cor[1] + (fundo[1] - cor[1]) * t,
+  cor[2] + (fundo[2] - cor[2]) * t,
+];
 
 export function corItem(mapa: Mapa, i: number, aba: Estado["aba"], o: OpcoesVisuais, faixa: { min: number; max: number } | null): RGB {
   const it = mapa.itens[i];
@@ -130,8 +150,9 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
   ctx.fillStyle = fundo;
   ctx.fillRect(0, 0, g.largura, g.altura);
 
+  const bg: RGB = o.fundoPreto ? [0, 0, 0] : [255, 255, 255];
   const pesos = pesoDe(mapa, o);
-  const nrm = normaliza(pesos);
+  const nrm = pesosRelativos(pesos);
   const faixa = aba === "sobreposicao" ? faixaPontuacao(mapa, o) : null;
   const cores = mapa.itens.map((_, i) => corItem(mapa, i, aba, o, faixa));
   const pos = mapa.itens.map((it) => (it.x === undefined || it.y === undefined ? null : paraTela(g, it.x, it.y)));
@@ -139,6 +160,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
   const viz = foco !== null && foco !== undefined ? vizinhos(mapa, foco) : null;
   const cf = e.clusterFoco;
   const visivel = (i: number) => (!viz || viz.has(i)) && (cf === null || cf === undefined || mapa.itens[i].cluster === cf);
+  const esmaecer = o.fundoPreto ? 0.7 : 0.75;
 
   // áreas suaves por cluster (união de discos translúcidos) e nome do cluster
   if (o.halos && aba === "rede") {
@@ -170,19 +192,23 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
   }
   // já ordenados por força; no limite padrão, redes densas mostram só as ligações mais fortes (cerca de 4 por item)
   visiveis = visiveis.slice(0, o.linhasMax === 1000 ? Math.min(1000, Math.max(150, mapa.itens.length * 4)) : o.linhasMax);
+  // linhas: opacidade 0,4 e largura média 1,5 px, como no VOSviewer Online; quem não é vizinho esmaece no fundo
   ctx.lineCap = "round";
+  const espessuraBase = 1.5 * (0.4 + 1.2 * o.variacaoLinha);
+  const expoenteEspessura = 0.5 + o.variacaoLinha;
   for (const l of [...visiveis].reverse()) {
     const pa = pos[l.a];
     const pb = pos[l.b];
     if (!pa || !pb) continue;
     const dentro = !viz || (viz.has(l.a) && viz.has(l.b) && (l.a === foco || l.b === foco));
     const mesmo = mapa.itens[l.a].cluster === mapa.itens[l.b].cluster;
-    const cor: RGB = o.linhasColoridas
+    const corBase: RGB = o.linhasColoridas
       ? mesmo ? cores[l.a] : ([0, 1, 2].map((k) => Math.round((cores[l.a][k] + cores[l.b][k]) / 2)) as unknown as RGB)
       : o.fundoPreto ? [200, 200, 200] : [120, 120, 120];
-    const rel = Math.sqrt(l.forca / forcaMax);
-    ctx.strokeStyle = css(cor, dentro ? (viz ? 0.9 : o.linhasColoridas ? (mesmo ? 0.62 : 0.4) : 0.45) : 0.05);
-    ctx.lineWidth = (0.7 + o.variacaoLinha * 5 * rel) * Math.max(0.6, o.escala);
+    const cor = dentro ? corBase : fundir(corBase, bg, esmaecer);
+    const rel = Math.min(1, l.forca / forcaMax);
+    ctx.strokeStyle = css(cor, dentro && viz ? 0.8 : 0.4);
+    ctx.lineWidth = Math.max(0.1, espessuraBase * Math.pow(rel, expoenteEspessura)) * Math.max(0.6, o.escala);
     ctx.beginPath();
     ctx.moveTo(pa[0], pa[1]);
     if (o.linhasCurvas) {
@@ -190,45 +216,54 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
       const my = (pa[1] + pb[1]) / 2;
       const dx = pb[0] - pa[0];
       const dy = pb[1] - pa[1];
-      ctx.quadraticCurveTo(mx - dy * 0.12, my + dx * 0.12, pb[0], pb[1]);
+      ctx.quadraticCurveTo(mx - dy * 0.28, my + dx * 0.28, pb[0], pb[1]);
     } else ctx.lineTo(pb[0], pb[1]);
     ctx.stroke();
   }
 
-  // itens: maiores primeiro nos rótulos, círculos de trás para frente
+  // itens: círculos com raio 2,5–8 px (peso relativo, como no VOSviewer), preenchimento 0,7
   const ordem = mapa.itens.map((_, i) => i).filter((i) => pos[i] && noFoco(i)).sort((a, b) => nrm[b] - nrm[a]);
+  const selecionado = e.selecionado;
+  const hover = e.hover;
   for (const i of [...ordem].reverse()) {
     const p = pos[i]!;
-    const r = (aba === "sobreposicao" ? 5 + 9 * nrm[i] : 4 + 11 * nrm[i]) * o.escala * o.tamanhoItem;
+    const r = raioItem(nrm[i], o.variacaoRotulo, o.escala, o.tamanhoItem);
     if (o.formaItem === "circulos") {
-      ctx.globalAlpha = visivel(i) ? 1 : 0.15;
-      ctx.fillStyle = css(cores[i], 0.78);
+      const ativo = selecionado === i || hover === i;
+      const emFoco = foco !== null && foco !== undefined;
+      const cor = visivel(i) ? cores[i] : fundir(cores[i], bg, esmaecer);
+      const raio = hover === i ? r + 1.5 : r;
+      ctx.fillStyle = css(cor, ativo || (emFoco && visivel(i)) ? 1 : 0.7);
       ctx.beginPath();
-      ctx.arc(p[0], p[1], r, 0, Math.PI * 2);
+      ctx.arc(p[0], p[1], raio, 0, Math.PI * 2);
       ctx.fill();
-      ctx.globalAlpha = 1;
+      if (selecionado === i) {
+        ctx.beginPath();
+        ctx.arc(p[0], p[1], raio + 5, 0, Math.PI * 2);
+        ctx.strokeStyle = css(fundir(cor, [0, 0, 0], 0.45), 0.85);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
     }
   }
+  // rótulos: 9 + 4·pesoRelativo^variação px, peso 400, Inter, preto 0,8 (como no VOSviewer Online).
+  // Com o tamanho fixo em px e as posições crescendo com o zoom, o teste de caixas revela mais rótulos ao aproximar.
   const caixas: { x0: number; y0: number; x1: number; y1: number }[] = [];
-  const fonte = (i: number) => (11 + 7 * o.variacaoRotulo * nrm[i] + 1.5 * (1 - o.variacaoRotulo)) * o.escala * Math.min(1.5, Math.max(1, Math.sqrt(e.vista.zoom)));
+  const fonte = (i: number) => tamanhoRotulo(nrm[i], o.variacaoRotulo, o.escala);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  if ("letterSpacing" in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = ESPACO_LETRA;
   const destaque = foco ?? null;
   const desenharRotulo = (i: number, forcar: boolean) => {
     const it = mapa.itens[i];
     const p = pos[i]!;
     const txt = truncar(it.rotulo, o.comprimentoMax);
     const tam = fonte(i);
-    ctx.font = `500 ${tam}px "${o.fonte}", "Open Sans", system-ui, sans-serif`;
+    ctx.font = `400 ${tam}px ${FONTE_MAPA}`;
     const larg = ctx.measureText(txt).width;
-    // na sobreposição o rótulo fica ao lado do círculo, fora da cor escura, para ser legível
-    const lateral = aba === "sobreposicao" && o.formaItem === "circulos";
-    const raioI = (4 + 10 * nrm[i]) * o.escala * o.tamanhoItem;
-    const tx = lateral ? p[0] + raioI + 4 : p[0];
-    ctx.textAlign = lateral ? "left" : "center";
-    const caixa = lateral
-      ? { x0: tx - 3, x1: tx + larg + 5, y0: p[1] - tam / 2 - 3, y1: p[1] + tam / 2 + 3 }
-      : { x0: p[0] - larg / 2 - 5, x1: p[0] + larg / 2 + 5, y0: p[1] - tam / 2 - 3, y1: p[1] + tam / 2 + 3 };
+    // rótulo centralizado no item, como no VOSviewer (sem deslocar para o lado e ocupar mais espaço)
+    const tx = p[0];
+    const caixa = { x0: tx - larg / 2 - 3, x1: tx + larg / 2 + 3, y0: p[1] - tam / 2 - 2, y1: p[1] + tam / 2 + 2 };
     if (p[0] < -50 || p[1] < -20 || p[0] > g.largura + 50 || p[1] > g.altura + 20) return;
     const colide = caixas.some((c) => caixa.x0 < c.x1 && caixa.x1 > c.x0 && caixa.y0 < c.y1 && caixa.y1 > c.y0);
     if ((colide && !forcar) || (!visivel(i) && !forcar)) return;
@@ -240,11 +275,14 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
       const lum = (0.299 * cores[i][0] + 0.587 * cores[i][1] + 0.114 * cores[i][2]) / 255;
       ctx.fillStyle = lum > 0.6 ? "#111" : "#fff";
     } else {
-      ctx.fillStyle = o.fundoPreto ? "#fff" : "#000";
+      const base: RGB = o.fundoPreto ? [255, 255, 255] : [0, 0, 0];
+      const corTexto = visivel(i) ? base : fundir(base, bg, 0.7);
+      const alfa = forcar ? 0.95 : !visivel(i) ? 0.3 : foco !== null && foco !== undefined ? 0.9 : 0.8;
+      ctx.fillStyle = css(corTexto, alfa);
       if (o.contornoRotulo[aba] && (aba === "sobreposicao" || aba === "rede")) {
         ctx.lineJoin = "round";
-        ctx.lineWidth = aba === "sobreposicao" ? 4 : 2;
-        ctx.strokeStyle = o.fundoPreto ? "rgba(0,0,0,0.55)" : aba === "sobreposicao" ? "#fff" : "#fff";
+        ctx.lineWidth = aba === "sobreposicao" ? 3 : 2;
+        ctx.strokeStyle = o.fundoPreto ? "rgba(0,0,0,0.55)" : "rgba(255,255,255,0.85)";
         ctx.strokeText(txt, tx, p[1]);
       }
     }
@@ -272,11 +310,11 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
       const ys = idx.map((i) => pos[i]![1]);
       const cy = Math.min(...ys) - 22 * o.escala;
       const nomeC = e.nomesCluster.get(c);
-      const t = (nomeC ? truncar(nomeC, 28) : `${c} · ${truncar(mapa.itens[top].rotulo, 24)}`).toUpperCase();
-      ctx.font = `700 ${11 * o.escala}px "${o.fonte}", system-ui, sans-serif`;
+      const t = nomeC ? truncar(nomeC, 28) : `${c} · ${truncar(mapa.itens[top].rotulo, 24)}`;
+      ctx.font = `500 ${10.5 * o.escala}px ${FONTE_MAPA}`;
       ctx.textAlign = "center";
-      ctx.fillStyle = css([Math.round(cor[0] * 0.6), Math.round(cor[1] * 0.6), Math.round(cor[2] * 0.6)] as RGB, 0.9);
-      if (o.fundoPreto) ctx.fillStyle = css(cor, 0.95);
+      ctx.fillStyle = css([Math.round(cor[0] * 0.6), Math.round(cor[1] * 0.6), Math.round(cor[2] * 0.6)] as RGB, 0.85);
+      if (o.fundoPreto) ctx.fillStyle = css(cor, 0.9);
       ctx.fillText(t, cx, cy);
     }
   }
@@ -292,7 +330,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
       ctx.fillRect(x + k, y, 1, h);
     }
     ctx.fillStyle = o.fundoPreto ? "#eee" : "#222";
-    ctx.font = "11px system-ui, sans-serif";
+    ctx.font = `400 11px ${FONTE_MAPA}`;
     ctx.textAlign = "left";
     ctx.textBaseline = "alphabetic";
     const fmtv = (v: number) => (Number.isInteger(v) || Math.abs(v) >= 100 ? String(Math.round(v)) : v.toFixed(2).replace(/\.?0+$/, ""));
@@ -373,21 +411,22 @@ export function desenharDensidade(ctx: CanvasRenderingContext2D, e: Estado, g: G
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(tmp, 0, 0, gw * celula, gh * celula);
 
-  // rótulos
-  const nrm = normaliza(pesos);
+  // rótulos: mesma fonte e escala do mapa de rede; sem contorno em fundo claro
+  const nrm = pesosRelativos(pesos);
   const ordem = mapa.itens.map((_, i) => i).sort((a, b) => nrm[b] - nrm[a]);
   const caixas: { x0: number; y0: number; x1: number; y1: number }[] = [];
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  if ("letterSpacing" in ctx) (ctx as unknown as { letterSpacing: string }).letterSpacing = ESPACO_LETRA;
   for (const i of ordem) {
     const it = mapa.itens[i];
     if (it.x === undefined || it.y === undefined) continue;
     const [sx, sy] = paraTela(g, it.x, it.y);
     const txt = truncar(it.rotulo, o.comprimentoMax);
-    const tam = (9.5 + 10 * o.variacaoRotulo * nrm[i] + 3 * (1 - o.variacaoRotulo)) * o.escala;
-    ctx.font = `600 ${tam}px "${o.fonte}", "Open Sans", system-ui, sans-serif`;
+    const tam = tamanhoRotulo(nrm[i], o.variacaoRotulo, o.escala);
+    ctx.font = `400 ${tam}px ${FONTE_MAPA}`;
     const larg = ctx.measureText(txt).width;
-    const caixa = { x0: sx - larg / 2 - 2, x1: sx + larg / 2 + 2, y0: sy - tam / 2 - 1, y1: sy + tam / 2 + 1 };
+    const caixa = { x0: sx - larg / 2 - 3, x1: sx + larg / 2 + 3, y0: sy - tam / 2 - 2, y1: sy + tam / 2 + 2 };
     if (sx < -50 || sy < -20 || sx > g.largura + 50 || sy > g.altura + 20) continue;
     if (caixas.some((c) => caixa.x0 < c.x1 && caixa.x1 > c.x0 && caixa.y0 < c.y1 && caixa.y1 > c.y0)) continue;
     caixas.push(caixa);
@@ -395,12 +434,16 @@ export function desenharDensidade(ctx: CanvasRenderingContext2D, e: Estado, g: G
     const gy = Math.min(gh - 1, Math.max(0, Math.floor(sy / celula)));
     const k = (gy * gw + gx) * 4;
     const lum = (0.299 * img.data[k] + 0.587 * img.data[k + 1] + 0.114 * img.data[k + 2]) / 255;
-    const escuro = lum < 0.55;
-    ctx.lineJoin = "round";
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = escuro ? "rgba(10,10,30,0.8)" : "rgba(255,255,255,0.85)";
-    ctx.fillStyle = escuro ? "#ffffff" : "#000000";
-    ctx.strokeText(txt, sx, sy);
+    const escuro = lum < 0.5;
+    if (escuro) {
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "rgba(8,12,30,0.45)";
+      ctx.strokeText(txt, sx, sy);
+      ctx.fillStyle = "rgba(255,255,255,0.92)";
+    } else {
+      ctx.fillStyle = "rgba(0,0,0,0.82)";
+    }
     ctx.fillText(txt, sx, sy);
   }
   if (!modoCluster) {
@@ -413,7 +456,7 @@ export function desenharDensidade(ctx: CanvasRenderingContext2D, e: Estado, g: G
       ctx.fillRect(x + k, y, 1, hh);
     }
     ctx.fillStyle = "#222";
-    ctx.font = "11px system-ui, sans-serif";
+    ctx.font = `500 11px ${FONTE_MAPA}`;
     ctx.textBaseline = "alphabetic";
     ctx.textAlign = "left";
     ctx.fillText("Densidade de itens", x, y - 6);
@@ -427,14 +470,14 @@ export function desenharDensidade(ctx: CanvasRenderingContext2D, e: Estado, g: G
 export function itemEm(e: Estado, g: Geometria, sx: number, sy: number): number | null {
   const { mapa, opcoes: o } = e;
   if (!mapa) return null;
-  const nrm = normaliza(pesoDe(mapa, o));
+  const nrm = pesosRelativos(pesoDe(mapa, o));
   let melhor: number | null = null;
   let melhorD = Infinity;
   mapa.itens.forEach((it, i) => {
     if (it.x === undefined || it.y === undefined) return;
     const [x, y] = paraTela(g, it.x, it.y);
     const d = Math.hypot(sx - x, sy - y);
-    const r = (3 + 11 * nrm[i]) * o.escala + 4;
+    const r = raioItem(nrm[i], o.variacaoRotulo, o.escala, o.tamanhoItem) + 4;
     if (d <= r && d < melhorD) {
       melhor = i;
       melhorD = d;

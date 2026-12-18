@@ -828,7 +828,7 @@ export function iniciar(raiz: HTMLElement) {
         ic(ICONES.espelharV, "Espelhar na vertical", () => girar((_, y) => y.forEach((v, i) => (y[i] = -v)))),
       ));
       corpo.append(
-        linha(T.analise.normalizacao, sel(Object.keys(norm), nomeNorm, (v) => (layoutOp.normalizacao = norm[v]))), linha(T.analise.atracao, num(layoutOp.atracao, 1, 20, 1, (v) => (layoutOp.atracao = v))), linha(T.analise.repulsao, num(layoutOp.repulsao, -9, 19, 1, (v) => (layoutOp.repulsao = v))), linha("Modo", sel(Object.keys(modoCalc), nomeCalc, (v) => (layoutOp.aproximar = modoCalc[v])), "Cálculo do layout: Auto, Exato (lento) ou Rápido (aproximado)"), check("Compactar", layoutOp.compactar, (v) => (layoutOp.compactar = v), "Compactar grupos distantes"),
+        linha(T.analise.normalizacao, sel(Object.keys(norm), nomeNorm, (v) => (layoutOp.normalizacao = norm[v]))), linha(T.analise.atracao, num(layoutOp.atracao, 1, 20, 1, (v) => (layoutOp.atracao = v))), linha(T.analise.repulsao, num(layoutOp.repulsao, -9, 19, 1, (v) => (layoutOp.repulsao = v))), linha("Modo", sel(Object.keys(modoCalc), nomeCalc, (v) => (layoutOp.aproximar = modoCalc[v])), "Cálculo do layout: Auto, Exato (lento) ou Rápido (aproximado)"), check("Compactar", layoutOp.compactar, (v) => (layoutOp.compactar = v), "Atrair componentes desconectados para um mapa único, com similaridade mínima (como no VOSviewer)"),
         acoesGrupo(ic(ICONES.restaurar, T.analise.padrao, () => { Object.assign(layoutOp, LAYOUT_PADRAO); montarEsquerda(); }), ic(ICONES.aplicar, "Atualizar o layout com estes parâmetros", () => void atualizarLayout(), { prim: true, texto: "Aplicar" })),
         bloco(T.analise.girar, linhaGirar),
       );
@@ -1357,7 +1357,7 @@ export function iniciar(raiz: HTMLElement) {
     redesenhar();
   }
   montarTudo();
-  void Promise.all([document.fonts?.load("600 12px \"Open Sans\""), document.fonts?.load("400 12px \"Open Sans\"")]).then(() => redesenhar()).catch(() => {});
+  void Promise.all([document.fonts?.load('400 12px "Inter"'), document.fonts?.load('500 12px "Inter"')]).then(() => redesenhar()).catch(() => {});
   const bv = montarBoasVindas(raiz, { criar: () => abrirAssistente(), abrir: () => entrada.click(), exemplo: (q) => void abrirExemplo(q) });
   const abreAlgo = ["mapa", "exemplo", "corpus", "oa"].some((k) => new URLSearchParams(location.search).has(k));
   if (!abreAlgo) bv.abrir();

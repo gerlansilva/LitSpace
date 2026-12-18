@@ -17,6 +17,7 @@ export class ContextoSvg {
   font = "10px sans-serif";
   textAlign = "start";
   textBaseline = "alphabetic";
+  letterSpacing = "normal";
   globalAlpha = 1;
   imageSmoothingEnabled = true;
   imageSmoothingQuality = "low";
@@ -56,7 +57,8 @@ export class ContextoSvg {
     const fam = (m ? m[2] : "sans-serif").replace(/"/g, "'");
     const anc = this.textAlign === "center" ? "middle" : this.textAlign === "right" || this.textAlign === "end" ? "end" : "start";
     const dy = this.textBaseline === "middle" ? "0.35em" : "0";
-    this.partes.push(`<text x="${n(x)}" y="${n(y)}" dy="${dy}" font-size="${n(tam)}" font-family="${esc(fam)}" text-anchor="${anc}" ${pintura}>${esc(t)}</text>`);
+    const ls = this.letterSpacing && this.letterSpacing !== "normal" ? ` letter-spacing="${esc(this.letterSpacing)}"` : "";
+    this.partes.push(`<text x="${n(x)}" y="${n(y)}" dy="${dy}" font-size="${n(tam)}" font-family="${esc(fam)}"${ls} text-anchor="${anc}" ${pintura}>${esc(t)}</text>`);
   }
   fillText(t: string, x: number, y: number) {
     const f = cor(this.fillStyle);

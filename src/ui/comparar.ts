@@ -84,7 +84,7 @@ export function abrirComparacao(e: Estado) {
       cv.width = w * dpr; cv.height = h * dpr; cv.style.width = w + "px"; cv.style.height = h + "px";
       const ctx = cv.getContext("2d")!;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const op = { ...e.opcoes, halos: false, nomesCluster: false, escala: 0.9, coresCluster: new Map(), contornoRotulo: { rede: true, sobreposicao: true } };
+      const op = { ...e.opcoes, halos: false, nomesCluster: false, escala: 0.9, coresCluster: new Map() };
       let sx = 0, sy = 0;
       for (const it of m.itens) { sx += it.x ?? 0; sy += it.y ?? 0; }
       const est: Estado = { ...e, mapa: m, aba: "sobreposicao", opcoes: { ...op, pontuacao: "__nenhuma__" }, vista: { zoom: 1, cx: sx / m.itens.length, cy: sy / m.itens.length }, hover: null, selecionado: null, clusterFoco: null, nomesCluster: new Map() };

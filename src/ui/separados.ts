@@ -51,7 +51,7 @@ export function abrirClustersSeparados(e: Estado, isolar: (c: number) => void) {
     const cxm = (Math.min(...xs) + Math.max(...xs)) / 2, cym = (Math.min(...ys) + Math.max(...ys)) / 2;
     const bx = Math.max(...xs) - Math.min(...xs) || 1, by = Math.max(...ys) - Math.min(...ys) || 1;
     const px = Math.min((w - 130) / bx, (h - 90) / by);
-    const est: Estado = { ...e, mapa: sub, aba: "rede", opcoes: { ...e.opcoes, halos: false, nomesCluster: false, escala: 0.85, contornoRotulo: { rede: true, sobreposicao: true } }, vista: { zoom: 1, cx: cxm, cy: cym }, hover: null, selecionado: null, clusterFoco: null };
+    const est: Estado = { ...e, mapa: sub, aba: "rede", opcoes: { ...e.opcoes, halos: false, nomesCluster: false, escala: 0.85 }, vista: { zoom: 1, cx: cxm, cy: cym }, hover: null, selecionado: null, clusterFoco: null };
     const geo: Geometria = { largura: w, altura: h, px, ox: w / 2 - cxm * px, oy: h / 2 + cym * px };
     desenharRede(ctx, est, geo);
     abrir.append(cv);

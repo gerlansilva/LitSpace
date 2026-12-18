@@ -304,3 +304,6 @@ label.l > .slider input { width:100%; }
 .fb.ativo { background:var(--destaque-fraco); color:var(--destaque); font-weight:600; }
 .fb:disabled { opacity:.38; cursor:not-allowed; }
 .fb-sep { width:1px; background:var(--borda); margin:6px 6px; flex:none; }
+
+.fig-picos { max-height:420px; overflow:auto; border:1px solid var(--borda); border-radius:10px; margin:8px 0 14px; }
+.fig-picos svg { width:100%; height:auto; display:block; }

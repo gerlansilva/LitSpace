@@ -4,6 +4,8 @@ import type { Mapa } from "../core/tipos";
 import { modalBase } from "./detalhes";
 import { nomeDoCluster, type Estado } from "./estado";
 import { corCluster, css } from "./paletas";
+import { svgParaPng } from "./metricas";
+import { salvarArquivo } from "./arquivos";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const norm = (t: string) => " " + t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim() + " ";
@@ -104,6 +106,55 @@ function minibarras(v: number[], p: Pico[], anos: number[]): string {
   return `<svg width="${w}" height="${h}">${v.map((c, k) => `<rect x="${k * bw}" y="${h - (c / max) * (h - 2)}" width="${Math.max(1, bw - 1)}" height="${(c / max) * (h - 2)}" fill="${dentro(anos[k]) ? "#e5484d" : "#98a2b3"}"/>`).join("")}</svg>`;
 }
 
+
+interface LinhaPico { rotulo: string; anoRef: number | null; peso: number; inicio: number; fim: number; }
+
+function linhasDePicos(m: Mapa, t: DadosTempo, n: number): LinhaPico[] {
+  const r: LinhaPico[] = [];
+  m.itens.forEach((it, i) => {
+    const p = picosKleinberg(t.anos, t.porAno[i], t.totalPorAno);
+    if (!p.length) return;
+    const q = p.reduce((a, b) => (b.peso > a.peso ? b : a));
+    const ano = /\((\d{4})\)/.exec(it.rotulo);
+    r.push({ rotulo: it.rotulo, anoRef: ano ? +ano[1] : null, peso: q.peso, inicio: q.inicio, fim: q.fim });
+  });
+  return r.sort((a, b) => b.peso - a.peso).slice(0, n);
+}
+
+/** Figura no estilo "Top N com os maiores picos de citação": referência, ano, força, início, fim e linha do tempo. */
+function figuraPicos(linhas: LinhaPico[], anos: number[], titulo: string): string {
+  const L = 1060, ml = 12, colRef = 520, x1 = ml + colRef + 8, cAno = x1 + 34, cFor = cAno + 62, cIni = cFor + 48, cFim = cIni + 48, gx = cFim + 24, gw = L - gx - 16;
+  const topo = 64, lh = 22, H = topo + linhas.length * lh + 56;
+  const a0 = anos[0], a1 = anos[anos.length - 1];
+  const X = (a: number) => gx + ((a - a0) / Math.max(1, a1 - a0)) * gw;
+  const cor = { texto: "#1f2937", suave: "#6b7280", linha: "#c9d3e3", ativa: "#4a90d9", pico: "#d64545", grade: "#e5e9f0" };
+  const f = 'font-family="Inter, Arial, sans-serif"';
+  const corta = (x: string, n = 78) => (x.length > n ? x.slice(0, n - 1) + "…" : x);
+  const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L} ${H}" width="${L}" height="${H}"><rect width="${L}" height="${H}" fill="#fff"/>`;
+  o += `<text x="${L / 2}" y="28" text-anchor="middle" ${f} font-size="17" font-weight="700" fill="${cor.texto}">${esc(titulo)}</text>`;
+  const cab = (x: number, t: string, an = "end") => `<text x="${x}" y="${topo - 12}" text-anchor="${an}" ${f} font-size="11" font-weight="600" fill="${cor.suave}">${t}</text>`;
+  o += cab(ml, "Referência", "start") + cab(cAno, "Ano") + cab(cFor, "Força") + cab(cIni, "Início") + cab(cFim, "Fim") + cab(gx, `${a0}`, "start") + cab(gx + gw, `${a1}`);
+  o += `<line x1="${ml}" x2="${L - 16}" y1="${topo - 6}" y2="${topo - 6}" stroke="${cor.grade}"/>`;
+  linhas.forEach((l, k) => {
+    const y = topo + k * lh + lh / 2;
+    if (k % 2 === 0) o += `<rect x="${ml - 4}" y="${y - lh / 2}" width="${L - 16}" height="${lh}" fill="#f8fafc"/>`;
+    o += `<text x="${ml}" y="${y + 4}" ${f} font-size="11" fill="${cor.texto}">${esc(corta(l.rotulo))}</text>`;
+    o += `<text x="${cAno}" y="${y + 4}" text-anchor="end" ${f} font-size="11" fill="${cor.suave}">${l.anoRef ?? ""}</text>`;
+    o += `<text x="${cFor}" y="${y + 4}" text-anchor="end" ${f} font-size="11" font-weight="700" fill="${cor.texto}">${l.peso.toFixed(1).replace(".", ",")}</text>`;
+    o += `<text x="${cIni}" y="${y + 4}" text-anchor="end" ${f} font-size="11" fill="${cor.suave}">${l.inicio}</text><text x="${cFim}" y="${y + 4}" text-anchor="end" ${f} font-size="11" fill="${cor.suave}">${l.fim}</text>`;
+    const ini = Math.min(a1, Math.max(a0, l.anoRef ?? a0));
+    o += `<line x1="${X(a0)}" x2="${X(a1)}" y1="${y}" y2="${y}" stroke="${cor.linha}" stroke-width="2" stroke-linecap="round"/>`;
+    o += `<line x1="${X(ini)}" x2="${X(a1)}" y1="${y}" y2="${y}" stroke="${cor.ativa}" stroke-width="2" stroke-linecap="round"/>`;
+    o += `<line x1="${X(l.inicio)}" x2="${X(l.fim) + 3}" y1="${y}" y2="${y}" stroke="${cor.pico}" stroke-width="5" stroke-linecap="round"/>`;
+  });
+  const yl = topo + linhas.length * lh + 26;
+  o += `<line x1="${gx}" x2="${gx + 28}" y1="${yl}" y2="${yl}" stroke="${cor.linha}" stroke-width="2"/><text x="${gx + 34}" y="${yl + 4}" ${f} font-size="10.5" fill="${cor.suave}">antes da publicação</text>`;
+  o += `<line x1="${gx + 150}" x2="${gx + 178}" y1="${yl}" y2="${yl}" stroke="${cor.ativa}" stroke-width="2"/><text x="${gx + 184}" y="${yl + 4}" ${f} font-size="10.5" fill="${cor.suave}">período ativo</text>`;
+  o += `<line x1="${gx + 270}" x2="${gx + 298}" y1="${yl}" y2="${yl}" stroke="${cor.pico}" stroke-width="5" stroke-linecap="round"/><text x="${gx + 304}" y="${yl + 4}" ${f} font-size="10.5" fill="${cor.suave}">pico (Kleinberg)</text>`;
+  return o + "</svg>";
+}
+
 export type AbaAv = "tempo" | "picos" | "qualidade" | "pontes";
 
 export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
@@ -140,6 +191,15 @@ export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
       if (!t) { corpo.innerHTML = semAnos; return; }
       const linhas = m.itens.map((it, i) => ({ it, i, p: picosKleinberg(t.anos, t.porAno[i], t.totalPorAno) })).filter((x) => x.p.length).sort((x, y) => Math.max(...y.p.map((q) => q.peso)) - Math.max(...x.p.map((q) => q.peso)));
       corpo.innerHTML = `<p class="sobre">Itens cuja frequência subiu de forma abrupta em certo período, em relação ao total de documentos de cada ano (método de Kleinberg, 2002). As barras vermelhas marcam o pico.</p>` + (linhas.length ? `<div class="tabela-area"><table class="tabela"><thead><tr><th>Item</th><th>Cluster</th><th>Período do pico</th><th>Força</th><th>Documentos por ano</th></tr></thead><tbody>${linhas.slice(0, 80).map(({ it, i, p }) => { const q = p.reduce((a, b) => (b.peso > a.peso ? b : a)); return `<tr><td>${esc(it.rotulo)}</td><td><span class="pt" style="background:${css(corCluster(it.cluster ?? 0, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, it.cluster))}</td><td class="num">${q.inicio}–${q.fim}</td><td class="num">${q.peso.toFixed(1)}</td><td>${minibarras(t.porAno[i], p, t.anos)}</td></tr>`; }).join("")}</tbody></table></div>` : '<p class="sobre">Nenhum item teve pico nítido neste conjunto.</p>');
+      if (linhas.length) {
+        const topN = linhasDePicos(m, t, 25);
+        const tit = m.config?.analise === "cocitacao" ? `As ${topN.length} referências com os maiores picos de citação` : `Os ${topN.length} itens com os maiores picos de frequência`;
+        const svg = figuraPicos(topN, t.anos, tit);
+        const barra = document.createElement("div"); barra.className = "acoes-linha";
+        const bt = (rot: string, fn: () => void) => { const b = document.createElement("button"); b.type = "button"; b.className = "b"; b.textContent = rot; b.onclick = fn; return b; };
+        barra.append(bt("Figura PNG, 17 cm, 300 dpi", async () => void salvarArquivo("picos-17cm-300dpi.png", await svgParaPng(svg, 17, 300), "image/png")), bt("SVG", () => void salvarArquivo("picos.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${svg}`, "image/svg+xml")), bt("CSV", () => void salvarArquivo("picos.csv", "referencia;ano;forca;inicio;fim\n" + topN.map((x) => `"${x.rotulo.replace(/"/g, '""')}";${x.anoRef ?? ""};${x.peso.toFixed(2)};${x.inicio};${x.fim}`).join("\n"), "text/csv")));
+        const prev = document.createElement("div"); prev.className = "fig-picos"; prev.innerHTML = svg; corpo.prepend(barra); barra.after(prev);
+      }
     } else if (a === "qualidade") {
       const s = silhueta(m);
       const q = modularidade(m.links, m.itens.map((i) => i.cluster ?? 0), 1);

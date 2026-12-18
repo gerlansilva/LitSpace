@@ -2,6 +2,8 @@
 
 ## Não lançado
 
+- **Picos de atividade** agora geram uma figura no estilo "Top 25 com os maiores picos de citação" (referência, ano, força, início, fim e linha do tempo com o pico em vermelho), exportável em PNG 17 cm/300 dpi, SVG e CSV. Em redes de cocitação, mostra as referências mais citadas em surtos.
+
 - **Interface enxuta**: removidas a aba Ajuda (o "?" fica ao lado de desfazer), o botão Painel repetido, a caixa de busca flutuante (a busca é a da aba Itens; Ctrl+F abre), as dicas do estado vazio e dois contadores do rodapé. Abas do painel renomeadas para **Estilo | Itens | Cálculo**; a fita de Exportar mostra só os formatos principais (o resto fica em Opções).
 
 - Redes de coautoria de **países** e de **instituições** (lidas do campo de afiliações do Scopus).

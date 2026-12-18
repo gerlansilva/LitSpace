@@ -458,3 +458,10 @@ input[type=checkbox] { width:14px; height:14px; }
 .dados-res small { color:var(--suave); font-size:var(--fs-s); }
 .dados-res.alerta { background:#fef3f2; } .dados-res.alerta b { color:#b42318; }
 .pab:focus-visible, .ib:focus-visible { outline:2px solid var(--destaque); outline-offset:1px; }
+
+.grupo-analise { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; }
+.chip { border:1px solid var(--borda); background:#fff; border-radius:999px; padding:3px 11px; font:inherit; font-size:12px; cursor:pointer; color:inherit; }
+.chip:hover { background:var(--destaque-fraco); }
+.chip.ativa { background:var(--destaque); border-color:var(--destaque); color:#fff; }
+.chip.rel { border-radius:8px; font-weight:600; font-size:13px; padding:5px 12px; }

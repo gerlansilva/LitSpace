@@ -225,3 +225,14 @@ Clique num cluster da legenda (ou use as teclas **1** a **9**) para ver só ele:
 Em mapas de palavras-chave e de coautoria, "Mais frequentes por ano" escolhe os N itens mais frequentes de cada ano e reúne todos, em vez de pegar só os mais frequentes no total. Assim, temas que cresceram nos últimos anos aparecem ao lado dos clássicos. Se a união passar do máximo de itens, ficam os mais frequentes no total.
 
 Na janela Exportar, "Aparência da figura" permite pôr um título e usar fundo transparente nos PNGs e SVGs.
+
+## Métricas do corpus e colaboração
+
+O ícone de gráfico na barra do mapa (ou "Métricas e colaboração…" no painel Arquivo) abre as métricas do conjunto de documentos, para citar no artigo junto com as figuras:
+
+- **Produção anual:** documentos e citações por ano, crescimento anual (tendência), índices h e g do corpus, autores por documento e percentual de documentos com colaboração internacional.
+- **Países, instituições, autores, periódicos e palavras-chave:** os 10, 20, 50 ou 100 primeiros, ordenados por documentos, citações, citações por documento ou índice h, com h, g e período de publicação. Cada tabela sai em CSV.
+- **Mais citados:** os documentos mais citados do corpus, com DOI.
+- **Colaboração:** diagrama de cordas entre países ou instituições (cada arco é uma unidade; as fitas são os documentos em coautoria), em PNG (8,5 ou 17 cm, 300 dpi) ou SVG.
+
+Os índices h e g valem só para os documentos do corpus carregado. Países e instituições vêm do campo de afiliações, hoje só do Scopus; a instituição é reconhecida pelo nome (universidade, instituto etc.), então vale conferir variações do mesmo nome. Em "Criar", as análises "Coautoria de países" e "Coautoria de instituições" geram as redes correspondentes.

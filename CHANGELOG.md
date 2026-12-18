@@ -2,6 +2,9 @@
 
 ## Não lançado
 
+- Redes de coautoria de **países** e de **instituições** (lidas do campo de afiliações do Scopus).
+- Janela **Métricas do corpus** (ícone de gráfico na barra do mapa): produção anual com crescimento, tabelas por país, instituição, autor, periódico e palavra-chave (10, 20, 50 ou 100; ordenadas por documentos, citações, média ou índice h; com h e g), documentos mais citados e **diagrama de cordas** da colaboração entre países ou instituições. Tudo sai em CSV; as figuras, em PNG de 300 dpi e SVG.
+
 - Seleção por ano no assistente Criar (palavras-chave e coautoria): os N itens mais frequentes de cada ano, em vez dos mais frequentes no total.
 - Exportar: título opcional na figura e fundo transparente (PNG e SVG).
 - Abas Rede, Sobreposição e Densidade com ícones.

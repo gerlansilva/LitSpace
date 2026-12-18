@@ -11,6 +11,7 @@ import { textoLeitura } from "./ajuda";
 import { abrirComparacao } from "./comparar";
 import { abrirClustersSeparados } from "./separados";
 import { aplicarOpcoes, carregarSessao, salvarSessao, assinaturaMapa } from "./sessao";
+import { abrirMetricas } from "./metricas";
 import { abrirExportar, ICONES, type GrupoExportar } from "./exportar";
 import { definirDpi } from "../core/png";
 import type { Poda, Similaridade } from "../core/poda";
@@ -473,6 +474,7 @@ export function iniciar(raiz: HTMLElement) {
       ic(ICONES.tabela, "Tabela de itens e documentos (T)", () => abrirTabela(e, selecionarItem)),
       ic(ICONES.analises, "Análises: linha do tempo, picos, qualidade dos clusters e itens-ponte", () => abrirAnalises(e), !e.mapa),
       ic(ICONES.clusters, "Ver clusters separados", () => abrirClustersSeparados(e, (c) => focarCluster(c))),
+      ic(ICONES.metricas, "Métricas do corpus: produção anual, países, instituições, autores, mais citados e colaboração", () => abrirMetricas(e), !e.mapa?.registros),
       ic(ICONES.exportar, "Exportar figura, dados e projeto", () => abrirExportar(gruposExportar(), [{ rotulo: "Fundo transparente", tipo: "check", valor: expOp.transparente, on: (v) => (expOp.transparente = v as boolean) }, { rotulo: "Título na figura:", tipo: "texto", valor: expOp.titulo, on: (v) => (expOp.titulo = v as string) }])),
       ic(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e))),
     );
@@ -615,7 +617,7 @@ export function iniciar(raiz: HTMLElement) {
       corpo.append(
         grupo(T.arquivo.mapa, botao(T.arquivo.criar, () => abrirAssistente(), true), botao(T.arquivo.abrir, () => entrada.click()), botao(T.arquivo.abrirExemplo, () => void abrirExemplo())),
         grupo("Exportar", botao("Exportar figura, dados ou projeto…", () => abrirExportar(gruposExportar(), [{ rotulo: "Fundo transparente", tipo: "check", valor: expOp.transparente, on: (v) => (expOp.transparente = v as boolean) }, { rotulo: "Título na figura:", tipo: "texto", valor: expOp.titulo, on: (v) => (expOp.titulo = v as string) }]), false, !e.mapa)),
-        grupo("Análises", botao("Linha do tempo e picos…", () => abrirAnalises(e, "tempo"), false, !e.mapa), botao("Qualidade dos clusters…", () => abrirAnalises(e, "qualidade"), false, !e.mapa), botao("Itens-ponte…", () => abrirAnalises(e, "pontes"), false, !e.mapa)),
+        grupo("Análises", botao("Linha do tempo e picos…", () => abrirAnalises(e, "tempo"), false, !e.mapa), botao("Qualidade dos clusters…", () => abrirAnalises(e, "qualidade"), false, !e.mapa), botao("Itens-ponte…", () => abrirAnalises(e, "pontes"), false, !e.mapa), botao("Métricas e colaboração…", () => abrirMetricas(e), false, !e.mapa?.registros)),
         grupo("Comparar", botao("Comparar dois períodos…", () => abrirComparacao(e), false, !(e.mapa?.registros && e.mapa.config))),
         grupo(T.arquivo.info, h("div", { class: "sobre" }, e.mapa ? `${esc(e.nomeArquivo)}<br>${estatisticas(e.mapa).itens} itens · ${estatisticas(e.mapa).clusters} clusters · ${estatisticas(e.mapa).links} links` : "—")),
         botao("Tela inicial e créditos", () => telaInicial()),
@@ -788,7 +790,7 @@ export function iniciar(raiz: HTMLElement) {
       t.oninput = () => { on(t.value); salvarVoc(); };
       return t;
     };
-    const NOMES: Record<string, Analise> = { "Palavras-chave (autor + índice)": "palavras-chave", "Palavras-chave do autor": "palavras-chave-autor", "Coautoria (autores)": "coautoria", "Termos de título e resumo": "termos", "Acoplamento bibliográfico (documentos)": "acoplamento", "Cocitação (referências citadas)": "cocitacao" };
+    const NOMES: Record<string, Analise> = { "Palavras-chave (autor + índice)": "palavras-chave", "Palavras-chave do autor": "palavras-chave-autor", "Coautoria (autores)": "coautoria", "Coautoria de países": "paises", "Coautoria de instituições": "instituicoes", "Termos de título e resumo": "termos", "Acoplamento bibliográfico (documentos)": "acoplamento", "Cocitação (referências citadas)": "cocitacao" };
     const FORMATOS: Record<string, string> = { "scopus-csv": "Scopus (CSV)", "wos-tab": "Web of Science (tab-delimited)", ris: "RIS", corpus: "Arquivo de texto (um documento por linha)" };
     let texto = "";
     let regsApi: Registro[] | null = null;
@@ -819,7 +821,7 @@ export function iniciar(raiz: HTMLElement) {
         parametros.append(grupo(origem === "openalex" ? "Busca no OpenAlex" : "Busca no Crossref", ...campos));
       }
       if (formato !== "corpus" || online) {
-        parametros.append(grupo("Tipo de análise", linha("Análise", sel(Object.keys(NOMES), Object.keys(NOMES).find((k) => NOMES[k] === bib.analise)!, (v) => { bib.analise = NOMES[v]; if (bib.analise === "termos" && bib.poda === "nenhuma") bib.poda = "pathfinder"; desenharParametros(); })), linha(bib.analise === "acoplamento" ? "Citações mínimas por documento" : bib.analise === "cocitacao" ? "Citações mínimas por referência" : "Nº mínimo de ocorrências", num(bib.minOcorrencias, 0, 1000, 1, (v) => (bib.minOcorrencias = v))), linha("Nº máximo de itens", num(bib.maxItens, 10, 2000, 10, (v) => (bib.maxItens = v))), check("Manter só o maior conjunto conectado", bib.soMaior, (v) => (bib.soMaior = v)), ...(bib.analise === "coautoria" || bib.analise.startsWith("palavras") ? [linha("Mais frequentes por ano (0 = desligado)", num(bib.topPorAno, 0, 200, 1, (v) => (bib.topPorAno = v)))] : []), linha("Medida de ligação", sel(["Contagem de coocorrências", "Cosseno", "Jaccard", "Dice"], ({ contagem: "Contagem de coocorrências", cosseno: "Cosseno", jaccard: "Jaccard", dice: "Dice" } as Record<string, string>)[bib.similaridade], (v) => (bib.similaridade = v.startsWith("Cos") ? "cosseno" : v === "Jaccard" ? "jaccard" : v === "Dice" ? "dice" : "contagem"))), linha("Poda de ligações", sel(["Nenhuma", "Pathfinder (mantém as essenciais)", "Árvore geradora (mínimo)"], bib.poda === "pathfinder" ? "Pathfinder (mantém as essenciais)" : bib.poda === "arvore" ? "Árvore geradora (mínimo)" : "Nenhuma", (v) => (bib.poda = v.startsWith("Path") ? "pathfinder" : v.startsWith("Árv") ? "arvore" : "nenhuma"))), ...(bib.analise === "coautoria" ? [linha("Máx. de autores por documento", num(bib.maxAutoresPorDoc, 2, 500, 1, (v) => (bib.maxAutoresPorDoc = v)))] : [])));
+        parametros.append(grupo("Tipo de análise", linha("Análise", sel(Object.keys(NOMES), Object.keys(NOMES).find((k) => NOMES[k] === bib.analise)!, (v) => { bib.analise = NOMES[v]; if (bib.analise === "termos" && bib.poda === "nenhuma") bib.poda = "pathfinder"; desenharParametros(); })), linha(bib.analise === "acoplamento" ? "Citações mínimas por documento" : bib.analise === "cocitacao" ? "Citações mínimas por referência" : "Nº mínimo de ocorrências", num(bib.minOcorrencias, 0, 1000, 1, (v) => (bib.minOcorrencias = v))), linha("Nº máximo de itens", num(bib.maxItens, 10, 2000, 10, (v) => (bib.maxItens = v))), check("Manter só o maior conjunto conectado", bib.soMaior, (v) => (bib.soMaior = v)), ...(bib.analise === "coautoria" || bib.analise === "paises" || bib.analise === "instituicoes" || bib.analise.startsWith("palavras") ? [linha("Mais frequentes por ano (0 = desligado)", num(bib.topPorAno, 0, 200, 1, (v) => (bib.topPorAno = v)))] : []), linha("Medida de ligação", sel(["Contagem de coocorrências", "Cosseno", "Jaccard", "Dice"], ({ contagem: "Contagem de coocorrências", cosseno: "Cosseno", jaccard: "Jaccard", dice: "Dice" } as Record<string, string>)[bib.similaridade], (v) => (bib.similaridade = v.startsWith("Cos") ? "cosseno" : v === "Jaccard" ? "jaccard" : v === "Dice" ? "dice" : "contagem"))), linha("Poda de ligações", sel(["Nenhuma", "Pathfinder (mantém as essenciais)", "Árvore geradora (mínimo)"], bib.poda === "pathfinder" ? "Pathfinder (mantém as essenciais)" : bib.poda === "arvore" ? "Árvore geradora (mínimo)" : "Nenhuma", (v) => (bib.poda = v.startsWith("Path") ? "pathfinder" : v.startsWith("Árv") ? "arvore" : "nenhuma"))), ...(bib.analise === "coautoria" ? [linha("Máx. de autores por documento", num(bib.maxAutoresPorDoc, 2, 500, 1, (v) => (bib.maxAutoresPorDoc = v)))] : [])));
       }
       if (bib.analise !== "acoplamento" && bib.analise !== "cocitacao") {
         const rot = (t: string) => { const d = h("div", { class: "dica" }, t); return d; };
@@ -1072,6 +1074,7 @@ export function iniciar(raiz: HTMLElement) {
     estado: e,
     gerarSvg,
     gerarPng,
+    png: async (esc = 3) => { const b = await gerarPng(esc); if (!b) return null; const u = new Uint8Array(await b.arrayBuffer()); let t = ""; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(t); },
     criarDeRegistros: (regs: Registro[], analise: Analise, nome: string) => definirMapa(mapaBibliografico(regs, { analise, minOcorrencias: 1, maxItens: 60, termos: { ...TERMOS_PADRAO, idioma: "pt", minOcorrencias: 2 } } as never), nome),
     criarDeBib: (texto: string, analise: Analise, nome: string, min = 1, max = 100, extra: Record<string, unknown> = {}) => definirMapa(mapaBibliografico(lerRegistros(texto, detectarFormato(texto)), { ...extra, analise, minOcorrencias: min, maxItens: max, termos: { ...TERMOS_PADRAO, idioma: "pt", minOcorrencias: min, criterio: "frequencia" } } as never), nome),
     criarDeTexto: (t: string, nome: string) => definirMapa(mapaDeTermos(lerDocumentos(t), { idioma: "en" }), nome),

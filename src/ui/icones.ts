@@ -8,6 +8,7 @@ export const ICONES = {
   analises: tr('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
   clusters: tr('<circle cx="8" cy="8" r="4"/><circle cx="16.5" cy="9" r="3"/><circle cx="12" cy="17" r="3.5"/>'),
   ajuda: tr('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01"/>'),
+  metricas: tr('<path d="M4 4v16h16"/><path d="m7 15 4-4 3 3 5-6"/>'),
   exportar: tr('<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>'),
   imagem: tr('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>'),
   vetor: tr('<path d="M5 19 19 5"/><rect x="3" y="17" width="4" height="4"/><rect x="17" y="3" width="4" height="4"/>'),

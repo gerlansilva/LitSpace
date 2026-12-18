@@ -240,3 +240,9 @@ label.l > .slider input { width:100%; }
 .foco-nome { display:flex; align-items:center; gap:6px; font-weight:600; font-size:13px; padding:0 6px; max-width:340px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .foco-nome small { color:#667085; font-weight:400; }
 .foco-nome .pt { width:11px; height:11px; border-radius:50%; flex:none; }
+
+.abas button .aba-ic { display:inline-flex; vertical-align:-4px; margin-right:6px; }
+.abas button .aba-ic svg { width:16px; height:16px; }
+
+.exp-opcoes { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; font-size:13px; }
+.exp-opcoes input[type=text] { padding:4px 8px; border:1px solid var(--borda); border-radius:8px; min-width:220px; }

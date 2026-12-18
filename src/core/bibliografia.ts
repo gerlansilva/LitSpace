@@ -149,12 +149,30 @@ export function lerRegistros(texto: string, formato: FormatoBib): Registro[] {
 
 export type Analise = "palavras-chave" | "palavras-chave-autor" | "coautoria" | "termos" | "acoplamento" | "cocitacao";
 
-export interface OpcoesBib { analise: Analise; /** mantém só o maior conjunto conectado (padrão: manter todos) */ soMaior?: boolean; /** poda de ligações: Pathfinder ou árvore geradora */ poda?: Poda; /** medida de similaridade das ligações (coocorrência) */ similaridade?: Similaridade; minOcorrencias: number; maxItens: number; maxAutoresPorDoc?: number; termos?: Partial<OpcoesTermos>; /** Apelidos e exclusões (palavras-chave, autores e termos). */ vocabulario?: Vocabulario; /** Rótulos já resolvidos para referências (chave → texto), p. ex. buscados no OpenAlex. */ rotulosRef?: Record<string, string> }
+export interface OpcoesBib { analise: Analise; /** mantém só o maior conjunto conectado (padrão: manter todos) */ soMaior?: boolean; /** poda de ligações: Pathfinder ou árvore geradora */ poda?: Poda; /** seleção por ano: em vez dos mais frequentes no total, os N mais frequentes de cada ano (0 = desligado) */ topPorAno?: number; /** medida de similaridade das ligações (coocorrência) */ similaridade?: Similaridade; minOcorrencias: number; maxItens: number; maxAutoresPorDoc?: number; termos?: Partial<OpcoesTermos>; /** Apelidos e exclusões (palavras-chave, autores e termos). */ vocabulario?: Vocabulario; /** Rótulos já resolvidos para referências (chave → texto), p. ex. buscados no OpenAlex. */ rotulosRef?: Record<string, string> }
 
 const normPalavra = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
+/**
+ * Seleção por fatia de tempo (como o "Top N per slice" do CiteSpace): os N itens mais frequentes de cada ano,
+ * reunidos. Evita que os itens antigos e muito citados ocupem todas as vagas. Se a união passar de `maxItens`,
+ * ficam os mais frequentes no total.
+ */
+export function selecionarPorAno(listas: string[][], regs: Registro[], elegiveis: Set<string>, n: number, total: Map<string, number>, maxItens: number): string[] {
+  const porAno = new Map<number, Map<string, number>>();
+  listas.forEach((l, k) => {
+    const ano = regs[k].ano;
+    if (ano === undefined) return;
+    const m = porAno.get(ano) ?? porAno.set(ano, new Map()).get(ano)!;
+    for (const t of new Set(l)) if (elegiveis.has(t)) m.set(t, (m.get(t) ?? 0) + 1);
+  });
+  const uniao = new Set<string>();
+  for (const m of porAno.values()) [...m.entries()].sort((a, b) => b[1] - a[1] || (total.get(b[0]) ?? 0) - (total.get(a[0]) ?? 0)).slice(0, n).forEach(([t]) => uniao.add(t));
+  return [...uniao].sort((a, b) => (total.get(b) ?? 0) - (total.get(a) ?? 0)).slice(0, maxItens);
+}
+
 /** Mapa de coocorrência a partir de listas de itens por registro (contagem binária por registro). */
-export function mapaDeCoocorrencia(listas: string[][], regs: Registro[], rotulos: Map<string, string>, minOcorr: number, maxItens: number, soMaior = false, poda?: Poda, sim?: Similaridade): Mapa {
+export function mapaDeCoocorrencia(listas: string[][], regs: Registro[], rotulos: Map<string, string>, minOcorr: number, maxItens: number, soMaior = false, poda?: Poda, sim?: Similaridade, topAno = 0): Mapa {
   const oc = new Map<string, number>();
   const soma = new Map<string, { ano: number; nAno: number; cit: number; nCit: number }>();
   listas.forEach((l, k) => {
@@ -166,7 +184,8 @@ export function mapaDeCoocorrencia(listas: string[][], regs: Registro[], rotulos
       soma.set(t, s);
     }
   });
-  const escolhidos = [...oc.entries()].filter(([, c]) => c >= minOcorr).sort((a, b) => b[1] - a[1]).slice(0, maxItens).map(([t]) => t);
+  const elegiveis = [...oc.entries()].filter(([, c]) => c >= minOcorr).sort((a, b) => b[1] - a[1]);
+  const escolhidos = (topAno > 0 ? selecionarPorAno(listas, regs, new Set(elegiveis.map(([t]) => t)), topAno, oc, maxItens) : elegiveis.slice(0, maxItens).map(([t]) => t));
   const idx = new Map(escolhidos.map((t, i) => [t, i]));
   const co = new Map<number, number>();
   const n = escolhidos.length;
@@ -203,7 +222,7 @@ function mapaBibliograficoBase(regs: Registro[], o: OpcoesBib): Mapa {
   if (o.analise === "palavras-chave") listas = porPalavra((r) => [...r.palavrasAutor, ...r.palavrasIndice]);
   else if (o.analise === "palavras-chave-autor") listas = porPalavra((r) => r.palavrasAutor);
   else listas = regs.map((r) => { const l = (r.autores.length > (o.maxAutoresPorDoc ?? 25) ? [] : r.autores).flatMap((a) => { const x = aplicarVocabulario(o.vocabulario, a); return x === null ? [] : [x]; }); l.forEach((a) => rot.set(a, a)); return l; });
-  return mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda, o.similaridade);
+  return mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda, o.similaridade, o.topPorAno);
 }
 
 // ---------- Referências: acoplamento bibliográfico e cocitação ----------
@@ -288,7 +307,7 @@ export function mapaCocitacao(regs: Registro[], o: OpcoesBib): Mapa {
     if (!rot.has(k)) rot.set(k, conhecidos.get(k) ?? o.rotulosRef?.[k] ?? rotuloReferencia(ref));
     return k;
   }));
-  const m = mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda, o.similaridade);
+  const m = mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda, o.similaridade, o.topPorAno);
   return {
     ...m,
     nomesPesos: ["Citações"],

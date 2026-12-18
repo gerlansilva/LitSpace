@@ -24,3 +24,14 @@ describe("similaridade", () => {
     expect(reponderarLinks(m, "contagem")).toBe(m);
   });
 });
+
+import { selecionarPorAno } from "../src/core/bibliografia";
+describe("seleção por ano", () => {
+  it("pega os mais frequentes de cada ano, não só os globais", () => {
+    const listas = [["a", "b"], ["a", "b"], ["a"], ["c"], ["c", "d"]];
+    const regs: any = [{ ano: 2000 }, { ano: 2000 }, { ano: 2000 }, { ano: 2020 }, { ano: 2020 }];
+    const total = new Map([["a", 3], ["b", 2], ["c", 2], ["d", 1]]);
+    const r = selecionarPorAno(listas, regs, new Set(total.keys()), 1, total, 10);
+    expect(r.sort()).toEqual(["a", "c"]);
+  });
+});

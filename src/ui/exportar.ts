@@ -5,7 +5,9 @@ export interface AcaoExportar { icone: string; nome: string; dica: string; fn: (
 export interface GrupoExportar { titulo: string; acoes: AcaoExportar[] }
 
 /** Janela "Exportar": cartões com ícone, nome curto e uma linha de explicação, em grupos (figura, dados, projeto). */
-export function abrirExportar(grupos: GrupoExportar[]) {
+export interface OpcaoExportar { rotulo: string; tipo: "check" | "texto"; valor: boolean | string; on: (v: boolean | string) => void }
+
+export function abrirExportar(grupos: GrupoExportar[], opcoes: OpcaoExportar[] = []) {
   const fundo = document.createElement("div");
   fundo.className = "modal-fundo";
   fundo.setAttribute("role", "dialog");
@@ -14,6 +16,21 @@ export function abrirExportar(grupos: GrupoExportar[]) {
   const cx = document.createElement("div");
   cx.className = "modal exportar";
   cx.innerHTML = "<h3>Exportar</h3>";
+  if (opcoes.length) {
+    const t = document.createElement("div");
+    t.className = "exp-titulo";
+    t.textContent = "Aparência da figura";
+    const linha = document.createElement("div");
+    linha.className = "exp-opcoes";
+    for (const o of opcoes) {
+      const lb = document.createElement("label");
+      const inp = document.createElement("input");
+      if (o.tipo === "check") { inp.type = "checkbox"; inp.checked = !!o.valor; inp.onchange = () => o.on(inp.checked); lb.append(inp, " " + o.rotulo); }
+      else { inp.type = "text"; inp.value = String(o.valor); inp.placeholder = "opcional"; inp.oninput = () => o.on(inp.value); lb.append(o.rotulo + " ", inp); }
+      linha.append(lb);
+    }
+    cx.append(t, linha);
+  }
   for (const g of grupos) {
     const t = document.createElement("div");
     t.className = "exp-titulo";

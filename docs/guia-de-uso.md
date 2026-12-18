@@ -219,3 +219,9 @@ Em mapas de coocorrência o assistente Criar permite trocar a contagem por cosse
 ## Ver uma comunidade de cada vez
 
 Clique num cluster da legenda (ou use as teclas **1** a **9**) para ver só ele: os outros clusters e as ligações que saem dele somem e o zoom se ajusta ao grupo. A barra no rodapé do mapa mostra o nome do cluster e tem botões para passar ao anterior ou ao próximo (teclas **[** e **]**) e para **Mostrar todos** (tecla **Esc**). O ícone de clusters na barra abre os grupos lado a lado.
+
+## Seleção por ano
+
+Em mapas de palavras-chave e de coautoria, "Mais frequentes por ano" escolhe os N itens mais frequentes de cada ano e reúne todos, em vez de pegar só os mais frequentes no total. Assim, temas que cresceram nos últimos anos aparecem ao lado dos clássicos. Se a união passar do máximo de itens, ficam os mais frequentes no total.
+
+Na janela Exportar, "Aparência da figura" permite pôr um título e usar fundo transparente nos PNGs e SVGs.

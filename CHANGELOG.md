@@ -2,6 +2,10 @@
 
 ## Não lançado
 
+- Seleção por ano no assistente Criar (palavras-chave e coautoria): os N itens mais frequentes de cada ano, em vez dos mais frequentes no total.
+- Exportar: título opcional na figura e fundo transparente (PNG e SVG).
+- Abas Rede, Sobreposição e Densidade com ícones.
+
 - Ver uma comunidade de cada vez: clique na legenda ou use as teclas 1–9; `[` e `]` passam de um cluster ao outro e Esc volta a mostrar todos. Os outros clusters e as ligações que saem do grupo ficam ocultos e o zoom se ajusta ao grupo.
 
 - Janela **Exportar** (botão com ícone na barra do mapa): figura para o artigo (PNG de 1 ou 2 colunas em 300 dpi, PNG de 600 dpi com a densidade gravada no arquivo, SVG), tabela de itens em CSV (abre no Excel), Gephi, GraphML, Pajek, formato VOSviewer e projeto.

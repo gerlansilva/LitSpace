@@ -1,6 +1,6 @@
 # Guia de uso
 
-Este guia percorre o LitSpace do primeiro mapa à exportação. Os nomes entre aspas são os textos da interface.
+Este guia percorre o LitSpace do primeiro mapa à exportação. Os nomes entre aspas são os textos da interface. Para uma versão ilustrada e interativa, com mapas ao vivo para cada conceito, veja o [manual interativo](https://gerlansilva.github.io/LitSpace/manual/).
 
 ## Sumário
 

@@ -11,6 +11,7 @@ export const CREDITOS = {
   autor: "Gerlan Silva da Silva",
   vinculo: "Doutorando em Educação · Universidade Federal de São Carlos (UFSCar)",
   repositorio: "https://github.com/gerlansilva/LitSpace",
+  manual: "https://gerlansilva.github.io/LitSpace/manual/",
 };
 
 export function montarBoasVindas(raiz: HTMLElement, a: AcoesInicio): { abrir: () => void; fechar: () => void } {
@@ -35,7 +36,7 @@ export function montarBoasVindas(raiz: HTMLElement, a: AcoesInicio): { abrir: ()
         <button type="button" class="bv-ex" data-a="periodicos"><img src="${base}exemplos/mini-periodicos.png" alt=""><span>Periódicos</span></button>
         <button type="button" class="bv-ex" data-a="termos"><img src="${base}exemplos/mini-termos.png" alt=""><span>Termos</span></button>
       </div>
-      <p class="bv-txt bv-mais">Mais informações no <a href="${CREDITOS.repositorio}/blob/main/docs/guia-de-uso.md" target="_blank" rel="noopener noreferrer">guia de uso</a> e no <a href="${CREDITOS.repositorio}" target="_blank" rel="noopener noreferrer">código no GitHub</a>.</p>
+      <p class="bv-txt bv-mais">Mais informações no <a href="${CREDITOS.manual}" target="_blank" rel="noopener noreferrer">manual interativo</a>, no <a href="${CREDITOS.repositorio}/blob/main/docs/guia-de-uso.md" target="_blank" rel="noopener noreferrer">guia de uso</a> e no <a href="${CREDITOS.repositorio}" target="_blank" rel="noopener noreferrer">código no GitHub</a>.</p>
       <div class="bv-creditos">
         <div class="bv-autor"><strong>${CREDITOS.autor}</strong> · ${CREDITOS.vinculo}</div>
         <div class="bv-rodape">Versão ${pkg.version}</div>

@@ -5,7 +5,7 @@ Rede, sobreposição e densidade, a partir de Scopus, Web of Science, RIS, OpenA
 
 O LitSpace cria mapas de co-ocorrência de palavras-chave, termos, autores, **acoplamento bibliográfico** e **cocitação**. Os itens são posicionados pela distância (itens que aparecem juntos ficam perto) e agrupados em clusters. O programa foi inspirado no [VOSviewer](https://www.vosviewer.com), mas **não é cópia nem tem relação com ele**; veja [Métodos](docs/metodos.md).
 
-**Versão web (sem instalar nada):** https://gerlansilva.github.io/LitSpace/
+**Versão web (sem instalar nada):** https://gerlansilva.github.io/LitSpace/ · **Manual interativo:** https://gerlansilva.github.io/LitSpace/manual/
 
 ![Mapa em rede](docs/img/rede.png)
 

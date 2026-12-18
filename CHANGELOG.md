@@ -2,7 +2,7 @@
 
 ## Não lançado
 
-- Nomes automáticos de cluster: palavra mais distintiva do cluster por razão de verossimilhança (LLR), nomeando pelo item mais forte que a contém; em mapas de autores ou periódicos, pelos itens mais fortes. Aplicados ao abrir um mapa sem nomes e pelo botão "Nomear clusters automaticamente".
+- Nomes automáticos de cluster: palavra mais distintiva do cluster por razão de verossimilhança (LLR), nomeando pelo item mais forte que a contém; em mapas de autores ou periódicos, pelos itens mais fortes. Quando o mapa vem de documentos (CSV, RIS, OpenAlex), o LLR usa títulos, palavras-chave e resumos dos documentos por trás de cada cluster. Aplicados ao abrir um mapa sem nomes e pelo botão "Nomear clusters automaticamente".
 - Tela inicial com logo, atalhos (criar, abrir, exemplo) e créditos; reaberta em Arquivo > "Tela inicial e créditos".
 - Arquivo de projeto `.litscape`: salva e reabre mapa, renomeações, mesclagens, nomes e cores de cluster e opções.
 - Abrir mapa por link: `?mapa=URL&rede=URL` na versão web.

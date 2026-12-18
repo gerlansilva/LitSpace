@@ -22,7 +22,7 @@ const PT = "a o as os um uma uns umas de do da dos das em no na nos nas por para
 
 // bases reais misturam português e inglês: as duas listas valem nos dois idiomas
 const TODAS = new Set([...EN, ...PT, ..."enquanto pretende crescente segunda article articles aim paper study with that this from for and the was how can are been has have not but its their these those were which there also into our out than then when where while who why will would about between through using used both such".split(" ")]);
-const PARADAS: Record<string, Set<string>> = { en: TODAS, pt: TODAS };
+export const PARADAS: Record<string, Set<string>> = { en: TODAS, pt: TODAS };
 
 /** Chave de agrupamento singular/plural (aproximada). */
 export function lema(t: string, idioma: "pt" | "en"): string {

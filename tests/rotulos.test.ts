@@ -27,3 +27,18 @@ describe("rótulos de cluster", () => {
     expect(r.get(2)).toBe("Pratt D · Wild E");
   });
 });
+
+describe("rótulos pelos documentos", () => {
+  it("usa títulos e palavras-chave dos documentos por trás dos itens", () => {
+    const reg = (titulo: string, palavras: string[], autores: string[]) => ({ titulo, resumo: "", autores, palavrasAutor: palavras, palavrasIndice: [], fonte: "Rev X" });
+    const regs = [
+      ...Array.from({ length: 4 }, (_, k) => reg(`Teacher training in schools ${k}`, ["teacher education"], ["Alfa A"])),
+      ...Array.from({ length: 4 }, (_, k) => reg(`Probability simulation tasks ${k}`, ["probability"], ["Beta B"])),
+      reg("Outro tema qualquer", ["misc"], ["Gama G"]),
+    ];
+    const m = { ...mapa([item("1", "Alfa A", 1, 5), item("2", "teacher education", 1, 4), item("3", "Beta B", 2, 5), item("4", "probability", 2, 3)]), registros: regs };
+    const r = rotularClusters(m);
+    expect(r.get(1)).toMatch(/teacher/);
+    expect(r.get(2)).toMatch(/probability|simulation/);
+  });
+});

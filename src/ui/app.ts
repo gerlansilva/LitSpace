@@ -6,7 +6,7 @@ import { faixaPontuacao, desenharDensidade, desenharLegendaClusters, desenharRed
 import { ContextoSvg } from "./svg";
 import { salvarArquivo } from "./arquivos";
 import { adicionarPesosPadrao, classificarArquivo, estatisticas, montarMapa } from "../core/leitura";
-import { ICONE_FAMILIA, ICONE_UNIDADE, NOME_FAMILIA, TEXTO_FAMILIA, REL, ehRef, criarMemoria, configInicial, motivoIndisponivel, primeiraDisponivel, relDe, tituloAnalise, unDe } from "./relacoes-ui";
+import { NOME_FAMILIA, TEXTO_FAMILIA, REL, ehRef, criarMemoria, configInicial, motivoIndisponivel, relDe, tituloAnalise, unDe } from "./relacoes-ui";
 import { renderDetalhe, abrirTabela, pedirTexto, escolherMesclagem, abrirAjuda, ativarModal, botaoIcone, grupoSeg, infoRecolhivel } from "./detalhes";
 import { textoLeitura } from "./ajuda";
 import { abrirComparacao } from "./comparar";
@@ -30,7 +30,7 @@ import { agrupar, CLUSTER_PADRAO } from "../core/cluster";
 import { LAYOUT_PADRAO, rotacionar, type Normalizacao } from "../core/layout";
 import type { Item, Link, Mapa } from "../core/tipos";
 import { mesclarItens } from "../core/mesclar";
-import { aceitaTopPorAno, criarContador, ehReferencias, ehTermos, herdarClusters, parametrosDe, refiltrar, type Contador, type ParametrosDados } from "../core/refiltrar";
+import { aceitaFracionada, aceitaTopPorAno, criarContador, ehReferencias, ehTermos, herdarClusters, parametrosDe, refiltrar, type Contador, type ParametrosDados } from "../core/refiltrar";
 import type { OpcoesBib } from "../core/bibliografia";
 
 type PainelAba = "aparencia" | "linhas" | "clusters" | "cores" | "itens" | "layout" | "dados";
@@ -47,6 +47,7 @@ export function iniciar(raiz: HTMLElement) {
   const e: Estado = { mapa: null, nomeArquivo: "", aba: "rede", opcoes: OPCOES_PADRAO(), vista: { zoom: 1, cx: 0, cy: 0 }, hover: null, selecionado: null, clusterFoco: null, nomesCluster: new Map() };
   let telaInicial: () => void = () => {};
   let painel: PainelAba = "dados";
+  let fechouLateral = false;
   let mensagem = "";
   let filtro = "";
   let agruparLista = true;
@@ -114,7 +115,7 @@ export function iniciar(raiz: HTMLElement) {
   const app = h("div", { class: "app sem-lateral" });
   const lateral = h("div", { class: "lateral" });
   const visao = h("div", { class: "visao" });
-  const trilho = h("div", { class: "trilho", role: "toolbar", "aria-orientation": "vertical", "aria-label": "Análises" });
+  const trilho = h("div", { class: "trilho", "aria-label": "Análises" });
   const status = h("div", { class: "status" });
   app.append(trilho, visao, lateral, status);
   raiz.append(app);
@@ -137,11 +138,8 @@ export function iniciar(raiz: HTMLElement) {
   const detalhe = h("div", { class: "detalhe", "aria-live": "polite" });
   tela.append(canvas, vazio, info, detalhe, legenda, focoBarra, zoomBox, carregando, busca, sugestoes);
   const tituloAn = h("div", { class: "titulo-analise" });
-  const popInfo = h("div", { class: "pop-info", role: "note" });
-  popInfo.hidden = true;
   tela.append(tituloAn);
-  visao.append(abas, popInfo, tela);
-  document.addEventListener("pointerdown", (ev) => { if (!popInfo.hidden && !popInfo.contains(ev.target as Node) && !(ev.target as HTMLElement).closest?.(".bt-info-fam")) popInfo.hidden = true; });
+  visao.append(abas, tela);
   const entrada = h("input", { type: "file", multiple: "", accept: ".txt,.csv,.tsv,.litscape,text/plain,application/json", style: "display:none", "aria-label": "Abrir arquivos" });
   document.body.append(entrada);
 
@@ -337,6 +335,7 @@ export function iniciar(raiz: HTMLElement) {
     adicionarPesosPadrao(m);
     e.mapa = m;
     painel = m.registros && m.config ? "dados" : "aparencia";
+    if (m.registros && m.config && !fechouLateral) app.classList.remove("sem-lateral");
     e.nomeArquivo = nome;
     e.selecionado = null;
     passado.length = 0;
@@ -488,60 +487,58 @@ export function iniciar(raiz: HTMLElement) {
   type FitaAba = "arquivo" | "ver" | "exportar";
   let fita: FitaAba = "arquivo";
   /** Caixa pequena com o que é cada família; a ativa vem primeiro. Fecha no "?" ou ao clicar fora. */
-  function mostrarInfoFamilia(ancora: HTMLElement, ativa: string) {
-    if (!popInfo.hidden) return void (popInfo.hidden = true);
-    popInfo.innerHTML = "";
-    for (const f of [ativa, ...Object.keys(REL).filter((x) => x !== ativa)]) popInfo.append(h("p", { class: f === ativa ? "ativa" : "" }, `<b>${esc(NOME_FAMILIA[f] ?? f)}</b> ${esc(TEXTO_FAMILIA[f])}`));
-    popInfo.hidden = false;
-    const r = ancora.getBoundingClientRect(), v = visao.getBoundingClientRect();
-    popInfo.style.left = "8px";
-    popInfo.style.top = `${Math.max(8, Math.min(r.bottom - v.top - popInfo.offsetHeight, v.height - popInfo.offsetHeight - 8))}px`;
-  }
-
-  /** Trilho de análises (coluna fina à esquerda): famílias, unidades da família ativa, atalhos e ajuda. Só ícones. */
+  const COR_FAMILIA: Record<string, string> = { "Coautoria": "#3b6df0", "Coocorrência": "#1fa68a", "Citação": "#d4a017", "Acoplamento": "#8b6df0", "Cocitação": "#c4455a" };
+  /** Painel esquerdo: miniatura, análises por família e unidade (chips) e análises do corpus. */
   function montarTrilho() {
     trilho.innerHTML = "";
     const regs = e.mapa?.registros, cfg = e.mapa?.config;
     app.classList.toggle("sem-trilho", !e.mapa);
     if (!e.mapa) return;
-    const bt = (icone: string, nome: string, ativo: boolean, motivo: string | null, on: () => void, classe = "") => {
-      const b = botaoIcone(icone, motivo ? `${nome}: ${motivo}` : nome, on, "fb" + (ativo ? " ativo" : "") + (classe ? " " + classe : ""));
-      b.setAttribute("aria-pressed", String(ativo));
-      b.disabled = !!motivo || (calculando && !!(regs && cfg));
-      return b;
-    };
+    trilho.append(mini);
     if (regs && cfg) {
-      const fam = relDe(cfg.analise);
+      trilho.append(h("div", { class: "an-ajuda" }, "Escolha o que analisar. O mapa é recalculado com os dados já carregados."));
       for (const f of Object.keys(REL)) {
-        const alvo = primeiraDisponivel(f, regs);
-        trilho.append(bt(ICONE_FAMILIA[f], NOME_FAMILIA[f] ?? f, f === fam, alvo ? null : motivoIndisponivel(Object.values(REL[f])[0], regs), () => alvo && void trocarAnalise(alvo)));
-        if (f === fam) {
-          const un = h("div", { class: "trilho-un", role: "group", "aria-label": "Unidade da análise" });
-          for (const [u, a] of Object.entries(REL[f])) un.append(bt(ICONE_UNIDADE[u], u, a === cfg.analise, motivoIndisponivel(a, regs), () => void trocarAnalise(a)));
-          trilho.append(un);
+        const ativa = f === relDe(cfg.analise);
+        const tit = h("div", { class: "an-tit" });
+        tit.append(h("span", { class: "an-ponto" }), h("span", { class: "an-nome" }, esc((NOME_FAMILIA[f] ?? f).toUpperCase())));
+        (tit.firstChild as HTMLElement).style.background = COR_FAMILIA[f];
+        if (ativa) tit.append(h("span", { class: "an-docs" }, `${regs.length.toLocaleString("pt-BR")} docs`));
+        const expl = h("p", { class: "an-expl" }, esc(TEXTO_FAMILIA[f]));
+        expl.hidden = true;
+        const q = h("button", { type: "button", class: "an-q", title: TEXTO_FAMILIA[f], "aria-label": `O que é ${NOME_FAMILIA[f] ?? f}`, "aria-expanded": "false" }, "?");
+        q.onclick = () => { expl.hidden = !expl.hidden; q.setAttribute("aria-expanded", String(!expl.hidden)); };
+        tit.append(q);
+        const chips = h("div", { class: "an-chips", role: "group", "aria-label": NOME_FAMILIA[f] ?? f });
+        for (const [u, a] of Object.entries(REL[f])) {
+          const motivo = motivoIndisponivel(a, regs);
+          const b = h("button", { type: "button", class: "chip" + (a === cfg.analise ? " ativa" : ""), title: motivo ?? `${NOME_FAMILIA[f] ?? f} › ${u}`, "aria-pressed": String(a === cfg.analise) }, esc(u)) as HTMLButtonElement;
+          b.disabled = !!motivo || calculando;
+          b.onclick = () => void trocarAnalise(a);
+          chips.append(b);
         }
+        const grupo = h("div", { class: "an-grupo" });
+        grupo.append(tit, expl, chips);
+        trilho.append(grupo);
       }
-      trilho.append(h("span", { class: "trilho-sep", role: "separator" }));
     }
-    const at = (icone: string, nome: string, titulo: string, on: () => void, off = false) => { const b = botaoIcone(icone, titulo, on, "fb"); b.setAttribute("aria-label", nome + ": " + titulo); b.disabled = off; return b; };
-    trilho.append(
-      at(ICONES.tempo, "Tempo", "Linha do tempo por cluster", () => abrirAnalises(e, "tempo")),
-      at(ICONES.analises, "Picos", "Picos de atividade (Kleinberg)", () => abrirAnalises(e, "picos")),
-      at(ICONES.qualidade, "Qualidade", "Qualidade dos clusters (silhueta)", () => abrirAnalises(e, "qualidade")),
-      at(ICONES.pontes, "Pontes", "Itens-ponte (intermediação)", () => abrirAnalises(e, "pontes")),
-      at(ICONES.metricas, "Métricas", "Métricas do corpus, países, instituições, mais citados e colaboração", () => abrirMetricas(e), !e.mapa.registros),
-    );
-    if (regs && cfg) {
-      trilho.append(h("span", { class: "trilho-esp" }));
-      const bi = botaoIcone(ICONES.info, "O que é cada análise", () => mostrarInfoFamilia(bi, relDe((e.mapa?.config ?? cfg).analise)), "fb bt-info-fam");
-      trilho.append(bi);
-    }
+    trilho.append(h("div", { class: "an-tit an-corpo" }, "ANÁLISES DO CORPUS"));
+    const lista = h("div", { class: "an-lista" });
+    const it = (icone: string, nome: string, sub: string, titulo: string, on: () => void) => {
+      const b = h("button", { type: "button", class: "an-item", title: titulo }, `<span class="an-ic">${icone}</span><span class="an-n">${esc(nome)}</span><small>${esc(sub)}</small>`);
+      b.onclick = on;
+      lista.append(b);
+    };
+    it(ICONES.tempo, "Tempo", "linha do tempo", "Linha do tempo por cluster", () => abrirAnalises(e, "tempo"));
+    it(ICONES.analises, "Picos", "Kleinberg", "Picos de atividade (Kleinberg)", () => abrirAnalises(e, "picos"));
+    it(ICONES.qualidade, "Qualidade", "silhueta", "Qualidade dos clusters (silhueta)", () => abrirAnalises(e, "qualidade"));
+    it(ICONES.pontes, "Pontes", "intermediação", "Itens-ponte (intermediação)", () => abrirAnalises(e, "pontes"));
+    if (regs) it(ICONES.metricas, "Métricas do corpus", "", "Métricas do corpus, países, instituições, mais citados e colaboração", () => abrirMetricas(e));
+    trilho.append(lista);
   }
 
   function montarAbas() {
     abas.innerHTML = "";
-    popInfo.hidden = true;
-    const gav = botaoIcone(ICONES.painel, "Mostrar ou ocultar o painel lateral", () => { app.classList.toggle("sem-lateral"); requestAnimationFrame(() => redesenhar()); }, "gaveta");
+    const gav = botaoIcone(ICONES.painel, "Mostrar ou ocultar o painel lateral", () => { app.classList.toggle("sem-lateral"); fechouLateral = app.classList.contains("sem-lateral"); requestAnimationFrame(() => redesenhar()); }, "gaveta");
     const marca = h("button", { type: "button", class: "marca-min", title: "Tela inicial e créditos", "aria-label": "Tela inicial e créditos" }, `<img src="${import.meta.env.BASE_URL}icone.svg" alt="" height="22">`);
     marca.onclick = () => telaInicial();
     const topo = h("div", { class: "fita-abas" });
@@ -595,7 +592,7 @@ export function iniciar(raiz: HTMLElement) {
     const pq = (ic: string, titulo: string, on: () => void, off: boolean) => { const b = botaoIcone(ic, titulo, on); b.disabled = off || !e.mapa; return b; };
     abas.append(marca, topo, h("span", { class: "fb-sep", role: "separator" }), linhaOp, esp, pq(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e)), false), pq(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0), pq(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0), gav);
     const ativa = e.mapa?.registros && e.mapa.config ? e.mapa.config.analise : null;
-    tituloAn.textContent = ativa ? tituloAnalise(ativa) : "";
+    tituloAn.textContent = ativa ? "Análise ativa: " + tituloAnalise(ativa) : "";
     tituloAn.style.display = ativa ? "" : "none";
     montarTrilho();
   }
@@ -725,7 +722,6 @@ export function iniciar(raiz: HTMLElement) {
     const R = () => { montarStatus(); redesenhar(); };
     const vis = abasVisiveis();
     if (!vis.includes(painel)) painel = vis[0];
-    if (m) lateral.append(mini);
     const ab = h("div", { class: "painel-abas lat-abas", role: "tablist", "aria-label": "Seções do painel" });
     vis.forEach((p) => {
       const b = h("button", { type: "button", role: "tab", class: "pab" + (painel === p ? " ativa" : ""), "aria-selected": String(painel === p), title: DICA_ABA[p], "aria-label": DICA_ABA[p] }, ICONE_ABA[p]);
@@ -871,6 +867,7 @@ export function iniciar(raiz: HTMLElement) {
     const PODA: Record<string, Poda> = { Nenhuma: "nenhuma", Pathfinder: "pathfinder", "Árvore geradora": "arvore" };
     const nomeDe = <T,>(tab: Record<string, T>, v: T) => Object.keys(tab).find((k) => tab[k] === v)!;
     corpo.append(
+      h("div", { class: "an-cab" }, `<b>${esc(tituloAnalise(cfg.analise))}</b><small>${regs.length.toLocaleString("pt-BR")} documentos</small>`),
       res,
       linha(refs ? "Citações mínimas" : "Ocorrências mínimas", nv(p.min, 0, 10000, 1, (v) => (p.min = v)), refs ? "Citações mínimas por documento ou referência" : "Número mínimo de documentos em que o item aparece"),
       linha("Máx. de itens", nv(p.maxItens, 3, 5000, 10, (v) => (p.maxItens = v)), "Quantos itens, no máximo, entram no mapa (os mais frequentes)"),
@@ -880,6 +877,7 @@ export function iniciar(raiz: HTMLElement) {
     corpo.append(
       linha("Medida", sel(Object.keys(MED), nomeDe(MED, p.similaridade), (v) => { p.similaridade = MED[v]; atualizar(); }), "Medida de ligação entre os itens"),
       linha("Poda", sel(Object.keys(PODA), nomeDe(PODA, p.poda), (v) => { p.poda = PODA[v]; atualizar(); }), "Pathfinder mantém as ligações essenciais; árvore geradora, o mínimo"),
+      ...(aceitaFracionada(cfg) ? [check("Contagem fracionada", p.fracionada, (v) => { p.fracionada = v; atualizar(); }, "Cada documento vale 1, dividido entre os itens que ele traz")] : []),
       check("Só o maior conjunto", p.soMaior, (v) => { p.soMaior = v; atualizar(); }, "Manter só o maior conjunto conectado"),
       acoesGrupo(restB, aplicarB),
     );

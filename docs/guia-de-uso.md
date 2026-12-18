@@ -207,7 +207,7 @@ Em **Exportar > Projeto** (ou em **Arquivo > Projeto**), o botão grava um únic
 
 ## Análises avançadas
 
-Com um mapa criado a partir de documentos (Scopus, Web of Science, RIS ou OpenAlex), os ícones Tempo, Picos, Qualidade e Pontes do trilho de análises (à esquerda do mapa) abrem quatro telas:
+Com um mapa criado a partir de documentos (Scopus, Web of Science, RIS ou OpenAlex), os itens Tempo, Picos, Qualidade e Pontes de "Análises do corpus" (painel à esquerda do mapa) abrem quatro telas:
 
 - **Linha do tempo**: uma faixa por cluster; cada item fica no ano médio dos documentos em que aparece. O tamanho indica o peso, e as curvas ligam os itens mais associados.
 - **Picos de atividade**: itens cuja frequência subiu de forma abrupta em relação ao total de documentos de cada ano (Kleinberg, 2002). As barras vermelhas marcam o período do pico.
@@ -242,7 +242,7 @@ Na janela Exportar, "Aparência da figura" permite pôr um título e usar fundo 
 
 ## Métricas do corpus e colaboração
 
-O ícone de gráfico na barra do mapa (ou o ícone de gráfico do trilho de análises) abre as métricas do conjunto de documentos, para citar no artigo junto com as figuras:
+O ícone de gráfico na barra do mapa (ou "Métricas do corpus" no painel à esquerda) abre as métricas do conjunto de documentos, para citar no artigo junto com as figuras:
 
 - **Produção anual:** documentos e citações por ano, crescimento anual (tendência), índices h e g do corpus, autores por documento e percentual de documentos com colaboração internacional.
 - **Países, instituições, autores, periódicos e palavras-chave:** os 10, 20, 50 ou 100 primeiros, ordenados por documentos, citações, citações por documento ou índice h, com h, g e período de publicação. Cada tabela sai em CSV.
@@ -254,4 +254,4 @@ Os índices h e g valem só para os documentos do corpus carregado. Países e in
 
 ## Trocar de análise sem reimportar
 
-Com um mapa criado de documentos (Scopus, Web of Science, RIS, OpenAlex, Crossref), use o trilho de ícones à esquerda do mapa: os primeiros ícones escolhem a família (coautoria, coocorrência, citação, acoplamento, cocitação) e, logo abaixo da família ativa, aparece a unidade (autores, instituições, países, fontes, documentos, referências). Passe o mouse para ver o nome; o **?** no fim do trilho explica cada família. Cada análise guarda os próprios parâmetros, no painel à direita (ícone no canto superior direito), aba **Análise**. Ctrl+Z desfaz a troca.
+Com um mapa criado de documentos (Scopus, Web of Science, RIS, OpenAlex, Crossref), use o painel à esquerda do mapa: cada grupo (coautoria, coocorrência, citação, acoplamento, cocitação) mostra suas unidades (autores, instituições, países, fontes, documentos, referências) como botões, e o **?** do grupo explica a análise. Cada análise guarda os próprios parâmetros, no painel à direita, aba **Análise** (aberto por padrão; o ícone do canto superior direito o fecha). Ctrl+Z desfaz a troca.

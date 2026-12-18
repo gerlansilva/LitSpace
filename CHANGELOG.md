@@ -1,6 +1,6 @@
 # Changelog
 
-- As análises saíram da faixa superior e ganharam um trilho de ícones à esquerda: famílias (as unidades da família ativa aparecem logo abaixo), atalhos Tempo, Picos, Qualidade, Pontes e Métricas, e o "?" com a explicação de cada análise.
+- As análises ficam num painel esquerdo fixo, com a miniatura no topo: grupos Coautoria, Coocorrência, Citação, Acoplamento bibliográfico e Cocitação com todas as unidades como chips (o **?** de cada grupo explica a análise) e, abaixo, "Análises do corpus" (Tempo, Picos, Qualidade, Pontes, Métricas). O painel direito abre na aba Análise, com o controle de contagem fracionada.
 
 ## Não lançado — análise trocável sobre a mesma base
 - Aba **Análises**: ícones de família (coautoria, coocorrência, citação, acoplamento, cocitação) e, na linha de baixo, de unidade; o nome aparece ao passar o mouse. O "?" explica cada família em poucas palavras.

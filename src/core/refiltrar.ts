@@ -12,6 +12,8 @@ export interface ParametrosDados {
   /** mais frequentes de cada ano (0 = desligado) */
   topPorAno: number;
   soMaior: boolean;
+  /** contagem fracionada (coautoria, países, instituições e palavras-chave) */
+  fracionada: boolean;
   poda: Poda;
   similaridade: Similaridade;
   /** só na análise de termos: fração (0–1) dos termos mantidos */
@@ -29,6 +31,7 @@ export function parametrosDe(c: OpcoesBib): ParametrosDados {
     maxItens: ehTermos(c) ? c.termos?.maxItens ?? c.maxItens : c.maxItens,
     topPorAno: c.topPorAno ?? 0,
     soMaior: !!c.soMaior,
+    fracionada: !!c.fracionada,
     poda: c.poda ?? "nenhuma",
     similaridade: c.similaridade ?? "contagem",
     fracao: c.termos?.fracao ?? TERMOS_PADRAO.fracao,
@@ -37,7 +40,7 @@ export function parametrosDe(c: OpcoesBib): ParametrosDados {
 
 /** Novas opções de criação do mapa: copia a configuração e troca só o que o usuário mudou (os dois lugares de mínimo e máximo, nos termos). */
 export function comParametros(c: OpcoesBib, p: ParametrosDados): OpcoesBib {
-  const novo: OpcoesBib = { ...c, minOcorrencias: p.min, maxItens: p.maxItens, topPorAno: p.topPorAno, soMaior: p.soMaior, poda: p.poda, similaridade: p.similaridade };
+  const novo: OpcoesBib = { ...c, minOcorrencias: p.min, maxItens: p.maxItens, topPorAno: p.topPorAno, soMaior: p.soMaior, fracionada: p.fracionada, poda: p.poda, similaridade: p.similaridade };
   if (ehTermos(c) || c.termos) novo.termos = { ...c.termos, ...(ehTermos(c) ? { minOcorrencias: p.min, maxItens: p.maxItens, fracao: p.fracao } : {}) };
   return novo;
 }
@@ -152,3 +155,6 @@ export function herdarClusters(antigo: Mapa, novo: Mapa): Map<number, number> {
   }
   return saida;
 }
+
+/** Análises que aceitam contagem fracionada. */
+export const aceitaFracionada = (c: OpcoesBib) => ["coautoria", "paises", "instituicoes", "palavras-chave", "palavras-chave-autor"].includes(c.analise);

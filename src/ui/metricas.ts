@@ -1,7 +1,9 @@
 import type { Registro } from "../core/bibliografia";
 import { definirDpi } from "../core/png";
 import { maisCitados, matrizColaboracao, paraCsv, resumoCorpus, tabelaMetricas, type Dimensao, type Ordem } from "../core/metricas";
+import { svgMapaMundi } from "./mapamundi";
 import { svgCordas } from "./cordas";
+import { corCluster, css } from "./paletas";
 import { salvarArquivo } from "./arquivos";
 import { modalBase } from "./detalhes";
 import type { Estado } from "./estado";
@@ -28,29 +30,36 @@ export async function svgParaPng(svg: string, larguraCm: number, dpi: number): P
   return definirDpi(new Uint8Array(await blob.arrayBuffer()), dpi);
 }
 
-/** Maior valor "redondo" (1, 2, 2,5, 5 × 10ⁿ) que cobre `v`, para os eixos. */
-function teto(v: number): number {
-  const e = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1))));
-  for (const k of [1, 2, 2.5, 5, 10]) if (k * e >= v) return k * e;
-  return 10 * e;
+/** Passo "redondo" (1, 2 ou 5 × 10ⁿ) que cobre `v` com no máximo 5 divisões; devolve o passo e o nº de divisões. */
+function escala(v: number): { passo: number; n: number } {
+  const e = Math.pow(10, Math.floor(Math.log10(Math.max(v, 1))) - 1);
+  for (const k of [1, 2, 5, 10, 20, 50]) { const passo = k * e; if (Math.ceil(v / passo) <= 5 && passo >= 1) return { passo, n: Math.ceil(v / passo) }; }
+  return { passo: 1, n: Math.ceil(v) };
 }
 
 function graficoAnual(anos: { ano: number; documentos: number; citacoes: number; acumulado: number }[]): string {
-  const W = 880, H = 330, ml = 56, mr = 56, mt = 24, mb = 44;
   if (!anos.length) return "";
-  const dmax = teto(Math.max(...anos.map((a) => a.documentos), 1)), cmax = teto(Math.max(...anos.map((a) => a.citacoes), 1));
+  const W = 880, ml = 54, mr = 20, hp = 190, gap = 62, mt = 40;
+  const H = mt + hp * 2 + gap + 40;
+  const fonte = 'font-family="Inter, system-ui, sans-serif"';
+  const cor = (i: number) => css(corCluster(i), 1);
   const bw = (W - ml - mr) / anos.length;
-  const x = (i: number) => ml + i * bw;
-  const yd = (v: number) => mt + (H - mt - mb) * (1 - v / dmax);
-  const yc = (v: number) => mt + (H - mt - mb) * (1 - v / cmax);
-  const passo = Math.max(1, Math.ceil(anos.length / 14));
-  const barras = anos.map((a, i) => `<rect x="${x(i) + bw * 0.15}" y="${yd(a.documentos)}" width="${bw * 0.7}" height="${H - mb - yd(a.documentos)}" fill="#4e79d9"><title>${a.ano}: ${a.documentos} documentos, ${a.citacoes} citações</title></rect>`).join("");
-  const linha = anos.map((a, i) => `${i ? "L" : "M"}${x(i) + bw / 2} ${yc(a.citacoes)}`).join("");
-  const pontos = anos.map((a, i) => `<circle cx="${x(i) + bw / 2}" cy="${yc(a.citacoes)}" r="3" fill="#e0662b"/>`).join("");
-  const rot = anos.map((a, i) => (i % passo === 0 ? `<text x="${x(i) + bw / 2}" y="${H - mb + 16}" text-anchor="middle" font-size="11" fill="#475467">${a.ano}</text>` : "")).join("");
-  const eixoE = [0, 0.25, 0.5, 0.75, 1].map((t) => `<text x="${ml - 8}" y="${yd(dmax * t) + 4}" text-anchor="end" font-size="11" fill="#4e79d9">${Math.round(dmax * t)}</text><line x1="${ml}" x2="${W - mr}" y1="${yd(dmax * t)}" y2="${yd(dmax * t)}" stroke="#eef0f4"/>`).join("");
-  const eixoD = [0, 0.25, 0.5, 0.75, 1].map((t) => `<text x="${W - mr + 8}" y="${yc(cmax * t) + 4}" font-size="11" fill="#e0662b">${Math.round(cmax * t)}</text>`).join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Inter, system-ui, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>${eixoE}${eixoD}${barras}<path d="${linha}" fill="none" stroke="#e0662b" stroke-width="2"/>${pontos}${rot}<text x="${ml}" y="14" font-size="12" fill="#4e79d9">Documentos por ano</text><text x="${W - mr}" y="14" font-size="12" text-anchor="end" fill="#e0662b">Citações recebidas (por ano de publicação)</text></svg>`;
+  const passo = Math.max(1, Math.ceil(anos.length / 16));
+  const painel = (y0: number, vals: number[], titulo: string, c: string, total: string) => {
+    const { passo, n } = escala(Math.max(...vals, 1));
+    const max = passo * n;
+    const y = (v: number) => y0 + hp * (1 - v / max);
+    const grade = Array.from({ length: n + 1 }, (_, k) => k / n).map((t) => `<line x1="${ml}" x2="${W - mr}" y1="${y(max * t)}" y2="${y(max * t)}" stroke="${t === 0 ? "#98a2b3" : "#e4e7ec"}" ${t === 0 ? "" : 'stroke-dasharray="3 4"'}/><text x="${ml - 8}" y="${y(max * t) + 4}" text-anchor="end" font-size="11" fill="#667085" ${fonte}>${Math.round(max * t)}</text>`).join("");
+    const barras = vals.map((v, i) => {
+      const x = ml + i * bw + bw * 0.16, w = bw * 0.68, h = Math.max(0, y0 + hp - y(v));
+      const rot = bw >= 24 && v > 0 ? `<text x="${x + w / 2}" y="${y(v) - 5}" text-anchor="middle" font-size="10.5" fill="#475467" ${fonte}>${v}</text>` : "";
+      return `<path d="M${x} ${y0 + hp}V${y(v) + Math.min(4, h)}Q${x} ${y(v)} ${x + Math.min(4, w / 2)} ${y(v)}H${x + w - Math.min(4, w / 2)}Q${x + w} ${y(v)} ${x + w} ${y(v) + Math.min(4, h)}V${y0 + hp}z" fill="${c}" fill-opacity="0.88"><title>${anos[i].ano}: ${v}</title></path>${rot}`;
+    }).join("");
+    return `<text x="${ml}" y="${y0 - 14}" font-size="13" font-weight="600" fill="#101828" ${fonte}>${titulo}</text><text x="${W - mr}" y="${y0 - 14}" text-anchor="end" font-size="12" fill="#667085" ${fonte}>${total}</text>${grade}${barras}`;
+  };
+  const eixoX = anos.map((a, i) => (i % passo === 0 || i === anos.length - 1 ? `<text x="${ml + i * bw + bw / 2}" y="${mt + hp * 2 + gap + 16}" text-anchor="middle" font-size="11" fill="#475467" ${fonte}>${a.ano}</text>` : "")).join("");
+  const totD = anos.reduce((t, a) => t + a.documentos, 0), totC = anos.reduce((t, a) => t + a.citacoes, 0);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${painel(mt, anos.map((a) => a.documentos), "Documentos por ano", cor(1), `${totD.toLocaleString("pt-BR")} no total`)}${painel(mt + hp + gap, anos.map((a) => a.citacoes), "Citações recebidas, por ano de publicação", cor(2), `${totC.toLocaleString("pt-BR")} no total`)}${eixoX}</svg>`;
 }
 
 export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
@@ -69,7 +78,7 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
   const base = (e.nomeArquivo || "corpus").replace(/\.[^.]+$/, "");
   const resumo = resumoCorpus(regs);
   const tem = (d: Dimensao) => regs.some((r) => (d === "paises" ? r.paises?.length : d === "instituicoes" ? r.instituicoes?.length : d === "autores" ? r.autores.length : d === "periodicos" ? r.fonte : r.palavrasAutor.length + r.palavrasIndice.length));
-  let topo = 10, ordem: Ordem = "documentos", minDocs = 1, dimColab: "paises" | "instituicoes" = "paises", topoColab = 20, titulo = "";
+  let topo = 10, ordem: Ordem = "documentos", minDocs = 1, dimColab: "paises" | "instituicoes" = "paises", visColab: "mapa" | "cordas" = "mapa", topoColab = 20, titulo = "";
 
   const sel = (rot: string, opcoes: [string, string][], valor: string, on: (v: string) => void) => {
     const l = document.createElement("label"); l.textContent = rot + " ";
@@ -131,19 +140,32 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
       return;
     }
     if (a === "colab") {
+      const mapa = dimColab === "paises" && visColab === "mapa";
       ctl.append(
         sel("Unidade", [["paises", "Países"], ["instituicoes", "Instituições"]].filter(([v]) => tem(v as Dimensao)) as [string, string][], dimColab, (v) => { dimColab = v as typeof dimColab; mostrar(a); }),
-        sel("Mostrar", [["10", "10"], ["15", "15"], ["20", "20"], ["30", "30"], ["40", "40"]], String(topoColab), (v) => { topoColab = +v; mostrar(a); }),
       );
+      if (dimColab === "paises") ctl.append(sel("Figura", [["mapa", "Mapa-múndi"], ["cordas", "Diagrama de cordas"]], visColab, (v) => { visColab = v as typeof visColab; mostrar(a); }));
+      ctl.append(sel("Mostrar", [["10", "10"], ["15", "15"], ["20", "20"], ["30", "30"], ["40", "40"]], String(topoColab), (v) => { topoColab = +v; mostrar(a); }));
       const t = document.createElement("label"); t.textContent = "Título "; const inp = document.createElement("input"); inp.type = "text"; inp.value = titulo; inp.placeholder = "opcional"; inp.onchange = () => { titulo = inp.value; mostrar(a); }; t.append(inp); ctl.append(t);
       const { nomes, docs, m } = matrizColaboracao(regs, dimColab, topoColab);
-      const svg = svgCordas(nomes, docs, m, { titulo: titulo || undefined });
-      corpo.innerHTML = `<p class="sobre">Cada arco é ${dimColab === "paises" ? "um país" : "uma instituição"}, com tamanho proporcional à produção (entre parênteses, nº de documentos). As fitas ligam quem publicou junto e são mais largas quanto mais documentos em coautoria. Passe o mouse para ver os números.</p><div class="met-fig">${svg}</div>`;
-      figura(svg, `${base}-colaboracao-${dimColab}`);
       const linhas: (string | number)[][] = [];
       for (let i = 0; i < nomes.length; i++) for (let j = i + 1; j < nomes.length; j++) if (m[i][j]) linhas.push([nomes[i], nomes[j], m[i][j]]);
       linhas.sort((x, y) => (y[2] as number) - (x[2] as number));
-      (corpo.lastElementChild as HTMLElement).append(acao("CSV dos pares", () => void salvarArquivo(`${base}-colaboracao-${dimColab}.csv`, paraCsv(["A", "B", "documentos em coautoria"], linhas), "text/csv")));
+      const pronto = (svg: string, nota: string) => {
+        corpo.innerHTML = `<p class="sobre">${nota}</p><div class="met-fig">${svg}</div>`;
+        figura(svg, `${base}-${mapa ? "mapa-colaboracao" : "colaboracao-" + dimColab}`);
+        (corpo.lastElementChild as HTMLElement).append(acao("CSV dos pares", () => void salvarArquivo(`${base}-colaboracao-${dimColab}.csv`, paraCsv(["A", "B", "documentos em coautoria"], linhas), "text/csv")));
+      };
+      if (mapa) {
+        corpo.innerHTML = `<p class="sobre">Carregando o mapa…</p>`;
+        void svgMapaMundi(nomes, docs, m, { titulo: titulo || undefined }).then(({ svg, semMapa }) => {
+          if (!corpo.isConnected || corpo.dataset.aba !== a + dimColab + visColab + topoColab + titulo) return;
+          pronto(svg, `Cada círculo é um país, com área proporcional à produção (nº de documentos). Os arcos ligam os países que publicaram juntos e são mais espessos quanto mais documentos em coautoria. Passe o mouse para ver os números.${semMapa.length ? ` Sem posição no mapa: ${semMapa.join(", ")}.` : ""}`);
+        });
+        corpo.dataset.aba = a + dimColab + visColab + topoColab + titulo;
+      } else {
+        pronto(svgCordas(nomes, docs, m, { titulo: titulo || undefined }), `Cada arco é ${dimColab === "paises" ? "um país" : "uma instituição"}, com tamanho proporcional à produção (entre parênteses, nº de documentos). As fitas ligam quem publicou junto e são mais largas quanto mais documentos em coautoria. Passe o mouse para ver os números.`);
+      }
       return;
     }
     // país, instituição, autor, periódico, palavra

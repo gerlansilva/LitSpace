@@ -1,9 +1,9 @@
-/* ---------- Base: papel, tinta e um azul de mapa ---------- */
+/* ---------- Base: branco, tinta e um azul de mapa ---------- */
 :root {
-  --vp-c-bg: #fbfaf6;
-  --vp-c-bg-alt: #f4f2eb;
+  --vp-c-bg: #ffffff;
+  --vp-c-bg-alt: #f7f8fa;
   --vp-c-bg-elv: #ffffff;
-  --vp-c-bg-soft: #f4f2eb;
+  --vp-c-bg-soft: #f5f7f9;
   --vp-c-brand-1: #0b6e8a;
   --vp-c-brand-2: #0a5f78;
   --vp-c-brand-3: #0c809f;

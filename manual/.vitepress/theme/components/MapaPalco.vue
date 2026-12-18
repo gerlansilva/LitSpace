@@ -70,7 +70,7 @@ const densLum = ref<Uint8Array | null>(null);
 
 const { isDark } = useData();
 const escuro = computed(() => props.fundoPreto || isDark.value);
-const corFundo = computed(() => (props.fundoPreto ? "#000000" : isDark.value ? "#0f161b" : "#fbfaf6"));
+const corFundo = computed(() => (props.fundoPreto ? "#000000" : isDark.value ? "#0f161b" : "#ffffff"));
 const fundo = computed<RGB>(() => {
   const h = corFundo.value;
   return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];

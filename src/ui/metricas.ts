@@ -78,7 +78,7 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
   const base = (e.nomeArquivo || "corpus").replace(/\.[^.]+$/, "");
   const resumo = resumoCorpus(regs);
   const tem = (d: Dimensao) => regs.some((r) => (d === "paises" ? r.paises?.length : d === "instituicoes" ? r.instituicoes?.length : d === "autores" ? r.autores.length : d === "periodicos" ? r.fonte : r.palavrasAutor.length + r.palavrasIndice.length));
-  let topo = 10, ordem: Ordem = "documentos", minDocs = 1, dimColab: "paises" | "instituicoes" = "paises", visColab: "mapa" | "cordas" = "mapa", topoColab = 20, titulo = "";
+  let topo = 10, ordem: Ordem = "documentos", minDocs = 1, dimColab: "paises" | "instituicoes" = "paises", visColab: "mapa" | "cordas" = "mapa", minParColab = 0, topoColab = 20, titulo = "";
 
   const sel = (rot: string, opcoes: [string, string][], valor: string, on: (v: string) => void) => {
     const l = document.createElement("label"); l.textContent = rot + " ";
@@ -146,6 +146,7 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
       );
       if (dimColab === "paises") ctl.append(sel("Figura", [["mapa", "Mapa-múndi"], ["cordas", "Diagrama de cordas"]], visColab, (v) => { visColab = v as typeof visColab; mostrar(a); }));
       ctl.append(sel("Mostrar", [["10", "10"], ["15", "15"], ["20", "20"], ["30", "30"], ["40", "40"]], String(topoColab), (v) => { topoColab = +v; mostrar(a); }));
+      if (mapa) ctl.append(sel("Arcos", [["0", "Automático (até 30)"], ["1", "Todos"], ["2", "Só ≥ 2 documentos"], ["3", "Só ≥ 3"], ["5", "Só ≥ 5"]], String(minParColab), (v) => { minParColab = +v; mostrar(a); }));
       const t = document.createElement("label"); t.textContent = "Título "; const inp = document.createElement("input"); inp.type = "text"; inp.value = titulo; inp.placeholder = "opcional"; inp.onchange = () => { titulo = inp.value; mostrar(a); }; t.append(inp); ctl.append(t);
       const { nomes, docs, m } = matrizColaboracao(regs, dimColab, topoColab);
       const linhas: (string | number)[][] = [];
@@ -158,11 +159,11 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
       };
       if (mapa) {
         corpo.innerHTML = `<p class="sobre">Carregando o mapa…</p>`;
-        void svgMapaMundi(nomes, docs, m, { titulo: titulo || undefined }).then(({ svg, semMapa }) => {
-          if (!corpo.isConnected || corpo.dataset.aba !== a + dimColab + visColab + topoColab + titulo) return;
-          pronto(svg, `Cada círculo é um país, com área proporcional à produção (nº de documentos). Os arcos ligam os países que publicaram juntos e são mais espessos quanto mais documentos em coautoria. Passe o mouse para ver os números.${semMapa.length ? ` Sem posição no mapa: ${semMapa.join(", ")}.` : ""}`);
+        void svgMapaMundi(nomes, docs, m, { titulo: titulo || undefined, minPar: minParColab || undefined }).then(({ svg, semMapa, omitidos }) => {
+          if (!corpo.isConnected || corpo.dataset.aba !== a + dimColab + visColab + topoColab + titulo + minParColab) return;
+          pronto(svg, `Cada país é pintado conforme o nº de documentos (mais escuro = mais produção). Os arcos ligam os países que publicaram juntos e são mais espessos quanto mais documentos em coautoria.${omitidos ? ` Foram omitidos ${omitidos} arcos mais fracos para a figura ficar legível (use \"Arcos\" para mostrar todos).` : ""} Passe o mouse para ver os números.${semMapa.length ? ` Sem posição no mapa: ${semMapa.join(", ")}.` : ""}`);
         });
-        corpo.dataset.aba = a + dimColab + visColab + topoColab + titulo;
+        corpo.dataset.aba = a + dimColab + visColab + topoColab + titulo + minParColab;
       } else {
         pronto(svgCordas(nomes, docs, m, { titulo: titulo || undefined }), `Cada arco é ${dimColab === "paises" ? "um país" : "uma instituição"}, com tamanho proporcional à produção (entre parênteses, nº de documentos). As fitas ligam quem publicou junto e são mais largas quanto mais documentos em coautoria. Passe o mouse para ver os números.`);
       }

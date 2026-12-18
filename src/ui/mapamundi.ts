@@ -1,7 +1,6 @@
 import { feature } from "topojson-client";
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import { corCluster, css } from "./paletas";
-import { agrupar } from "../core/cluster";
 import { PAIS_PT } from "./paisesPt";
 const pt = (n: string) => PAIS_PT[n] ?? n;
 
@@ -67,13 +66,15 @@ function carregarBase(): Promise<Base> {
   return base;
 }
 
-export interface OpcoesMapa { titulo?: string; maxRotulos?: number }
+export interface OpcoesMapa { titulo?: string; maxRotulos?: number; minPar?: number; maxArcos?: number }
 
 /**
- * Mapa-múndi da colaboração entre países: círculos proporcionais à produção e arcos ligando quem publicou junto
- * (espessura proporcional aos documentos em coautoria). Devolve o SVG e os países que não puderam ser localizados.
+ * Mapa-múndi da colaboração entre países, no formato usual dos artigos bibliométricos: cada país é pintado
+ * conforme o nº de documentos (escala sequencial), um ponto marca o país e arcos ligam os que publicaram juntos
+ * (espessura = documentos em coautoria). Para a figura ficar legível, só entram os arcos mais fortes.
+ * Devolve o SVG, os países sem posição no mapa e quantos arcos foram omitidos.
  */
-export async function svgMapaMundi(nomes: string[], docs: number[], m: number[][], op: OpcoesMapa = {}): Promise<{ svg: string; semMapa: string[] }> {
+export async function svgMapaMundi(nomes: string[], docs: number[], m: number[][], op: OpcoesMapa = {}): Promise<{ svg: string; semMapa: string[]; omitidos: number; minPar: number }> {
   const { paises, centro } = await carregarBase();
   const ponto: ([number, number] | null)[] = nomes.map((n) => {
     const c = centro.get(NOME_NO_MAPA[n] ?? n) ?? PEQUENOS[n];
@@ -81,66 +82,71 @@ export async function svgMapaMundi(nomes: string[], docs: number[], m: number[][
   });
   const semMapa = nomes.filter((_, i) => !ponto[i]);
 
-  // enquadramento: o mundo sem a Antártida (−56° a 84°)
   const sup = projetar(0, 84)[1], inf = projetar(0, -56)[1], esq = projetar(-180, 0)[0], dir = projetar(180, 0)[0];
   const larg = dir - esq, alt = inf - sup;
-  const W = 1000, s = W / larg, H = Math.round(alt * s) + (op.titulo ? 44 : 8), oy = op.titulo ? 40 : 4;
-  const X = (p: [number, number]) => (p[0] - esq) * s, Y = (p: [number, number]) => (p[1] - sup) * s + oy;
+  const W = 1000, s = W / larg, rodape = 46, topo = op.titulo ? 40 : 4, H = Math.round(alt * s) + topo + rodape;
+  const X = (p: [number, number]) => (p[0] - esq) * s, Y = (p: [number, number]) => (p[1] - sup) * s + topo;
 
-  const ativos = new Set(nomes.map((n) => NOME_NO_MAPA[n] ?? n));
-  const caminhoPais = (ativo: boolean, only?: Set<string>) => paises.filter((f) => ativos.has(f.properties.name) === ativo && (!only || only.has(f.properties.name))).map((f) => {
-    const partes = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
-    const d = partes.map((poli) => poli.map((anel) => anel.map(([lo, la], i) => { const q = projetar(lo, la); return `${i && Math.abs(lo - anel[i - 1][0]) < 180 ? "L" : "M"}${n1(X(q))} ${n1(Y(q))}`; }).join("")).join("")).join("");
-    return `<path d="${d}"/>`;
-  }).join("");
-
-  const links: { a: number; b: number; forca: number }[] = [];
-  for (let i = 0; i < nomes.length; i++) for (let j = i + 1; j < nomes.length; j++) if (m[i][j] > 0) links.push({ a: i, b: j, forca: m[i][j] });
-  const grupo = agrupar(nomes.length, links).map((c) => c ?? 1);
-  const corG = (i: number, a = 1) => css(corCluster(grupo[i]), a);
-  const territorios = [...new Set(grupo)].sort((a, b) => a - b).map((c) => {
-    const nomesC = new Set(nomes.filter((_, i) => grupo[i] === c).map((n) => NOME_NO_MAPA[n] ?? n));
-    return `<g fill="${css(corCluster(c), 0.28)}" stroke="#fff" stroke-width="0.7" stroke-linejoin="round">${caminhoPais(true, nomesC)}</g>`;
-  }).join("");
+  // escala de cor dos territórios (raiz quadrada, para os países pequenos não sumirem)
   const maxDoc = Math.max(...docs, 1);
-  const raio = (i: number) => 3 + 13 * Math.sqrt(docs[i] / maxDoc);
-  let maxPar = 1;
-  for (let i = 0; i < nomes.length; i++) for (let j = i + 1; j < nomes.length; j++) maxPar = Math.max(maxPar, m[i][j]);
-  const arcos: { i: number; j: number; v: number }[] = [];
-  for (let i = 0; i < nomes.length; i++) for (let j = i + 1; j < nomes.length; j++) if (m[i][j] > 0 && ponto[i] && ponto[j]) arcos.push({ i, j, v: m[i][j] });
-  arcos.sort((a, b) => a.v - b.v); // os mais fortes por cima
-  const azul = css(corCluster(1), 1), ouro = "#98a2b3";
+  const mistura = (t: number) => { const a = [219, 230, 247], b = corCluster(1); return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * Math.min(1, Math.max(0, t)))).join(",")})`; };
+  const corDoc = (d: number) => mistura(0.12 + 0.88 * Math.sqrt(d / maxDoc));
+  const porNome = new Map(nomes.map((n, i) => [NOME_NO_MAPA[n] ?? n, i]));
+  const caminho = (f: G) => {
+    const partes = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+    return partes.map((poli) => poli.map((anel) => anel.map(([lo, la], i) => { const q = projetar(lo, la); return `${i && Math.abs(lo - anel[i - 1][0]) < 180 ? "L" : "M"}${n1(X(q))} ${n1(Y(q))}`; }).join("")).join("")).join("");
+  };
+  const terra = paises.map((f) => {
+    const i = porNome.get(f.properties.name);
+    return i === undefined ? `<path d="${caminho(f)}" fill="#f2f4f7"/>` : `<path d="${caminho(f)}" fill="${corDoc(docs[i])}"><title>${esc(pt(nomes[i]))}: ${docs[i]} documento${docs[i] > 1 ? "s" : ""}</title></path>`;
+  }).join("");
+
+  // arcos: só os mais fortes (por padrão, o menor corte que deixa no máximo 30)
+  const todos: { i: number; j: number; v: number }[] = [];
+  for (let i = 0; i < nomes.length; i++) for (let j = i + 1; j < nomes.length; j++) if (m[i][j] > 0 && ponto[i] && ponto[j]) todos.push({ i, j, v: m[i][j] });
+  const maxArcos = op.maxArcos ?? 30;
+  let minPar = op.minPar ?? 1;
+  if (op.minPar === undefined) while (todos.filter((a) => a.v >= minPar).length > maxArcos) minPar++;
+  const arcos = todos.filter((a) => a.v >= minPar).sort((a, b) => a.v - b.v);
+  const omitidos = todos.length - arcos.length;
+  const maxPar = Math.max(1, ...arcos.map((a) => a.v));
+  const ouro = css(corCluster(2), 1), azul = css(corCluster(1), 1);
   const linhas = arcos.map(({ i, j, v }) => {
-    const [x0, y0] = [X(ponto[i]!), Y(ponto[i]!)], [x1, y1] = [X(ponto[j]!), Y(ponto[j]!)];
-    const dx = x1 - x0, dy = y1 - y0;
-    const cv = Math.min(0.22, 0.1 + v * 0.02);
-    const cx = (x0 + x1) / 2 - dy * cv, cy = (y0 + y1) / 2 + dx * cv;
+    const x0 = X(ponto[i]!), y0 = Y(ponto[i]!), x1 = X(ponto[j]!), y1 = Y(ponto[j]!);
+    const d = Math.hypot(x1 - x0, y1 - y0) || 1;
+    // o arco sempre se curva para o norte, como uma rota aérea
+    const cx = (x0 + x1) / 2;
     const t = Math.sqrt(v / maxPar);
-    return `<path d="M${n1(x0)} ${n1(y0)}Q${n1(cx)} ${n1(cy)} ${n1(x1)} ${n1(y1)}" fill="none" stroke="${grupo[i] === grupo[j] ? corG(i) : ouro}" stroke-opacity="${n1(0.3 + 0.45 * t)}" stroke-width="${n1(0.6 + 5 * t)}" stroke-linecap="round"><title>${esc(pt(nomes[i]))} – ${esc(pt(nomes[j]))}: ${v} documento${v > 1 ? "s" : ""} em coautoria</title></path>`;
+    return `<path d="M${n1(x0)} ${n1(y0)}Q${n1(cx)} ${n1((y0 + y1) / 2 - 0.3 * d)} ${n1(x1)} ${n1(y1)}" fill="none" stroke="${ouro}" stroke-opacity="${n1(0.5 + 0.4 * t)}" stroke-width="${n1(0.9 + 4.6 * t)}" stroke-linecap="round"><title>${esc(pt(nomes[i]))} – ${esc(pt(nomes[j]))}: ${v} documento${v > 1 ? "s" : ""} em coautoria</title></path>`;
   }).join("");
 
   const ordem = nomes.map((_, i) => i).filter((i) => ponto[i]).sort((a, b) => docs[b] - docs[a]);
-  const bolas = [...ordem].reverse().map((i) => `<circle cx="${n1(X(ponto[i]!))}" cy="${n1(Y(ponto[i]!))}" r="${n1(raio(i))}" fill="#fff" stroke="${corG(i)}" stroke-width="2.2"><title>${esc(pt(nomes[i]))}: ${docs[i]} documento${docs[i] > 1 ? "s" : ""}</title></circle>`).join("");
+  const pontos = [...ordem].reverse().map((i) => `<circle cx="${n1(X(ponto[i]!))}" cy="${n1(Y(ponto[i]!))}" r="3.4" fill="#fff" stroke="${azul}" stroke-width="1.6"/>`).join("");
 
-  // rótulos dos mais produtivos, sem sobreposição
+  // rótulos: só quem tem arco ou é dos mais produtivos, sem sobreposição
+  const comArco = new Set(arcos.flatMap((a) => [a.i, a.j]));
   const caixas: [number, number, number, number][] = [];
   const rotulos: string[] = [];
-  for (const i of ordem.slice(0, op.maxRotulos ?? 18)) {
+  const quem = ordem.filter((i, k) => comArco.has(i) || k < 8).slice(0, op.maxRotulos ?? 22);
+  for (const i of quem) {
     const txt = `${pt(nomes[i])} ${docs[i]}`, w = txt.length * 5.9 + 4, h = 13;
-    const cx = X(ponto[i]!), cy = Y(ponto[i]!), r = raio(i);
-    const opcoes: [number, number, string][] = [[cx, cy - r - 5, "middle"], [cx + r + 3, cy + 4, "start"], [cx - r - 3, cy + 4, "end"], [cx, cy + r + 13, "middle"]];
+    const cx = X(ponto[i]!), cy = Y(ponto[i]!);
+    const opcoes: [number, number, string][] = [[cx + 7, cy + 4, "start"], [cx - 7, cy + 4, "end"], [cx, cy - 8, "middle"], [cx, cy + 17, "middle"], [cx + 7, cy + 18, "start"], [cx - 7, cy - 8, "end"]];
     for (const [x, y, an] of opcoes) {
       const x0 = an === "start" ? x : an === "end" ? x - w : x - w / 2, y0 = y - h + 3;
-      if (x0 < 0 || x0 + w > W || y0 < 0 || y0 + h > H) continue;
+      if (x0 < 0 || x0 + w > W || y0 < topo - 4 || y0 + h > H - rodape + 6) continue;
       if (caixas.some(([a, b, c, d]) => x0 < a + c && x0 + w > a && y0 < b + d && y0 + h > b)) continue;
-      if (ordem.some((k) => { if (k === i) return false; const kx = X(ponto[k]!), ky = Y(ponto[k]!), kr = raio(k); return x0 < kx + kr && x0 + w > kx - kr && y0 < ky + kr && y0 + h > ky - kr; })) continue;
+      if (ordem.some((k) => { if (k === i) return false; const kx = X(ponto[k]!), ky = Y(ponto[k]!); return x0 < kx + 4 && x0 + w > kx - 4 && y0 < ky + 4 && y0 + h > ky - 4; })) continue;
       caixas.push([x0, y0, w, h]);
-      rotulos.push(`<text x="${n1(x)}" y="${n1(y)}" text-anchor="${an}" font-size="11" font-weight="500" fill="#344054" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${esc(pt(nomes[i]))} <tspan fill="#667085">${docs[i]}</tspan></text>`);
+      rotulos.push(`<text x="${n1(x)}" y="${n1(y)}" text-anchor="${an}" font-size="11" font-weight="500" fill="#1d2939" stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${esc(pt(nomes[i]))} <tspan fill="#667085">${docs[i]}</tspan></text>`);
       break;
     }
   }
-  const leg = `<g font-size="11" fill="#667085"><circle cx="18" cy="${H - 34}" r="5" fill="#fff" stroke="${azul}" stroke-width="2"/><text x="30" y="${H - 30}">tamanho = documentos; cor = comunidade</text><path d="M12 ${H - 14}Q24 ${H - 22} 36 ${H - 14}" fill="none" stroke="${ouro}" stroke-opacity="0.5" stroke-width="2.5" stroke-linecap="round"/><text x="44" y="${H - 11}">coautorias (cinza = entre comunidades)</text></g>`;
+
+  // legenda: barra de cor (documentos) e arco (coautorias)
+  const ly = H - rodape + 14, gid = "gdoc";
+  const leg = `<defs><linearGradient id="${gid}"><stop offset="0" stop-color="${corDoc(0)}"/><stop offset="1" stop-color="${corDoc(maxDoc)}"/></linearGradient></defs><g font-size="11" fill="#667085"><text x="14" y="${ly - 2}">documentos por país</text><rect x="14" y="${ly + 4}" width="130" height="8" rx="4" fill="url(#${gid})"/><text x="14" y="${ly + 26}">1</text><text x="144" y="${ly + 26}" text-anchor="end">${maxDoc}</text><path d="M214 ${ly + 12}Q232 ${ly - 4} 250 ${ly + 12}" fill="none" stroke="${ouro}" stroke-width="3" stroke-linecap="round"/><text x="260" y="${ly + 10}">coautoria entre países${minPar > 1 ? ` (a partir de ${minPar} documentos)` : ""}; espessura = nº de documentos</text></g>`;
   const tit = op.titulo ? `<text x="${W / 2}" y="24" text-anchor="middle" font-size="13" font-weight="600" fill="#101828">${esc(op.titulo)}</text>` : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Inter, system-ui, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>${tit}<g fill="#f2f4f7" stroke="#fff" stroke-width="0.7" stroke-linejoin="round">${caminhoPais(false)}</g>${territorios}${linhas}${bolas}${rotulos.join("")}${leg}</svg>`;
-  return { svg, semMapa };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Inter, system-ui, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>${tit}<g stroke="#fff" stroke-width="0.6" stroke-linejoin="round">${terra}</g>${linhas}${pontos}${rotulos.join("")}${leg}</svg>`;
+  return { svg, semMapa, omitidos, minPar };
 }

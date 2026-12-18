@@ -3,7 +3,7 @@ export const T = {
   titulo: "LitScape",
   abas: { rede: "Rede", sobreposicao: "Sobreposição", densidade: "Densidade" },
   abasTitulo: { rede: "Visualização em rede", sobreposicao: "Visualização por sobreposição", densidade: "Visualização por densidade" },
-  painel: { ver: "Estilo", itens: "Itens", analise: "Cálculo" },
+  painel: { aparencia: "Aparência", linhas: "Linhas", clusters: "Clusters", cores: "Cores", itens: "Itens", layout: "Layout", dados: "Dados" },
   arquivo: {
     mapa: "Mapa",
     criar: "Criar…",

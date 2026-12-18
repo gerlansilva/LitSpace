@@ -93,8 +93,8 @@ export interface ResultadoTermos {
   links: Link[];
 }
 
-/** Extração de termos + relevância (divergência de Kullback-Leibler, Van Eck e Waltman, 2011) + coocorrência. */
-export function extrairTermos(docs: string[], opcoes: Partial<OpcoesTermos> = {}): ResultadoTermos {
+/** Passo comum: extrai os termos de cada documento (com vocabulário e lematização) e conta as ocorrências. */
+export function contarTermos(docs: string[], opcoes: Partial<OpcoesTermos> = {}) {
   const o = { ...TERMOS_PADRAO, ...opcoes };
   const formas = new Map<string, Map<string, number>>();
   const porDoc = docs.map((d) =>
@@ -107,7 +107,6 @@ export function extrairTermos(docs: string[], opcoes: Partial<OpcoesTermos> = {}
       return [k];
     }),
   );
-  const rotuloDe = (k: string) => [...(formas.get(k) ?? new Map([[k, 1]])).entries()].sort((a, b) => b[1] - a[1])[0][0];
   const ocorr = new Map<string, number>();
   for (const lista of porDoc) {
     const vistos = new Set<string>();
@@ -119,15 +118,27 @@ export function extrairTermos(docs: string[], opcoes: Partial<OpcoesTermos> = {}
       ocorr.set(t, (ocorr.get(t) ?? 0) + 1);
     }
   }
-  // remove n-gramas contidos em outro com a mesma contagem (mantém o mais específico)
-  let candidatosOk = [...ocorr.entries()].filter(([, c]) => c >= o.minOcorrencias);
-  const conjunto = new Map(candidatosOk);
-  for (const [t, c] of candidatosOk) {
+  return { formas, porDoc, ocorr };
+}
+
+/** Termos com pelo menos `min` ocorrências, sem os n-gramas contidos em outro com a mesma contagem (fica o mais específico). */
+export function candidatosDeTermos(ocorr: Map<string, number>, min: number): [string, number][] {
+  const base = [...ocorr.entries()].filter(([, c]) => c >= min);
+  const conjunto = new Map(base);
+  for (const [t, c] of base) {
     const p = t.split(" ");
     if (p.length < 2) continue;
     for (const sub of [p.slice(1).join(" "), p.slice(0, -1).join(" ")]) if (conjunto.get(sub) === c) conjunto.delete(sub);
   }
-  candidatosOk = [...conjunto.entries()];
+  return [...conjunto.entries()];
+}
+
+/** Extração de termos + relevância (divergência de Kullback-Leibler, Van Eck e Waltman, 2011) + coocorrência. */
+export function extrairTermos(docs: string[], opcoes: Partial<OpcoesTermos> = {}): ResultadoTermos {
+  const o = { ...TERMOS_PADRAO, ...opcoes };
+  const { formas, porDoc, ocorr } = contarTermos(docs, o);
+  const rotuloDe = (k: string) => [...(formas.get(k) ?? new Map([[k, 1]])).entries()].sort((a, b) => b[1] - a[1])[0][0];
+  const candidatosOk = candidatosDeTermos(ocorr, o.minOcorrencias);
   const termos = candidatosOk.map(([t]) => t);
   const idx = new Map(termos.map((t, i) => [t, i]));
   const n = termos.length;

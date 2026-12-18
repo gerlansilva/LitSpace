@@ -2,6 +2,9 @@
 
 ## Não lançado
 
+- **Painel lateral por abas**: uma aba para cada coisa, só com ícones (nome na dica e no título da seção): **Aparência, Linhas, Clusters, Cores, Itens, Layout e Dados**. Acabaram os grupos recolhíveis e as três abas longas; cada aba mostra uma seção curta, sem rolagem. A miniatura fica fixa no alto, as setas do teclado trocam de aba, e Linhas só aparece onde faz sentido (Rede e Sobreposição).
+- **Aba Dados** (mapas criados de documentos): muda **ocorrências mínimas** (ou citações mínimas), **máx. de itens**, top por ano, medida de ligação, poda, só o maior conjunto e, nos termos, a fração mantida, **depois** de importar. Mostra ao vivo quantos itens passam e **Aplicar** recria mapa, agrupamento e layout a partir dos mesmos documentos, mantendo as opções visuais e os nomes e cores dos clusters que continuam parecidos. Entra no histórico (Ctrl+Z) e atualiza a configuração do mapa para exportar, salvar projeto e Comparar. Novo `src/core/refiltrar.ts` com testes.
+
 - **Layout**: em mapas pequenos (até 120 itens) o cálculo agora faz 5 partidas aleatórias e fica com a de menor energia. Comparei o layout com a biblioteca `networkanalysis` usada pelo VOSviewer Online (mesmo algoritmo VOS): as topologias coincidem.
 
 - **Métricas**: nova aba **Painel** com cartões de ranking (autores, instituições, países, periódicos, palavras-chave; barras de documentos) e tabela **Palavras-chave por ano** na aba Palavras. Cartões com um só item não aparecem.
@@ -11,7 +14,7 @@
 
 - **Picos de atividade** agora geram uma figura no estilo "Top 25 com os maiores picos de citação" (referência, ano, força, início, fim e linha do tempo com o pico em vermelho), exportável em PNG 17 cm/300 dpi, SVG e CSV. Em redes de cocitação, mostra as referências mais citadas em surtos.
 
-- **Interface enxuta**: removidas a aba Ajuda (o "?" fica ao lado de desfazer), o botão Painel repetido, a caixa de busca flutuante (a busca é a da aba Itens; Ctrl+F abre), as dicas do estado vazio e dois contadores do rodapé. Abas do painel renomeadas para **Estilo | Itens | Cálculo**; a fita de Exportar mostra só os formatos principais (o resto fica em Opções).
+- **Interface enxuta**: removidas a aba Ajuda (o "?" fica ao lado de desfazer), o botão Painel repetido, a caixa de busca flutuante (a busca é a da aba Itens; Ctrl+F abre), as dicas do estado vazio e dois contadores do rodapé. A fita de Exportar mostra só os formatos principais (o resto fica em Opções).
 
 - Redes de coautoria de **países** e de **instituições** (lidas do campo de afiliações do Scopus).
 - Janela **Métricas do corpus** (ícone de gráfico na barra do mapa): produção anual com crescimento, tabelas por país, instituição, autor, periódico e palavra-chave (10, 20, 50 ou 100; ordenadas por documentos, citações, média ou índice h; com h e g), documentos mais citados e **diagrama de cordas** da colaboração entre países ou instituições. Tudo sai em CSV; as figuras, em PNG de 300 dpi e SVG.

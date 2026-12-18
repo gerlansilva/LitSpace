@@ -127,29 +127,33 @@ Em **Arquivo > Comparar** (disponível em mapas criados a partir de documentos),
 
 O programa divide os documentos em período A (até o ano de corte) e período B (depois), cria um mapa para cada um e colore os itens: **laranja** só no período A, **verde-água** só no B, **cinza-azulado** nos dois. Abaixo, a lista dos itens exclusivos de cada período. A posição em cada mapa é independente; compare as cores, não as coordenadas.
 
-## 10. Painéis de ajuste
+## 10. Painel lateral: uma aba para cada coisa
 
-**Aba Estilo** (painel esquerdo; varia com a aba de visualização):
+No alto do painel fica a miniatura do mapa (clique ou arraste para mover a vista). Logo abaixo, uma fileira de ícones; cada ícone abre **uma única seção curta**, sem menus recolhíveis, e o nome da seção aparece acima dos controles. Passe o mouse sobre o ícone para ver a descrição. As setas do teclado trocam de aba.
 
-| Grupo | Opções |
+| Aba | O que tem |
 |---|---|
-| Aparência | Escala, tamanho dos itens, pesos, forma (círculos ou caixas) |
-| Rótulos | Contorno, variação, forma, máximo de caracteres |
-| Linhas | Espessura, força mín., máx. de linhas, coloridas, curvas, mostrar (todas, internas ou mais fortes) |
-| Clusters | Áreas, nomes no mapa e o ícone de etiqueta, que nomeia os clusters automaticamente |
-| Cores | Fundo preto, paleta, daltonismo, cor de cada cluster |
-| Pontuações / Densidade | Pontuação e esquema de cores, faixa de valores, largura do kernel |
+| **Aparência** | Escala, tamanho dos itens, pesos, forma (círculos ou caixas), máximo de caracteres, variação do tamanho do texto e contorno. Na densidade: escala, pesos, kernel, variação e máximo de caracteres |
+| **Linhas** (só em Rede e Sobreposição) | Espessura, força mínima, máximo de linhas, coloridas, curvas e mostrar (todas, internas ou mais fortes) |
+| **Clusters** | Áreas, nomes no mapa, ícone de etiqueta (nomeia os clusters automaticamente) e o agrupamento: resolução, tamanho mínimo, juntar pequenos e **Aplicar** |
+| **Cores** | Fundo preto, paleta, daltonismo e cor de cada cluster; na Sobreposição, também pontuação, esquema, faixa de valores; na Densidade, esquema e "por cluster" |
+| **Itens** | Busca e lista de itens; o ícone de camadas liga ou desliga o agrupamento por cluster |
+| **Layout** | Normalização, atração, repulsão, modo (auto, exato ou rápido), compactar, restaurar padrões, **Aplicar**; abaixo, girar e espelhar |
+| **Dados** (só em mapas criados a partir de documentos) | Frequência mínima e demais filtros; veja a seção seguinte |
 
-**Aba Cálculo** (painel esquerdo):
+Desfazer e refazer ficam na fita, no canto direito.
 
-| Grupo | Opções |
-|---|---|
-| Layout | Normalização (associação, fracionamento ou nenhuma), atração, repulsão, modo (auto, exato ou rápido), compactar; ícone de restaurar padrões e botão **Aplicar** |
-| Agrupamento | Resolução, tamanho mínimo, juntar pequenos e **Aplicar** |
-| Girar e espelhar | Ângulo e três ícones: girar, espelhar na horizontal e na vertical |
-| Histórico | Desfazer e refazer |
+### Mudar a frequência mínima depois de importar
 
-Grupos recolhíveis (como **Cores** e **Linhas**) começam fechados; clique no título para abrir.
+Na aba **Dados** (ícone de banco de dados) você refaz o mapa a partir dos mesmos documentos, sem importar de novo:
+
+- **Ocorrências mínimas** (ou **Citações mínimas**, no acoplamento e na cocitação) e **Máx. de itens**.
+- **Top por ano**, **Medida** de ligação (contagem, cosseno, Jaccard, Dice), **Poda** (nenhuma, Pathfinder, árvore geradora) e **Só o maior conjunto**.
+- Na análise de termos de título e resumo, também a fração de **Termos mantidos (%)**.
+
+O cartão no alto mostra, enquanto você digita, quantos itens passam pelos filtros (por exemplo, "40 itens passam · 43 elegíveis · agora 78"). A conta é imediata e não refaz o layout; nos termos de título e resumo é uma estimativa (≈). **Aplicar** recria o mapa, refaz agrupamento e layout e mantém as opções visuais (escala, cores, fundo). Nomes e cores de cluster são mantidos nos grupos que continuam parecidos. O passo entra no histórico: **Ctrl+Z** volta ao mapa anterior e **Ctrl+Shift+Z** refaz. A configuração gravada no mapa é atualizada, então exportações, projeto e **Comparar** já usam os novos valores. Renomeações e mesclagens de itens feitas à mão não são refeitas (o desfazer as recupera). O vocabulário (apelidos e exclusões) continua no assistente **Criar**.
+
+Mapas abertos de arquivos de mapa e rede (formato do VOSviewer) não têm documentos por trás, então não mostram a aba Dados.
 
 ## 11. Exportar
 

@@ -16,6 +16,7 @@ import { abrirExportar, ICONES, type GrupoExportar } from "./exportar";
 import { definirDpi } from "../core/png";
 import type { Poda, Similaridade } from "../core/poda";
 import { abrirAnalises } from "./avancadas";
+import type { RGB } from "./paletas";
 import { paraGexf, paraGraphml, paraPajek } from "../core/exportacao";
 import { rotularClusters } from "../core/rotulos";
 import { montarBoasVindas } from "./boasvindas";
@@ -28,8 +29,10 @@ import { agrupar, CLUSTER_PADRAO } from "../core/cluster";
 import { LAYOUT_PADRAO, rotacionar, type Normalizacao } from "../core/layout";
 import type { Item, Link, Mapa } from "../core/tipos";
 import { mesclarItens } from "../core/mesclar";
+import { aceitaTopPorAno, criarContador, ehReferencias, ehTermos, herdarClusters, parametrosDe, refiltrar, type Contador, type ParametrosDados } from "../core/refiltrar";
+import type { OpcoesBib } from "../core/bibliografia";
 
-type PainelAba = "ver" | "itens" | "analise";
+type PainelAba = "aparencia" | "linhas" | "clusters" | "cores" | "itens" | "layout" | "dados";
 
 const h = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, html = ""): HTMLElementTagNameMap[K] => {
   const el = document.createElement(tag);
@@ -42,7 +45,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 export function iniciar(raiz: HTMLElement) {
   const e: Estado = { mapa: null, nomeArquivo: "", aba: "rede", opcoes: OPCOES_PADRAO(), vista: { zoom: 1, cx: 0, cy: 0 }, hover: null, selecionado: null, clusterFoco: null, nomesCluster: new Map() };
   let telaInicial: () => void = () => {};
-  let painel: PainelAba = "ver";
+  let painel: PainelAba = "aparencia";
   let mensagem = "";
   let filtro = "";
   let agruparLista = true;
@@ -56,14 +59,31 @@ export function iniciar(raiz: HTMLElement) {
   const clusterOp = { ...CLUSTER_PADRAO };
   let graus = 90;
   let calculando = false;
-  type Foto = { itens: Item[]; links: Link[] };
+  /** `dados` só vai nos instantâneos de mudanças da aba Dados: o mapa recriado muda documentos, configuração, nomes e cores. */
+  type DadosFoto = { registros?: Registro[]; config?: OpcoesBib; nomesPesos: string[]; nomesPontuacoes: string[]; nomes: Map<number, string>; cores: Map<number, RGB> };
+  type Foto = { itens: Item[]; links: Link[]; dados?: DadosFoto };
   const passado: Foto[] = [];
   const futuro: Foto[] = [];
-  const foto = (): Foto => ({ itens: e.mapa!.itens.map((i) => ({ ...i })), links: e.mapa!.links });
-  const aplicar = (f: Foto) => { e.mapa!.itens = f.itens.map((i) => ({ ...i })); e.mapa!.links = f.links; e.selecionado = null; };
-  function guardar() {
+  const foto = (dados = false): Foto => {
+    const m = e.mapa!;
+    return { itens: m.itens.map((i) => ({ ...i })), links: m.links, ...(dados ? { dados: { registros: m.registros, config: m.config, nomesPesos: m.nomesPesos, nomesPontuacoes: m.nomesPontuacoes, nomes: new Map(e.nomesCluster), cores: new Map(e.opcoes.coresCluster) } } : {}) };
+  };
+  const aplicar = (f: Foto) => {
+    const m = e.mapa!;
+    m.itens = f.itens.map((i) => ({ ...i }));
+    m.links = f.links;
+    if (f.dados) {
+      Object.assign(m, { registros: f.dados.registros, config: f.dados.config, nomesPesos: f.dados.nomesPesos, nomesPontuacoes: f.dados.nomesPontuacoes });
+      e.nomesCluster = new Map(f.dados.nomes);
+      e.opcoes.coresCluster = new Map(f.dados.cores);
+      e.clusterFoco = null;
+      focoBarra.style.display = "none";
+    }
+    e.selecionado = null;
+  };
+  function guardar(dados = false) {
     if (!e.mapa) return;
-    passado.push(foto());
+    passado.push(foto(dados));
     if (passado.length > 30) passado.shift();
     futuro.length = 0;
     queueMicrotask(() => montarAbas());
@@ -71,7 +91,7 @@ export function iniciar(raiz: HTMLElement) {
   function desfazer() {
     const f = passado.pop();
     if (!f || !e.mapa) return;
-    futuro.push(foto());
+    futuro.push(foto(!!f.dados));
     aplicar(f);
     montarAbas();
     montarStatus();
@@ -81,7 +101,7 @@ export function iniciar(raiz: HTMLElement) {
   function refazer() {
     const f = futuro.pop();
     if (!f || !e.mapa) return;
-    passado.push(foto());
+    passado.push(foto(!!f.dados));
     aplicar(f);
     montarAbas();
     montarStatus();
@@ -93,7 +113,6 @@ export function iniciar(raiz: HTMLElement) {
   const app = h("div", { class: "app" });
   const lateral = h("div", { class: "lateral" });
   const visao = h("div", { class: "visao" });
-  const dir = h("div", { class: "lateral dir" });
   const status = h("div", { class: "status" });
   app.append(lateral, visao, status);
   raiz.append(app);
@@ -272,8 +291,8 @@ export function iniciar(raiz: HTMLElement) {
   }
 
   function minimapa() {
-    const mc = dir.querySelector<HTMLCanvasElement>("canvas.mini");
-    if (!mc || !e.mapa) return;
+    const mc = mini;
+    if (!e.mapa || !mc.isConnected) return;
     const dpr = 2;
     const w = mc.clientWidth, hh = mc.clientHeight;
     mc.width = w * dpr;
@@ -611,62 +630,89 @@ export function iniciar(raiz: HTMLElement) {
     return [caixa];
   }
 
-  function montarDireita() {
-    dir.innerHTML = "";
-    const o = e.opcoes;
-    const m = e.mapa;
-    const R = () => { montarStatus(); redesenhar(); };
-    if (!m) return void dir.append(h("p", { class: "sobre" }, "Crie ou abra um mapa na aba Arquivo."));
-    const mini = h("canvas", { class: "mini" });
-    mini.style.position = "static";
-    const esquemas = Object.keys(ESQUEMAS);
-    if (e.aba !== "densidade" && m) {
-      dir.append(grupo(T.opcoes.visualizacao, linha(T.opcoes.escala, slider(o.escala, 0.5, 2.5, 0.1, (v) => ((o.escala = v), R()))), linha("Tamanho", slider(o.tamanhoItem, 0.5, 2.5, 0.1, (v) => ((o.tamanhoItem = v), R()))), linha(T.opcoes.pesos, sel(m.nomesPesos.length ? m.nomesPesos : ["—"], o.peso, (v) => ((o.peso = v), R())))));
-      if (e.aba === "sobreposicao" && m.nomesPontuacoes.length) dir.append(grupo("Cor por valor", linha("Pontuação", sel(m.nomesPontuacoes, o.pontuacao, (v) => ((o.pontuacao = v), R()))), linha(T.opcoes.esquema, sel(esquemas, o.esquemaSobreposicao, (v) => ((o.esquemaSobreposicao = v), R()))), linha("Mínimo", num(+(faixaPontuacao(m, o)?.min ?? 0).toFixed(3), -1e9, 1e9, 0.1, (v) => ((o.sobreposicaoMin = v), R()))), linha("Máximo", num(+(faixaPontuacao(m, o)?.max ?? 0).toFixed(3), -1e9, 1e9, 0.1, (v) => ((o.sobreposicaoMax = v), R()))), acoesGrupo(ic(ICONES.restaurar, "Faixa automática de valores", () => { o.sobreposicaoMin = undefined; o.sobreposicaoMax = undefined; montarDireita(); R(); }))));
-      dir.append(
-        grupo(T.opcoes.rotulos, check("Contorno", !!o.contornoRotulo[e.aba], (v) => ((o.contornoRotulo[e.aba] = v), R())), linha(T.opcoes.variacaoTamanho, slider(o.variacaoRotulo, 0, 1, 0.1, (v) => ((o.variacaoRotulo = v), R()))), linha(T.opcoes.forma, sel([T.opcoes.circulos, T.opcoes.molduras], o.formaItem === "circulos" ? T.opcoes.circulos : T.opcoes.molduras, (v) => ((o.formaItem = v === T.opcoes.circulos ? "circulos" : "molduras"), R()))), linha(T.opcoes.comprimentoMax, slider(o.comprimentoMax, 5, 60, 1, (v) => ((o.comprimentoMax = v), R())))),
-        grupo(T.opcoes.linhas, linha("Espessura", slider(o.variacaoLinha, 0, 1, 0.1, (v) => ((o.variacaoLinha = v), R()))), linha(T.opcoes.forcaMinima, num(o.forcaMinima, 0, 1e9, 1, (v) => ((o.forcaMinima = v), R()))), linha(T.opcoes.linhasMax, num(o.linhasMax, 0, 100000, 100, (v) => ((o.linhasMax = v), R()))), check(T.opcoes.linhasColoridas, o.linhasColoridas, (v) => ((o.linhasColoridas = v), R()), "Linhas coloridas pelo cluster"), check(T.opcoes.linhasCurvas, o.linhasCurvas, (v) => ((o.linhasCurvas = v), R()), "Linhas curvas"), linha("Mostrar", sel(["Todas", "Internas", "Mais fortes"], o.linhasModo === "todas" ? "Todas" : o.linhasModo === "dentro" ? "Internas" : "Mais fortes", (v) => ((o.linhasModo = v === "Todas" ? "todas" : v === "Internas" ? "dentro" : "fortes"), R())), "Todas as linhas, só as de dentro dos clusters (internas) ou só as mais fortes")),
-        grupo("Clusters", check("Áreas", o.halos, (v) => ((o.halos = v), R())), check("Nomes no mapa", o.nomesCluster, (v) => ((o.nomesCluster = v), R())), acoesGrupo(ic(ICONES.nomear, "Nomear clusters automaticamente", () => { e.nomesCluster = rotularClusters(m); legendar(); montarEsquerda(); R(); }))),
-        grupo(T.opcoes.cores, check(T.opcoes.fundoPreto, o.fundoPreto, (v) => ((o.fundoPreto = v), R())), linha("Paleta", sel(Object.keys(PALETAS), paletaAtiva.nome, (v) => { paletaAtiva.nome = v; e.opcoes.coresCluster.clear(); montarDireita(); legendar(); R(); })), check("Daltonismo", paletaAtiva.daltonismo, (v) => { paletaAtiva.daltonismo = v; e.opcoes.coresCluster.clear(); montarDireita(); legendar(); R(); }), ...coresClusters(R)),
-      );
-    } else if (m) {
-      dir.append(
-        grupo(T.opcoes.densidade, linha(T.opcoes.escala, slider(o.escala, 0.5, 2.5, 0.1, (v) => ((o.escala = v), R()))), linha(T.opcoes.pesos, sel(m.nomesPesos.length ? m.nomesPesos : ["—"], o.peso, (v) => ((o.peso = v), R()))), linha(T.opcoes.larguraKernel, slider(o.larguraKernel, 0.1, 1.5, 0.05, (v) => ((o.larguraKernel = v), R()))), linha(T.opcoes.variacaoTamanho, slider(o.variacaoRotulo, 0, 1, 0.1, (v) => ((o.variacaoRotulo = v), R()))), linha(T.opcoes.comprimentoMax, slider(o.comprimentoMax, 5, 60, 1, (v) => ((o.comprimentoMax = v), R()))), check(T.opcoes.densidadeClusters, o.densidadeClusters, (v) => ((o.densidadeClusters = v), R())), linha(T.opcoes.esquema, sel(esquemas, o.esquemaDensidade, (v) => ((o.esquemaDensidade = v), R())))),
-      );
-    }
-    mini.title = "Visão geral do mapa: clique ou arraste para mover";
-    mini.setAttribute("aria-label", "Visão geral do mapa");
-    dir.prepend(mini);
-    minimapa();
-    const irPara = (ev: PointerEvent) => {
-      if (!e.mapa) return;
-      const r = mini.getBoundingClientRect();
-      const q = geoMini(r.width, r.height);
-      e.vista.cx = q.mx + (ev.clientX - r.left - r.width / 2) / q.s;
-      e.vista.cy = q.my - (ev.clientY - r.top - r.height / 2) / q.s;
-      redesenhar();
-    };
-    mini.onpointerdown = (ev) => { mini.setPointerCapture(ev.pointerId); irPara(ev); };
-    mini.onpointermove = (ev) => { if (ev.buttons) irPara(ev); };
-  }
+  /** Bloco sem acordeão: título pequeno e controles, separado do anterior por um fio. */
+  const bloco = (titulo: string | null, ...els: HTMLElement[]) => {
+    const d = h("div", { class: "bloco" });
+    if (titulo) d.append(h("div", { class: "bloco-tit" }, esc(titulo)));
+    d.append(...els);
+    return d;
+  };
+
+  // Visão geral: um canvas só, reaproveitado a cada remontagem do painel.
+  const mini = h("canvas", { class: "mini", title: "Visão geral do mapa: clique ou arraste para mover", "aria-label": "Visão geral do mapa" });
+  mini.style.position = "static";
+  const irPara = (ev: PointerEvent) => {
+    if (!e.mapa) return;
+    const r = mini.getBoundingClientRect();
+    const q = geoMini(r.width, r.height);
+    e.vista.cx = q.mx + (ev.clientX - r.left - r.width / 2) / q.s;
+    e.vista.cy = q.my - (ev.clientY - r.top - r.height / 2) / q.s;
+    redesenhar();
+  };
+  mini.onpointerdown = (ev) => { mini.setPointerCapture(ev.pointerId); irPara(ev); };
+  mini.onpointermove = (ev) => { if (ev.buttons) irPara(ev); };
+
+  /** Abas do painel: uma seção curta por aba. Linhas só existe fora da densidade; Dados, só para mapas criados de documentos. */
+  const abasVisiveis = (): PainelAba[] => {
+    const l: PainelAba[] = ["aparencia"];
+    if (e.aba !== "densidade") l.push("linhas");
+    l.push("clusters", "cores", "itens", "layout");
+    if (e.mapa?.registros && e.mapa.config) l.push("dados");
+    return l;
+  };
+  const ICONE_ABA: Record<PainelAba, string> = { aparencia: ICONES.aparencia, linhas: ICONES.linhas, clusters: ICONES.clusters, cores: ICONES.cores, itens: ICONES.lista, layout: ICONES.layout, dados: ICONES.dados };
+  const DICA_ABA: Record<PainelAba, string> = { aparencia: "Aparência: escala, tamanho, rótulos e forma", linhas: "Linhas: espessura, força e quantidade", clusters: "Clusters: áreas, nomes e agrupamento", cores: "Cores: paleta, fundo e cores por cluster", itens: "Itens: lista e busca", layout: "Layout: posicionamento, girar e espelhar", dados: "Dados: frequência mínima e outros filtros" };
 
   function montarEsquerda() {
     lateral.innerHTML = "";
-    const ab = h("div", { class: "painel-abas" });
-    ab.setAttribute("role", "tablist");
-    const PAB: Record<PainelAba, [string, string]> = { ver: [ICONES.estilo, "Estilo: aparência do mapa"], itens: [ICONES.lista, "Itens: lista e busca"], analise: [ICONES.calculo, "Cálculo: layout, agrupamento e rotação"] };
-    (["ver", "itens", "analise"] as PainelAba[]).forEach((p) => {
-      const b = h("button", { type: "button", role: "tab", class: "pab" + (painel === p ? " ativa" : ""), "aria-selected": String(painel === p), title: PAB[p][1], "aria-label": PAB[p][1] }, `${PAB[p][0]}<span>${T.painel[p]}</span>`);
+    const m = e.mapa;
+    const o = e.opcoes;
+    const R = () => { montarStatus(); redesenhar(); };
+    const vis = abasVisiveis();
+    if (!vis.includes(painel)) painel = "aparencia";
+    if (m) lateral.append(mini);
+    const ab = h("div", { class: "painel-abas lat-abas", role: "tablist", "aria-label": "Seções do painel" });
+    vis.forEach((p) => {
+      const b = h("button", { type: "button", role: "tab", class: "pab" + (painel === p ? " ativa" : ""), "aria-selected": String(painel === p), title: DICA_ABA[p], "aria-label": DICA_ABA[p] }, ICONE_ABA[p]);
       b.onclick = () => ((painel = p), montarEsquerda());
+      b.onkeydown = (ev) => {
+        if (ev.key !== "ArrowRight" && ev.key !== "ArrowLeft") return;
+        ev.preventDefault();
+        painel = vis[(vis.indexOf(p) + (ev.key === "ArrowRight" ? 1 : -1) + vis.length) % vis.length];
+        montarEsquerda();
+        lateral.querySelector<HTMLElement>(".pab.ativa")?.focus();
+      };
       ab.append(b);
     });
-    const corpo = h("div", { class: "painel" });
-    lateral.append(ab, corpo);
-    if (painel === "ver") {
-      corpo.append(dir);
-      montarDireita();
-    } else if (painel === "itens" && e.mapa) {
-      const m = e.mapa;
+    const corpo = h("div", { class: "painel controles", role: "tabpanel", "aria-label": T.painel[painel] });
+    lateral.append(ab, h("div", { class: "painel-tit" }, T.painel[painel]), corpo);
+    if (!m) return void corpo.append(h("p", { class: "sobre" }, T.msg.semMapa));
+    const esquemas = Object.keys(ESQUEMAS);
+    const densidade = e.aba === "densidade";
+    const pesosSel = () => linha(T.opcoes.pesos, sel(m.nomesPesos.length ? m.nomesPesos : ["—"], o.peso, (v) => ((o.peso = v), R())));
+    const variacao = () => linha(T.opcoes.variacaoTamanho, slider(o.variacaoRotulo, 0, 1, 0.1, (v) => ((o.variacaoRotulo = v), R())));
+    const compMax = () => linha(T.opcoes.comprimentoMax, slider(o.comprimentoMax, 5, 60, 1, (v) => ((o.comprimentoMax = v), R())));
+    const escala = () => linha(T.opcoes.escala, slider(o.escala, 0.5, 2.5, 0.1, (v) => ((o.escala = v), R())));
+
+    if (painel === "aparencia") {
+      if (!densidade) corpo.append(escala(), linha("Tamanho", slider(o.tamanhoItem, 0.5, 2.5, 0.1, (v) => ((o.tamanhoItem = v), R()))), pesosSel(), linha(T.opcoes.forma, sel([T.opcoes.circulos, T.opcoes.molduras], o.formaItem === "circulos" ? T.opcoes.circulos : T.opcoes.molduras, (v) => ((o.formaItem = v === T.opcoes.circulos ? "circulos" : "molduras"), R()))), compMax(), variacao(), check("Contorno do texto", !!o.contornoRotulo[e.aba], (v) => ((o.contornoRotulo[e.aba] = v), R())));
+      else corpo.append(escala(), pesosSel(), linha(T.opcoes.larguraKernel, slider(o.larguraKernel, 0.1, 1.5, 0.05, (v) => ((o.larguraKernel = v), R()))), variacao(), compMax());
+    } else if (painel === "linhas") {
+      corpo.append(linha("Espessura", slider(o.variacaoLinha, 0, 1, 0.1, (v) => ((o.variacaoLinha = v), R()))), linha(T.opcoes.forcaMinima, num(o.forcaMinima, 0, 1e9, 1, (v) => ((o.forcaMinima = v), R()))), linha(T.opcoes.linhasMax, num(o.linhasMax, 0, 100000, 100, (v) => ((o.linhasMax = v), R()))), check(T.opcoes.linhasColoridas, o.linhasColoridas, (v) => ((o.linhasColoridas = v), R()), "Linhas coloridas pelo cluster"), check(T.opcoes.linhasCurvas, o.linhasCurvas, (v) => ((o.linhasCurvas = v), R()), "Linhas curvas"), linha("Mostrar", sel(["Todas", "Internas", "Mais fortes"], o.linhasModo === "todas" ? "Todas" : o.linhasModo === "dentro" ? "Internas" : "Mais fortes", (v) => ((o.linhasModo = v === "Todas" ? "todas" : v === "Internas" ? "dentro" : "fortes"), R())), "Todas as linhas, só as de dentro dos clusters (internas) ou só as mais fortes"));
+    } else if (painel === "clusters") {
+      const nomear = ic(ICONES.nomear, "Nomear clusters automaticamente", () => { e.nomesCluster = rotularClusters(m); legendar(); montarEsquerda(); R(); });
+      if (!densidade) corpo.append(check("Áreas", o.halos, (v) => ((o.halos = v), R())), check("Nomes no mapa", o.nomesCluster, (v) => ((o.nomesCluster = v), R())));
+      corpo.append(
+        acoesGrupo(nomear),
+        bloco("Agrupamento", linha(T.analise.resolucao, num(clusterOp.resolucao, 0, 10, 0.05, (v) => (clusterOp.resolucao = v))), linha(T.analise.tamanhoMin, num(clusterOp.tamanhoMinimo, 1, 1000, 1, (v) => (clusterOp.tamanhoMinimo = v)), "Tamanho mínimo do cluster"), check(T.analise.juntar, clusterOp.juntarPequenos, (v) => (clusterOp.juntarPequenos = v), "Juntar clusters pequenos"), acoesGrupo(ic(ICONES.aplicar, "Atualizar o agrupamento com estes parâmetros", () => { guardar(); rodarAgrupamento(); montarStatus(); montarEsquerda(); redesenhar(); }, { prim: true, texto: "Aplicar" }))),
+      );
+    } else if (painel === "cores") {
+      if (densidade) corpo.append(linha(T.opcoes.esquema, sel(esquemas, o.esquemaDensidade, (v) => ((o.esquemaDensidade = v), R()))), check(T.opcoes.densidadeClusters, o.densidadeClusters, (v) => ((o.densidadeClusters = v), R())));
+      else {
+        if (e.aba === "sobreposicao" && m.nomesPontuacoes.length) corpo.append(bloco("Cor por valor", linha("Pontuação", sel(m.nomesPontuacoes, o.pontuacao, (v) => ((o.pontuacao = v), R()))), linha(T.opcoes.esquema, sel(esquemas, o.esquemaSobreposicao, (v) => ((o.esquemaSobreposicao = v), R()))), linha("Mínimo", num(+(faixaPontuacao(m, o)?.min ?? 0).toFixed(3), -1e9, 1e9, 0.1, (v) => ((o.sobreposicaoMin = v), R()))), linha("Máximo", num(+(faixaPontuacao(m, o)?.max ?? 0).toFixed(3), -1e9, 1e9, 0.1, (v) => ((o.sobreposicaoMax = v), R()))), acoesGrupo(ic(ICONES.restaurar, "Faixa automática de valores", () => { o.sobreposicaoMin = undefined; o.sobreposicaoMax = undefined; montarEsquerda(); R(); }))));
+        corpo.append(bloco(e.aba === "sobreposicao" && m.nomesPontuacoes.length ? "Clusters" : null, check(T.opcoes.fundoPreto, o.fundoPreto, (v) => ((o.fundoPreto = v), R())), linha("Paleta", sel(Object.keys(PALETAS), paletaAtiva.nome, (v) => { paletaAtiva.nome = v; e.opcoes.coresCluster.clear(); montarEsquerda(); legendar(); R(); })), check("Daltonismo", paletaAtiva.daltonismo, (v) => { paletaAtiva.daltonismo = v; e.opcoes.coresCluster.clear(); montarEsquerda(); legendar(); R(); }), ...coresClusters(R)));
+      }
+    } else if (painel === "itens") {
       const f = h("input", { type: "text", class: "largo", placeholder: T.itens.filtro, "aria-label": "Buscar item", value: filtro });
       const lista = h("div", { class: "lista" });
       const pintar = () => {
@@ -696,9 +742,7 @@ export function iniciar(raiz: HTMLElement) {
       barraF.append(f, tg);
       corpo.append(barraF, lista);
       pintar();
-    } else if (painel === "itens") {
-      corpo.append(h("div", { class: "sobre" }, T.msg.semMapa));
-    } else if (painel === "analise") {
+    } else if (painel === "layout") {
       const norm: Record<string, Normalizacao> = { [T.analise.nenhuma]: "nenhuma", [T.analise.forcaAssociacao]: "forca-associacao", [T.analise.fracionamento]: "fracionamento" };
       const nomeNorm = Object.keys(norm).find((k) => norm[k] === layoutOp.normalizacao)!;
       const atualizarLayout = async () => {
@@ -728,16 +772,100 @@ export function iniciar(raiz: HTMLElement) {
       angulo.onchange = () => (graus = Math.min(360, Math.max(-360, parseFloat(angulo.value) || 0)));
       const linhaGirar = h("div", { class: "linha-ic" });
       linhaGirar.append(angulo, h("span", { class: "suave" }, "°"), grupoSeg(
-        ic(ICONES.girar, "Girar pelo ângulo ao lado", () => girar((x, y) => rotacionar(x, y, graus)), { off: !e.mapa }),
-        ic(ICONES.espelharH, "Espelhar na horizontal", () => girar((x) => x.forEach((v, i) => (x[i] = -v))), { off: !e.mapa }),
-        ic(ICONES.espelharV, "Espelhar na vertical", () => girar((_, y) => y.forEach((v, i) => (y[i] = -v))), { off: !e.mapa }),
+        ic(ICONES.girar, "Girar pelo ângulo ao lado", () => girar((x, y) => rotacionar(x, y, graus))),
+        ic(ICONES.espelharH, "Espelhar na horizontal", () => girar((x) => x.forEach((v, i) => (x[i] = -v)))),
+        ic(ICONES.espelharV, "Espelhar na vertical", () => girar((_, y) => y.forEach((v, i) => (y[i] = -v)))),
       ));
       corpo.append(
-        grupo(T.analise.layout, linha(T.analise.normalizacao, sel(Object.keys(norm), nomeNorm, (v) => (layoutOp.normalizacao = norm[v]))), linha(T.analise.atracao, num(layoutOp.atracao, 1, 20, 1, (v) => (layoutOp.atracao = v))), linha(T.analise.repulsao, num(layoutOp.repulsao, -9, 19, 1, (v) => (layoutOp.repulsao = v))), linha("Modo", sel(Object.keys(modoCalc), nomeCalc, (v) => (layoutOp.aproximar = modoCalc[v])), "Cálculo do layout: Auto, Exato (lento) ou Rápido (aproximado)"), check("Compactar", layoutOp.compactar, (v) => (layoutOp.compactar = v), "Compactar grupos distantes"), acoesGrupo(ic(ICONES.restaurar, T.analise.padrao, () => { Object.assign(layoutOp, LAYOUT_PADRAO); montarEsquerda(); }), ic(ICONES.aplicar, "Atualizar o layout com estes parâmetros", () => void atualizarLayout(), { prim: true, off: !e.mapa, texto: "Aplicar" }))),
-        grupo(T.analise.agrupamento, linha(T.analise.resolucao, num(clusterOp.resolucao, 0, 10, 0.05, (v) => (clusterOp.resolucao = v))), linha(T.analise.tamanhoMin, num(clusterOp.tamanhoMinimo, 1, 1000, 1, (v) => (clusterOp.tamanhoMinimo = v)), "Tamanho mínimo do cluster"), check(T.analise.juntar, clusterOp.juntarPequenos, (v) => (clusterOp.juntarPequenos = v), "Juntar clusters pequenos"), acoesGrupo(ic(ICONES.aplicar, "Atualizar o agrupamento com estes parâmetros", () => { if (!e.mapa) return; guardar(); rodarAgrupamento(); montarStatus(); montarEsquerda(); redesenhar(); }, { prim: true, off: !e.mapa, texto: "Aplicar" }))),
-        grupo(T.analise.girar, linhaGirar),
+        linha(T.analise.normalizacao, sel(Object.keys(norm), nomeNorm, (v) => (layoutOp.normalizacao = norm[v]))), linha(T.analise.atracao, num(layoutOp.atracao, 1, 20, 1, (v) => (layoutOp.atracao = v))), linha(T.analise.repulsao, num(layoutOp.repulsao, -9, 19, 1, (v) => (layoutOp.repulsao = v))), linha("Modo", sel(Object.keys(modoCalc), nomeCalc, (v) => (layoutOp.aproximar = modoCalc[v])), "Cálculo do layout: Auto, Exato (lento) ou Rápido (aproximado)"), check("Compactar", layoutOp.compactar, (v) => (layoutOp.compactar = v), "Compactar grupos distantes"),
+        acoesGrupo(ic(ICONES.restaurar, T.analise.padrao, () => { Object.assign(layoutOp, LAYOUT_PADRAO); montarEsquerda(); }), ic(ICONES.aplicar, "Atualizar o layout com estes parâmetros", () => void atualizarLayout(), { prim: true, texto: "Aplicar" })),
+        bloco(T.analise.girar, linhaGirar),
       );
+    } else if (painel === "dados") montarDados(corpo);
+  }
+
+  /** Aba Dados: refaz o mapa a partir dos mesmos documentos com outros filtros (frequência mínima etc.), sem reimportar. */
+  let contCache: { regs: Registro[]; cfg: OpcoesBib; fn: Contador } | null = null;
+  function montarDados(corpo: HTMLElement) {
+    const m = e.mapa!;
+    const regs = m.registros!, cfg = m.config!;
+    if (!contCache || contCache.regs !== regs || contCache.cfg !== cfg) contCache = { regs, cfg, fn: criarContador(regs, cfg) };
+    const cont = contCache.fn;
+    const atual = parametrosDe(cfg);
+    const p: ParametrosDados = { ...atual };
+    const refs = ehReferencias(cfg), termos = ehTermos(cfg);
+    const res = h("div", { class: "dados-res", role: "status", "aria-live": "polite" });
+    const aplicarB = ic(ICONES.aplicar, "Recriar o mapa com estes parâmetros a partir dos mesmos documentos (Ctrl+Z desfaz)", () => void aplicarDados({ ...p }), { prim: true, texto: "Aplicar" });
+    const restB = ic(ICONES.restaurar, "Voltar aos valores do mapa atual", () => montarEsquerda());
+    const atualizar = () => {
+      const r = cont(p);
+      const mudou = JSON.stringify(p) !== JSON.stringify(atual);
+      res.innerHTML = `<span class="dados-n"><b>${r.aproximado ? "≈" : ""}${r.mostrados.toLocaleString("pt-BR")}</b> itens passam</span><small>${r.elegiveis > r.mostrados ? `${r.elegiveis.toLocaleString("pt-BR")} elegíveis · ` : ""}agora ${m.itens.length.toLocaleString("pt-BR")} · ${regs.length.toLocaleString("pt-BR")} documentos</small>`;
+      res.classList.toggle("alerta", r.mostrados < 3);
+      aplicarB.disabled = !mudou || r.mostrados < 3 || calculando;
+      restB.disabled = !mudou;
+    };
+    /** Campo numérico que atualiza a contagem enquanto se digita. */
+    const nv = (v: number, min: number, max: number, step: number, on: (v: number) => void) => {
+      const i = num(v, min, max, step, (x) => { on(x); atualizar(); });
+      i.oninput = () => { const x = parseFloat(i.value); if (Number.isFinite(x) && x >= min && x <= max) { on(x); atualizar(); } };
+      return i;
+    };
+    const MED: Record<string, Similaridade> = { Contagem: "contagem", Cosseno: "cosseno", Jaccard: "jaccard", Dice: "dice" };
+    const PODA: Record<string, Poda> = { Nenhuma: "nenhuma", Pathfinder: "pathfinder", "Árvore geradora": "arvore" };
+    const nomeDe = <T,>(tab: Record<string, T>, v: T) => Object.keys(tab).find((k) => tab[k] === v)!;
+    corpo.append(
+      res,
+      linha(refs ? "Citações mínimas" : "Ocorrências mínimas", nv(p.min, 0, 10000, 1, (v) => (p.min = v)), refs ? "Citações mínimas por documento ou referência" : "Número mínimo de documentos em que o item aparece"),
+      linha("Máx. de itens", nv(p.maxItens, 3, 5000, 10, (v) => (p.maxItens = v)), "Quantos itens, no máximo, entram no mapa (os mais frequentes)"),
+    );
+    if (aceitaTopPorAno(cfg)) corpo.append(linha("Top por ano", nv(p.topPorAno, 0, 200, 1, (v) => (p.topPorAno = v)), "Itens mais frequentes em cada ano (0 = desligado)"));
+    if (termos) corpo.append(linha("Termos mantidos (%)", nv(Math.round(p.fracao * 100), 10, 100, 5, (v) => (p.fracao = v / 100)), "Fração dos termos mais relevantes que ficam"));
+    corpo.append(
+      linha("Medida", sel(Object.keys(MED), nomeDe(MED, p.similaridade), (v) => { p.similaridade = MED[v]; atualizar(); }), "Medida de ligação entre os itens"),
+      linha("Poda", sel(Object.keys(PODA), nomeDe(PODA, p.poda), (v) => { p.poda = PODA[v]; atualizar(); }), "Pathfinder mantém as ligações essenciais; árvore geradora, o mínimo"),
+      check("Só o maior conjunto", p.soMaior, (v) => { p.soMaior = v; atualizar(); }, "Manter só o maior conjunto conectado"),
+      acoesGrupo(restB, aplicarB),
+    );
+    atualizar();
+  }
+
+  /** Recria o mapa com novos filtros, refaz agrupamento e layout, e entra no histórico (Ctrl+Z volta ao mapa anterior). */
+  async function aplicarDados(p: ParametrosDados) {
+    const ant = e.mapa;
+    if (!ant?.registros || !ant.config || calculando) return;
+    let novo: Mapa | null = null;
+    try { novo = refiltrar(ant, p); } catch (err) { mensagem = `Não foi possível refazer o mapa: ${(err as Error).message}`; montarStatus(); return; }
+    if (!novo || novo.itens.length < 3) { mensagem = "Poucos itens com esses parâmetros. Reduza as ocorrências mínimas."; montarStatus(); return; }
+    guardar(true);
+    const nomesAnt = e.nomesCluster, coresAnt = e.opcoes.coresCluster;
+    adicionarPesosPadrao(novo);
+    e.mapa = novo;
+    rodarAgrupamento();
+    const herdados = herdarClusters(ant, novo);
+    e.nomesCluster = rotularClusters(novo);
+    e.opcoes.coresCluster = new Map();
+    for (const [n, a] of herdados) {
+      const nome = nomesAnt.get(a), cor = coresAnt.get(a);
+      if (nome !== undefined) e.nomesCluster.set(n, nome);
+      if (cor) e.opcoes.coresCluster.set(n, cor);
     }
+    if (!novo.nomesPesos.includes(e.opcoes.peso)) e.opcoes.peso = novo.nomesPesos[0] ?? "";
+    if (!novo.nomesPontuacoes.includes(e.opcoes.pontuacao)) e.opcoes.pontuacao = novo.nomesPontuacoes[0] ?? "";
+    e.selecionado = null;
+    e.hover = null;
+    e.clusterFoco = null;
+    focoBarra.style.display = "none";
+    await rodarLayout();
+    if (novo.itens.some((it) => it.x === undefined)) {
+      const f = passado.pop();
+      if (f) aplicar(f);
+      mensagem = T.msg.erroLayout;
+    } else centralizar();
+    montarAbas();
+    montarStatus();
+    montarEsquerda();
+    redesenhar();
   }
 
   const expOp = { transparente: false, titulo: "" };
@@ -1118,7 +1246,6 @@ export function iniciar(raiz: HTMLElement) {
   function montarTudo() {
     montarAbas();
     montarEsquerda();
-    montarDireita();
     montarStatus();
     redesenhar();
   }

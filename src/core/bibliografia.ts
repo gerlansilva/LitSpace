@@ -217,17 +217,27 @@ export function mapaBibliografico(regs: Registro[], o: OpcoesBib): Mapa {
   return { ...mapaBibliograficoBase(regs, o), registros: regs, config: o };
 }
 
-function mapaBibliograficoBase(regs: Registro[], o: OpcoesBib): Mapa {
-  if (o.analise === "acoplamento") return mapaAcoplamento(regs, o);
-  if (o.analise === "cocitacao") return mapaCocitacao(regs, o);
+/** Listas de itens por documento (e rótulos) das análises de coocorrência; null para as demais. */
+export function listasDeCoocorrencia(regs: Registro[], o: OpcoesBib): { listas: string[][]; rot: Map<string, string> } | null {
+  if (o.analise === "acoplamento" || o.analise === "cocitacao" || o.analise === "termos") return null;
   const rot = new Map<string, string>();
   const porPalavra = (f: (r: Registro) => string[]) => regs.map((r) => f(r).flatMap((p) => { const a = aplicarVocabulario(o.vocabulario, p); if (a === null) return []; const k = normPalavra(a); if (!rot.has(k)) rot.set(k, k); return [k]; }));
-  if (o.analise === "termos") return mapaDeTermos(regs.map((r) => `${r.titulo}. ${r.resumo}`), { ...o.termos, soMaior: o.soMaior, poda: o.poda, similaridade: o.similaridade, vocabulario: o.vocabulario, minOcorrencias: o.termos?.minOcorrencias ?? o.minOcorrencias, maxItens: o.termos?.maxItens ?? o.maxItens }, { anos: regs.map((r) => r.ano), citacoes: regs.map((r) => r.citacoes) });
   let listas: string[][];
   if (o.analise === "palavras-chave") listas = porPalavra((r) => [...r.palavrasAutor, ...r.palavrasIndice]);
   else if (o.analise === "palavras-chave-autor") listas = porPalavra((r) => r.palavrasAutor);
   else if (o.analise === "paises" || o.analise === "instituicoes") listas = regs.map((r) => { const l = (o.analise === "paises" ? r.paises : r.instituicoes) ?? []; l.forEach((a) => rot.set(a, a)); return l; });
   else listas = regs.map((r) => { const l = (r.autores.length > (o.maxAutoresPorDoc ?? 25) ? [] : r.autores).flatMap((a) => { const x = aplicarVocabulario(o.vocabulario, a); return x === null ? [] : [x]; }); l.forEach((a) => rot.set(a, a)); return l; });
+  return { listas, rot };
+}
+
+/** Opções do passo de termos (título e resumo) a partir das opções gerais. */
+export const opcoesDeTermos = (o: OpcoesBib): Partial<OpcoesTermos> => ({ ...o.termos, soMaior: o.soMaior, poda: o.poda, similaridade: o.similaridade, vocabulario: o.vocabulario, minOcorrencias: o.termos?.minOcorrencias ?? o.minOcorrencias, maxItens: o.termos?.maxItens ?? o.maxItens });
+
+function mapaBibliograficoBase(regs: Registro[], o: OpcoesBib): Mapa {
+  if (o.analise === "acoplamento") return mapaAcoplamento(regs, o);
+  if (o.analise === "cocitacao") return mapaCocitacao(regs, o);
+  if (o.analise === "termos") return mapaDeTermos(regs.map((r) => `${r.titulo}. ${r.resumo}`), opcoesDeTermos(o), { anos: regs.map((r) => r.ano), citacoes: regs.map((r) => r.citacoes) });
+  const { listas, rot } = listasDeCoocorrencia(regs, o)!;
   return mapaDeCoocorrencia(listas, regs, rot, o.minOcorrencias, o.maxItens, o.soMaior, o.poda, o.similaridade, o.topPorAno);
 }
 

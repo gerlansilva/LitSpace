@@ -12,6 +12,7 @@ export default defineConfig({
   description: "Manual interativo do LitSpace: mapas bibliométricos explicados com mapas vivos, não com capturas de tela.",
   lang: "pt-BR",
   cleanUrls: false,
+  appearance: false,
   lastUpdated: false,
   head: [
     ["link", { rel: "icon", href: `${base}logo.svg` }],

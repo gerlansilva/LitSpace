@@ -181,3 +181,8 @@ https://gerlansilva.github.io/litspace/?mapa=ENDEREÇO_DO_MAPA&rede=ENDEREÇO_DA
 ```
 
 `rede` é opcional. Os arquivos estão no formato de mapa e rede do VOSviewer e o site que os hospeda precisa permitir o acesso de outros sites (CORS); arquivos no próprio GitHub (endereço `raw.githubusercontent.com`) funcionam. Também dá para somar `&aba=sobreposicao`, `&aba=densidade`, `&paleta=Aurora` e `&escuro=1`.
+
+
+## Salvar e reabrir o projeto (.litscape)
+
+Em **Arquivo > Exportar**, o botão *Salvar projeto (.litscape)…* grava um único arquivo com o mapa como está agora: renomeações e mesclagens de itens, nomes e cores dos clusters, aba, paleta e opções de aparência. Para continuar depois, use *Abrir…* ou arraste o arquivo para a janela. Mapas criados a partir de documentos guardam também os documentos, então a tabela, a mesclagem e a comparação de períodos continuam disponíveis. O arquivo é um JSON comum, e cada projeto fica só no seu computador.

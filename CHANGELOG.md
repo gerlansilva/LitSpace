@@ -1,6 +1,7 @@
 # Changelog
 
 ## Não lançado
+- Arquivo de projeto `.litscape`: salva e reabre mapa, renomeações, mesclagens, nomes e cores de cluster e opções.
 - Abrir mapa por link: `?mapa=URL&rede=URL` na versão web.
 - Publicação na web pelo GitHub Pages.
 - Vocabulário no assistente Criar: lista de apelidos (`principal#variante`) para juntar variantes de palavras-chave, autores e termos, e lista de exclusão (com `*` como curinga). Fica salvo no navegador ou no aplicativo e vale para novos mapas.

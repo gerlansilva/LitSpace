@@ -11,6 +11,7 @@ import { textoLeitura } from "./ajuda";
 import { abrirComparacao } from "./comparar";
 import { abrirClustersSeparados } from "./separados";
 import { aplicarOpcoes, carregarSessao, salvarSessao } from "./sessao";
+import { criarProjeto, lerProjeto, pareceProjeto } from "./projeto";
 import { buscarCrossref, buscarOpenAlex, lerJsonApi, resolverRotulosOpenAlex } from "../core/apis";
 import { lerVocabulario } from "../core/vocabulario";
 import { type Registro, detectarFormato, lerRegistros, mapaBibliografico, type Analise, type FormatoBib } from "../core/bibliografia";
@@ -105,7 +106,7 @@ export function iniciar(raiz: HTMLElement) {
   const detalhe = h("div", { class: "detalhe", "aria-live": "polite" });
   tela.append(canvas, vazio, info, detalhe, legenda, zoomBox, carregando, busca, sugestoes);
   visao.append(abas, tela);
-  const entrada = h("input", { type: "file", multiple: "", accept: ".txt,.csv,.tsv,text/plain", style: "display:none", "aria-label": "Abrir arquivos" });
+  const entrada = h("input", { type: "file", multiple: "", accept: ".txt,.csv,.tsv,.litscape,text/plain,application/json", style: "display:none", "aria-label": "Abrir arquivos" });
   document.body.append(entrada);
 
   // ---------- desenho ----------
@@ -321,12 +322,32 @@ export function iniciar(raiz: HTMLElement) {
       let texMapa: string | undefined, texRede: string | undefined, nome = "";
       for (const f of arquivos) {
         const t = await f.text();
+        if (pareceProjeto(t)) return void restaurarProjeto(t);
         const tipo = classificarArquivo(t);
         if (tipo === "mapa" && !texMapa) ((texMapa = t), (nome = f.name));
         else if (tipo === "rede" && !texRede) texRede = t;
       }
       if (!texMapa) throw new Error(T.msg.precisaMapa);
       definirMapa(montarMapa(texMapa, texRede), nome);
+    } catch (err) {
+      mensagem = `${T.msg.arquivoInvalido} ${(err as Error).message}`;
+      montarStatus();
+    }
+  }
+
+  function restaurarProjeto(texto: string) {
+    try {
+      const p = lerProjeto(texto);
+      definirMapa(p.mapa, p.nome || "projeto");
+      e.nomesCluster = new Map(p.nomesCluster);
+      e.opcoes.coresCluster = new Map(p.coresCluster);
+      aplicarOpcoes(e.opcoes, p.opcoes);
+      if (p.paleta in PALETAS) paletaAtiva.nome = p.paleta;
+      paletaAtiva.daltonismo = !!p.daltonismo;
+      if (["rede", "sobreposicao", "densidade"].includes(p.aba)) e.aba = p.aba as Estado["aba"];
+      mensagem = "";
+      montarTudo();
+      redesenhar();
     } catch (err) {
       mensagem = `${T.msg.arquivoInvalido} ${(err as Error).message}`;
       montarStatus();
@@ -538,7 +559,7 @@ export function iniciar(raiz: HTMLElement) {
           const x = exportarMapa();
           await salvarArquivo("mapa.txt", x.mapa, "text/plain");
           await salvarArquivo("rede.txt", x.rede, "text/plain");
-        }), botao("Exportar imagem (SVG)", async () => { if (e.mapa) await salvarArquivo("mapa.svg", gerarSvg(), "image/svg+xml"); }, false, !e.mapa), botao(T.arquivo.captura, async () => {
+        }), botao("Salvar projeto (.litscape)…", async () => { if (e.mapa) await salvarArquivo((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litscape", criarProjeto(e), "application/json"); }, false, !e.mapa), botao("Exportar imagem (SVG)", async () => { if (e.mapa) await salvarArquivo("mapa.svg", gerarSvg(), "image/svg+xml"); }, false, !e.mapa), botao(T.arquivo.captura, async () => {
           if (!e.mapa) return;
           const blob = await gerarPng(2);
           if (blob) await salvarArquivo("mapa.png", new Uint8Array(await blob.arrayBuffer()), "image/png");
@@ -926,6 +947,8 @@ export function iniciar(raiz: HTMLElement) {
   (window as unknown as Record<string, unknown>).__constelacao = {
     abrirExemplo,
     abrirPorUrl,
+    salvarProjetoTexto: () => criarProjeto(e),
+    abrirProjetoTexto: restaurarProjeto,
     estado: e,
     gerarSvg,
     gerarPng,

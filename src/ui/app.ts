@@ -333,6 +333,23 @@ export function iniciar(raiz: HTMLElement) {
     }
   }
 
+  /** Abre um mapa (e opcionalmente a rede) a partir de endereços da web. O servidor precisa permitir o acesso (CORS). */
+  async function abrirPorUrl(urlMapa: string, urlRede?: string) {
+    try {
+      const baixar = async (u: string) => {
+        const r = await fetch(new URL(u, location.href).href);
+        if (!r.ok) throw new Error(`${u}: resposta ${r.status}`);
+        return r.text();
+      };
+      const [a, b] = await Promise.all([baixar(urlMapa), urlRede ? baixar(urlRede) : Promise.resolve(undefined)]);
+      definirMapa(montarMapa(a, b), decodeURIComponent(urlMapa.split("/").pop() || "mapa").split("?")[0]);
+    } catch (err) {
+      const m = (err as Error).message;
+      mensagem = `${T.msg.arquivoInvalido} ${/Failed to fetch|NetworkError|Load failed/i.test(m) ? "não foi possível baixar o arquivo (o endereço está errado ou o site não permite o acesso de outros sites)." : m}`;
+      montarStatus();
+    }
+  }
+
   async function abrirExemplo() {
     const base = import.meta.env.BASE_URL + "exemplos/";
     const [a, b] = await Promise.all([fetch(base + "journal_map.txt").then((r) => r.text()), fetch(base + "journal_network_sparse.txt").then((r) => r.text())]);
@@ -908,6 +925,7 @@ export function iniciar(raiz: HTMLElement) {
   // permite abrir por teste automatizado
   (window as unknown as Record<string, unknown>).__constelacao = {
     abrirExemplo,
+    abrirPorUrl,
     estado: e,
     gerarSvg,
     gerarPng,

@@ -1,6 +1,8 @@
 # Changelog
 
 ## Não lançado
+- Abrir mapa por link: `?mapa=URL&rede=URL` na versão web.
+- Publicação na web pelo GitHub Pages.
 - Vocabulário no assistente Criar: lista de apelidos (`principal#variante`) para juntar variantes de palavras-chave, autores e termos, e lista de exclusão (com `*` como curinga). Fica salvo no navegador ou no aplicativo e vale para novos mapas.
 
 ## 0.1.0 (primeira publicação)

@@ -6,11 +6,12 @@ import { paletaAtiva, PALETAS } from "./ui/paletas";
 iniciar(document.getElementById("app")!);
 
 const q = new URLSearchParams(location.search);
-const api = (window as unknown as { __constelacao: { abrirExemplo: () => Promise<void>; estado: { aba: string }; criarDeTexto: (t: string, n: string) => void } }).__constelacao;
+const api = (window as unknown as { __constelacao: { abrirExemplo: () => Promise<void>; abrirPorUrl: (m: string, r?: string) => Promise<void>; estado: { aba: string }; criarDeTexto: (t: string, n: string) => void } }).__constelacao;
 if (q.has("aba")) api.estado.aba = q.get("aba")!;
 if (q.has("paleta") && q.get("paleta")! in PALETAS) paletaAtiva.nome = q.get("paleta")!;
 if (q.has("esq")) { const o = (api.estado as any).opcoes; o.esquemaSobreposicao = q.get("esq"); o.esquemaDensidade = q.get("esq"); }
 if (q.has("escuro")) (api.estado as any).opcoes.fundoPreto = true;
+if (q.has("mapa")) void api.abrirPorUrl(q.get("mapa")!, q.get("rede") || undefined);
 if (q.has("exemplo")) void api.abrirExemplo();
 if (q.has("corpus")) void fetch(import.meta.env.BASE_URL + "exemplos/corpus.txt").then((r) => r.text()).then((t) => api.criarDeTexto(t, "corpus.txt"));
 

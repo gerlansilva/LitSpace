@@ -63,6 +63,28 @@ function graficoAnual(anos: { ano: number; documentos: number; citacoes: number;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>${painel(mt, anos.map((a) => a.documentos), "Documentos por ano", cor(1), `${totD.toLocaleString("pt-BR")} no total`)}${painel(mt + hp + gap, anos.map((a) => a.citacoes), "Citações recebidas, por ano de publicação", cor(2), `${totC.toLocaleString("pt-BR")} no total`)}${eixoX}</svg>`;
 }
 
+
+interface Cartao { titulo: string; linhas: { nome: string; n: number }[]; }
+
+/** Figura com os cartões de ranking (3 colunas), para artigo. */
+function svgCartoes(cs: Cartao[], titulo?: string): string {
+  const cw = 360, ch = 12 + 30 + 10 * 22 + 8, g = 16, cols = Math.min(3, cs.length), rows = Math.ceil(cs.length / cols);
+  const top = titulo ? 44 : 8, W = cols * cw + (cols + 1) * g, H = top + rows * (ch + g) + 8;
+  const f = 'font-family="Inter, Arial, sans-serif"', x = (t: string) => esc(t.length > 34 ? t.slice(0, 33) + "…" : t);
+  let o = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><rect width="${W}" height="${H}" fill="#fff"/>`;
+  if (titulo) o += `<text x="${W / 2}" y="28" text-anchor="middle" ${f} font-size="16" font-weight="700" fill="#1f2937">${esc(titulo)}</text>`;
+  cs.forEach((c, k) => {
+    const X = g + (k % cols) * (cw + g), Y = top + Math.floor(k / cols) * (ch + g), mx = Math.max(1, ...c.linhas.map((l) => l.n));
+    o += `<rect x="${X}" y="${Y}" width="${cw}" height="${ch}" rx="12" fill="#fff" stroke="#dfe5ee"/><text x="${X + 14}" y="${Y + 26}" ${f} font-size="13" font-weight="700" fill="#1f2937">${esc(c.titulo)}</text>`;
+    c.linhas.forEach((l, i) => {
+      const y = Y + 48 + i * 22;
+      o += `<text x="${X + 30}" y="${y + 4}" text-anchor="end" ${f} font-size="11" fill="#6b7280">${i + 1}</text><text x="${X + 38}" y="${y + 4}" ${f} font-size="11.5" fill="#1f2937">${x(l.nome)}</text>`;
+      o += `<rect x="${X + 240}" y="${y - 2}" width="76" height="5" rx="2.5" fill="#e8edf5"/><rect x="${X + 240}" y="${y - 2}" width="${(76 * l.n) / mx}" height="5" rx="2.5" fill="#4a90d9"/><text x="${X + cw - 12}" y="${y + 4}" text-anchor="end" ${f} font-size="11.5" font-weight="700" fill="#1f2937">${l.n}</text>`;
+    });
+  });
+  return o + "</svg>";
+}
+
 export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
   const regs: Registro[] | undefined = e.mapa?.registros;
   if (!regs?.length) return;
@@ -131,12 +153,13 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
     }
     if (a === "visao") {
       const CARTOES: [Dimensao, string][] = [["autores", "Autores mais produtivos"], ["instituicoes", "Instituições mais frequentes"], ["paises", "Países mais frequentes"], ["periodicos", "Periódicos mais frequentes"], ["palavras", "Palavras-chave mais frequentes"]];
-      corpo.innerHTML = `<div class="met-cartoes">${CARTOES.filter(([d]) => tem(d)).map(([d, tit]) => {
-        const l = tabelaMetricas(regs, d, 10);
-        if (l.length < 2) return "";
-        const mx = Math.max(1, ...l.map((x) => x.documentos));
-        return `<section class="met-cartao"><h4>${tit}<span>${l.length}</span></h4>${l.map((x, i) => `<div class="mc-l"><i>${i + 1}</i><em title="${esc(x.nome)}">${esc(x.nome)}</em><u><s style="width:${(100 * x.documentos) / mx}%"></s></u><b>${x.documentos}</b></div>`).join("")}</section>`;
+      const cs: Cartao[] = CARTOES.filter(([d]) => tem(d)).map(([d, tit]) => ({ titulo: tit, linhas: tabelaMetricas(regs, d, 10).map((x) => ({ nome: x.nome, n: x.documentos })) })).filter((c) => c.linhas.length >= 2);
+      corpo.innerHTML = `<div class="met-cartoes">${cs.map((c) => {
+        const mx = Math.max(1, ...c.linhas.map((x) => x.n));
+        return `<section class="met-cartao"><h4>${c.titulo}<span>${c.linhas.length}</span></h4>${c.linhas.map((x, i) => `<div class="mc-l"><i>${i + 1}</i><em title="${esc(x.nome)}">${esc(x.nome)}</em><u><s style="width:${(100 * x.n) / mx}%"></s></u><b>${x.n}</b></div>`).join("")}</section>`;
       }).join("")}</div>`;
+      figura(svgCartoes(cs), base + "-rankings");
+      acoesBox.append(acao(ICONES.csv, "Todos os rankings em CSV", () => void salvarArquivo(base + "-rankings.csv", paraCsv(["ranking", "posição", "nome", "documentos"], cs.flatMap((c) => c.linhas.map((x, i) => [c.titulo, i + 1, x.nome, x.n]))), "text/csv"), "CSV"));
       info("Documentos por item (top 10). Cada documento conta uma vez para cada país, instituição ou autor.");
       return;
     }
@@ -190,6 +213,7 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
       if (pa.length) {
         const sec = document.createElement("div"); sec.innerHTML = `<h4 class="met-sub">Palavras-chave por ano</h4><div class="tabela-rolagem"><table class="met-tab"><tr><th>Ano</th><th>Palavra-chave</th><th>Ocorrências</th></tr>${pa.map((x) => `<tr><td>${x.ano}</td><td>${esc(x.palavra)}</td><td class="n">${x.n}</td></tr>`).join("")}</table></div>`;
         corpo.append(sec);
+        acoesBox.append(acao(ICONES.csv, "Palavras-chave por ano em CSV", () => void salvarArquivo(base + "-palavras-por-ano.csv", paraCsv(["ano", "palavra-chave", "ocorrências"], pa.map((x) => [x.ano, x.palavra, x.n])), "text/csv"), "Por ano"));
       }
     }
     info("Os índices h e g são calculados só com os documentos deste corpus (não são os do Scopus ou do Google Acadêmico). Documentos com vários países, instituições ou autores contam uma vez para cada um.");

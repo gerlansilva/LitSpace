@@ -91,6 +91,49 @@ describe("refiltrar: recriar o mapa", () => {
   });
 });
 
+describe("refiltrar: recorte por período", () => {
+  it("mantém todos os documentos no mapa e só usa os do período na construção", () => {
+    const m = mapaBibliografico(regs, { ...base, anoDe: 2021, anoAte: 2024 });
+    // 2021 (1 doc), 2022 e 2023 (2 docs cada) e 2024 (2 docs, um com "raro1" e outro com "raro2")
+    expect(m.registros).toBe(regs);
+    expect(m.config).toMatchObject({ anoDe: 2021, anoAte: 2024 });
+    expect(m.itens.map((i) => i.rotulo).sort()).toEqual(["ensino", "estatística", "probabilidade", "raro1", "raro2"]);
+    expect(m.itens.every((i) => (i.docs ?? []).every((d) => regs[d].ano! >= 2021 && regs[d].ano! <= 2024))).toBe(true);
+    const estat = m.itens.find((i) => i.rotulo === "estatística")!;
+    expect(estat.pesos.Documentos).toBe(5);
+    expect(estat.docs!.map((d) => regs[d].ano)).toEqual([2021, 2022, 2023, 2024, 2024]);
+  });
+  it("o contador respeita o período e bate com o mapa", () => {
+    for (const [de, ate] of [[2021, 2024], [2018, 2020], [2024, 2024], [null, 2021], [2022, null]] as [number | null, number | null][]) {
+      const cfg: OpcoesBib = { ...base, minOcorrencias: 2, ...(de !== null ? { anoDe: de } : {}), ...(ate !== null ? { anoAte: ate } : {}) };
+      const real = mapaBibliografico(regs, cfg).itens.length;
+      const r = criarContador(regs, cfg)({ min: 2, maxItens: 100, topPorAno: 0, fracao: 0.6, soMaior: false });
+      expect(r.mostrados).toBe(real);
+      expect(criarContador(regs, cfg)({ min: 1, maxItens: 100, topPorAno: 0, fracao: 0.6, soMaior: false }).elegiveis).toBeGreaterThanOrEqual(r.elegiveis);
+    }
+  });
+  it("refiltrar troca o período e desfazer mantém o mapa original", () => {
+    const m = mapaBibliografico(regs, { ...base, minOcorrencias: 2 });
+    const n = refiltrar(m, { ...parametrosDe(m.config!), anoDe: 2021, anoAte: 2023 })!;
+    expect(n.config).toMatchObject({ anoDe: 2021, anoAte: 2023 });
+    expect(n.itens.every((i) => (i.docs ?? []).every((d) => regs[d].ano! <= 2023))).toBe(true);
+    expect(m.config!.anoDe).toBeUndefined();
+    const volta = refiltrar(n, { ...parametrosDe(n.config!), anoDe: null, anoAte: null })!;
+    expect(volta.itens.map((i) => i.rotulo).sort()).toEqual(m.itens.map((i) => i.rotulo).sort());
+    expect(volta.config!.anoDe).toBeUndefined();
+  });
+  it("coocorrência com top por ano e cocitação também respeitam o recorte", () => {
+    const rs = regs.map((r, k) => ({ ...r, referencias: k < 6 ? ["comum, 2000", "outra, 2001", `unica${k}, 2002`] : ["comum, 2000"] }));
+    for (const analise of ["palavras-chave", "cocitacao"] as const) {
+      const cfg: OpcoesBib = { analise, minOcorrencias: 1, maxItens: 100, topPorAno: 2, anoDe: 2020, anoAte: 2023 };
+      const m = mapaBibliografico(rs, cfg);
+      expect(m.itens.length).toBeGreaterThan(0);
+      for (const it of m.itens) for (const d of it.docs ?? []) expect(rs[d].ano!).toBeGreaterThanOrEqual(2020);
+      expect(criarContador(rs, cfg)({ ...parametrosDe(cfg), min: 1, maxItens: 100, topPorAno: 2 }).mostrados).toBe(m.itens.length);
+    }
+  });
+});
+
 describe("refiltrar: clusters herdados", () => {
   it("o cluster novo herda o antigo com mais itens em comum", () => {
     const m = mapaBibliografico(regs, base);

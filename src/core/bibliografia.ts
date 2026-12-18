@@ -155,7 +155,7 @@ export function lerRegistros(texto: string, formato: FormatoBib): Registro[] {
 
 export type Analise = "palavras-chave" | "palavras-chave-autor" | "coautoria" | "paises" | "instituicoes" | "termos" | "acoplamento" | "cocitacao" | AnaliseRelacao;
 
-export interface OpcoesBib { analise: Analise; /** contagem fracionada: cada documento vale 1, dividido entre seus itens (coautoria, países, instituições, palavras-chave) */ fracionada?: boolean; /** mantém só o maior conjunto conectado (padrão: manter todos) */ soMaior?: boolean; /** poda de ligações: Pathfinder ou árvore geradora */ poda?: Poda; /** seleção por ano: em vez dos mais frequentes no total, os N mais frequentes de cada ano (0 = desligado) */ topPorAno?: number; /** medida de similaridade das ligações (coocorrência) */ similaridade?: Similaridade; minOcorrencias: number; maxItens: number; maxAutoresPorDoc?: number; termos?: Partial<OpcoesTermos>; /** Apelidos e exclusões (palavras-chave, autores e termos). */ vocabulario?: Vocabulario; /** Rótulos já resolvidos para referências (chave → texto), p. ex. buscados no OpenAlex. */ rotulosRef?: Record<string, string> }
+export interface OpcoesBib { analise: Analise; /** contagem fracionada: cada documento vale 1, dividido entre seus itens (coautoria, países, instituições, palavras-chave) */ fracionada?: boolean; /** mantém só o maior conjunto conectado (padrão: manter todos) */ soMaior?: boolean; /** poda de ligações: Pathfinder ou árvore geradora */ poda?: Poda; /** seleção por ano: em vez dos mais frequentes no total, os N mais frequentes de cada ano (0 = desligado) */ topPorAno?: number; /** medida de similaridade das ligações (coocorrência) */ similaridade?: Similaridade; minOcorrencias: number; maxItens: number; maxAutoresPorDoc?: number; termos?: Partial<OpcoesTermos>; /** Apelidos e exclusões (palavras-chave, autores e termos). */ vocabulario?: Vocabulario; /** Recorte por período: só documentos com ano entre `anoDe` e `anoAte` (inclusive); ausente = sem limite. */ anoDe?: number; anoAte?: number; /** Rótulos já resolvidos para referências (chave → texto), p. ex. buscados no OpenAlex. */ rotulosRef?: Record<string, string> }
 
 const normPalavra = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
@@ -215,7 +215,22 @@ export function mapaDeCoocorrencia(listas: string[][], regs: Registro[], rotulos
 }
 
 export function mapaBibliografico(regs: Registro[], o: OpcoesBib): Mapa {
-  return { ...mapaBibliograficoBase(regs, o), registros: regs, config: o };
+  const idx = indiceDoPeriodo(regs, o);
+  if (!idx) return { ...mapaBibliograficoBase(regs, o), registros: regs, config: o };
+  const sub = idx.map((k) => regs[k]);
+  const m = mapaBibliograficoBase(sub, o);
+  // os itens apontam para os documentos na lista completa, não na recortada
+  for (const it of m.itens) if (it.docs) it.docs = it.docs.map((d) => idx[d]).sort((a, b) => a - b);
+  return { ...m, registros: regs, config: o };
+}
+
+/** Índices dos documentos dentro do período configurado; null quando não há recorte (todos ficam). */
+export function indiceDoPeriodo(regs: Registro[], o: Pick<OpcoesBib, "anoDe" | "anoAte">): number[] | null {
+  const { anoDe, anoAte } = o;
+  if (anoDe === undefined && anoAte === undefined) return null;
+  const idx: number[] = [];
+  regs.forEach((r, k) => { if (r.ano !== undefined && (anoDe === undefined || r.ano >= anoDe) && (anoAte === undefined || r.ano <= anoAte)) idx.push(k); });
+  return idx;
 }
 
 /** Listas de itens por documento (e rótulos) das análises de coocorrência; null para as demais. */

@@ -1,5 +1,5 @@
 import { ehAnaliseRelacao } from "./relacoes";
-import { chaveReferencia, listasDeCoocorrencia, mapaBibliografico, opcoesDeTermos, selecionarPorAno, type OpcoesBib, type Registro } from "./bibliografia";
+import { chaveReferencia, indiceDoPeriodo, listasDeCoocorrencia, mapaBibliografico, opcoesDeTermos, selecionarPorAno, type OpcoesBib, type Registro } from "./bibliografia";
 import type { Poda, Similaridade } from "./poda";
 import { candidatosDeTermos, contarTermos, TERMOS_PADRAO } from "./termos";
 import type { Mapa } from "./tipos";
@@ -18,6 +18,9 @@ export interface ParametrosDados {
   similaridade: Similaridade;
   /** só na análise de termos: fração (0–1) dos termos mantidos */
   fracao: number;
+  /** recorte por período (ano de publicação, inclusive); null = sem limite */
+  anoDe: number | null;
+  anoAte: number | null;
 }
 
 export const ehTermos = (c: OpcoesBib) => c.analise === "termos";
@@ -35,12 +38,14 @@ export function parametrosDe(c: OpcoesBib): ParametrosDados {
     poda: c.poda ?? "nenhuma",
     similaridade: c.similaridade ?? "contagem",
     fracao: c.termos?.fracao ?? TERMOS_PADRAO.fracao,
+    anoDe: c.anoDe ?? null,
+    anoAte: c.anoAte ?? null,
   };
 }
 
 /** Novas opções de criação do mapa: copia a configuração e troca só o que o usuário mudou (os dois lugares de mínimo e máximo, nos termos). */
 export function comParametros(c: OpcoesBib, p: ParametrosDados): OpcoesBib {
-  const novo: OpcoesBib = { ...c, minOcorrencias: p.min, maxItens: p.maxItens, topPorAno: p.topPorAno, soMaior: p.soMaior, fracionada: p.fracionada, poda: p.poda, similaridade: p.similaridade };
+  const novo: OpcoesBib = { ...c, minOcorrencias: p.min, maxItens: p.maxItens, topPorAno: p.topPorAno, soMaior: p.soMaior, fracionada: p.fracionada, poda: p.poda, similaridade: p.similaridade, anoDe: p.anoDe ?? undefined, anoAte: p.anoAte ?? undefined };
   if (ehTermos(c) || c.termos) novo.termos = { ...c.termos, ...(ehTermos(c) ? { minOcorrencias: p.min, maxItens: p.maxItens, fracao: p.fracao } : {}) };
   return novo;
 }
@@ -78,7 +83,9 @@ function contarLigados(listas: string[][], escolhidos: string[], soMaior: boolea
  * A parte pesada (percorrer os documentos) roda uma vez; cada chamada do contador devolvido só filtra contagens.
  * Para coocorrência, cocitação e acoplamento o número é exato; nos termos é uma estimativa (antes de tirar os isolados).
  */
-export function criarContador(regs: Registro[], c: OpcoesBib): Contador {
+export function criarContador(todos: Registro[], c: OpcoesBib): Contador {
+  const idxP = indiceDoPeriodo(todos, c);
+  const regs = idxP ? idxP.map((k) => todos[k]) : todos;
   if (ehTermos(c)) {
     const o = opcoesDeTermos(c);
     const { ocorr } = contarTermos(regs.map((r) => `${r.titulo}. ${r.resumo}`), o);

@@ -1,7 +1,7 @@
 import { ativarModal, botaoIcone } from "./detalhes";
 import { ICONES } from "./icones";
 
-export interface AcaoExportar { icone: string; nome: string; dica: string; fn: () => unknown; /** rótulo curto para a fita (ex.: "17 cm", "GEXF") */ curto?: string }
+export interface AcaoExportar { icone: string; nome: string; dica: string; fn: () => unknown; /** rótulo curto para a fita (ex.: "17 cm", "GraphML") */ curto?: string }
 export interface GrupoExportar { titulo: string; acoes: AcaoExportar[] }
 
 /** Janela "Exportar": ladrilhos compactos (ícone + nome) em grupos; a explicação de cada um fica na dica (title). */

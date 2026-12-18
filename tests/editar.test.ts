@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { atualizarPesosDeLigacao, definirCluster, proximoCluster, renomearNoMapa, removerItens } from "../src/core/editar";
+import { atualizarPesosDeLigacao, definirCluster, nomesParecidos, normalizarNome, proximoCluster, renomearNoMapa, removerItens } from "../src/core/editar";
 import { mesclarItens } from "../src/core/mesclar";
 import { estatisticas } from "../src/core/leitura";
 import type { Mapa } from "../src/core/tipos";
@@ -87,5 +87,69 @@ describe("editar a rede sem mexer no corpus", () => {
     const umCluster = definirCluster(m, [0, 1], 1);
     expect(estatisticas(umCluster).clusters).toBe(1);
     expect(estatisticas(definirCluster(m, [2, 3], undefined)).clusters).toBe(1);
+  });
+});
+
+describe("aviso de nome repetido ou parecido", () => {
+  const mapa = (rotulos: string[]): Mapa => ({
+    itens: rotulos.map((rotulo, k) => ({ id: String(k + 1), rotulo, pesos: { Documentos: 1 }, pontuacoes: {}, docs: [k] })),
+    links: [],
+    nomesPesos: ["Documentos"],
+    nomesPontuacoes: [],
+  });
+
+  it("normaliza caixa, acentos e pontuação", () => {
+    expect(normalizarNome("  MÉXICO ")).toBe("mexico");
+    expect(normalizarNome("Roa-Fuentes, Solange")).toBe("roa fuentes solange");
+    expect(normalizarNome("APOS theory")).toBe("apos theory");
+    expect(normalizarNome("  ")).toBe("");
+  });
+
+  it("reconhece nome igual ignorando caixa, acentos e pontuação, sem incluir o próprio item", () => {
+    const m = mapa(["México", "MEXICO", "Brasil"]);
+    expect(nomesParecidos(m, 0, "Mexico")).toEqual([{ indice: 1, rotulo: "MEXICO", motivo: "igual" }]);
+    expect(nomesParecidos(m, 1, "México")).toEqual([{ indice: 0, rotulo: "México", motivo: "igual" }]);
+    // mesmo mudando só acento, o outro item já tem esse nome
+    expect(nomesParecidos(m, 0, "México")).toEqual([{ indice: 1, rotulo: "MEXICO", motivo: "igual" }]);
+    // o próprio item nunca entra na lista
+    expect(nomesParecidos(mapa(["México", "Brasil"]), 0, "México")).toEqual([]);
+  });
+
+  it("reconhece singular/plural", () => {
+    const m = mapa(["jogo", "país", "professor", "aluno", "brinquedo"]);
+    expect(nomesParecidos(m, 4, "Jogos")).toEqual([{ indice: 0, rotulo: "jogo", motivo: "plural" }]);
+    expect(nomesParecidos(m, 4, "paises")).toEqual([{ indice: 1, rotulo: "país", motivo: "plural" }]);
+    expect(nomesParecidos(m, 4, "professores")).toEqual([{ indice: 2, rotulo: "professor", motivo: "plural" }]);
+    expect(nomesParecidos(m, 4, "alunos")).toEqual([{ indice: 3, rotulo: "aluno", motivo: "plural" }]);
+  });
+
+  it("reconhece nome contido no outro", () => {
+    const m = mapa(["matemática", "educação matemática", "jogo", "brinquedo"]);
+    expect(nomesParecidos(m, 3, "matemática aplicada")).toEqual([{ indice: 0, rotulo: "matemática", motivo: "contido" }]);
+    // renomear "jogo" para "jogos digitais": "jogos" não existe, então não há candidato
+    const cands = nomesParecidos(m, 2, "educação matemática aplicada");
+    expect(cands.map((c) => [c.indice, c.motivo])).toEqual(expect.arrayContaining([[0, "contido"], [1, "contido"]]));
+  });
+
+  it("reconhece grafia muito parecida, mas não confunde palavras distintas", () => {
+    const m = mapa(["geometria", "escola", "prova", "Leger, Paul", "brinquedo"]);
+    expect(nomesParecidos(m, 4, "geometira")).toEqual([{ indice: 0, rotulo: "geometria", motivo: "parecido" }]);
+    expect(nomesParecidos(m, 4, "Leger, Paulo")).toEqual([{ indice: 3, rotulo: "Leger, Paul", motivo: "parecido" }]);
+    expect(nomesParecidos(m, 4, "escolha")).toEqual([{ indice: 1, rotulo: "escola", motivo: "parecido" }]);
+    expect(nomesParecidos(m, 4, "cantiga")).toEqual([]);
+    // "país" não vira "pai" só por terminar em s
+    expect(nomesParecidos(mapa(["pai", "brinquedo"]), 1, "pais")).toEqual([]);
+  });
+
+  it("coloca o nome igual primeiro e respeita o limite de sugestões", () => {
+    const m = mapa(["jogo", "jogos", "jogos digitais", "JOGO", "brinquedo"]);
+    const r = nomesParecidos(m, 4, "jogos");
+    expect(r[0]).toEqual({ indice: 1, rotulo: "jogos", motivo: "igual" });
+    expect(r.map((x) => x.indice)).toEqual(expect.arrayContaining([0, 1, 2, 3]));
+    expect(r).toHaveLength(4);
+    const limitada = nomesParecidos(m, 4, "jogos", 3);
+    expect(limitada).toHaveLength(3);
+    // a sugestão mais fraca ("contido") fica de fora do limite
+    expect(limitada.map((x) => x.indice)).not.toContain(2);
   });
 });

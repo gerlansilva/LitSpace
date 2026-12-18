@@ -7,8 +7,9 @@ import { ContextoSvg } from "./svg";
 import { salvarArquivo } from "./arquivos";
 import { adicionarPesosPadrao, classificarArquivo, estatisticas, montarMapa } from "../core/leitura";
 import { NOME_FAMILIA, TEXTO_FAMILIA, REL, ehRef, criarMemoria, configInicial, motivoIndisponivel, relDe, tituloAnalise, unDe } from "./relacoes-ui";
-import { renderDetalhe, abrirTabela, pedirTexto, escolherMesclagem, abrirAjuda, ativarModal, botaoIcone, grupoSeg, infoRecolhivel, type AcoesRede } from "./detalhes";
+import { renderDetalhe, abrirTabela, pedirTexto, escolherMesclagem, escolherRenomeacao, abrirAjuda, ativarModal, botaoIcone, grupoSeg, infoRecolhivel, type AcoesRede } from "./detalhes";
 import { textoLeitura } from "./ajuda";
+import { receitaDoMapa } from "./receita";
 import { abrirComparacao } from "./comparar";
 import { abrirClustersSeparados } from "./separados";
 import { aplicarOpcoes, carregarSessao, salvarSessao, assinaturaMapa } from "./sessao";
@@ -18,7 +19,7 @@ import { definirDpi } from "../core/png";
 import type { Poda, Similaridade } from "../core/poda";
 import { abrirAnalises } from "./avancadas";
 import type { RGB } from "./paletas";
-import { clustersCsv, itensCsv, paraGexf, paraGraphml, paraPajek } from "../core/exportacao";
+import { clustersCsv, itensCsv, paraGraphml } from "../core/exportacao";
 import { rotularClusters } from "../core/rotulos";
 import { montarBoasVindas } from "./boasvindas";
 import { criarProjeto, lerProjeto, pareceProjeto } from "./projeto";
@@ -30,7 +31,7 @@ import { agrupar, CLUSTER_PADRAO } from "../core/cluster";
 import { LAYOUT_PADRAO, rotacionar, type Normalizacao } from "../core/layout";
 import type { Item, Link, Mapa } from "../core/tipos";
 import { mesclarItens } from "../core/mesclar";
-import { atualizarPesosDeLigacao, definirCluster, renomearNoMapa, removerItens } from "../core/editar";
+import { atualizarPesosDeLigacao, definirCluster, nomesParecidos, renomearNoMapa, removerItens } from "../core/editar";
 import { aceitaFracionada, aceitaTopPorAno, criarContador, ehReferencias, ehTermos, herdarClusters, parametrosDe, refiltrar, type Contador, type ParametrosDados } from "../core/refiltrar";
 import type { OpcoesBib } from "../core/bibliografia";
 
@@ -174,13 +175,36 @@ export function iniciar(raiz: HTMLElement) {
     window.dispatchEvent(new Event("litspace:mapa-atualizado"));
   }
   async function renomearItem(i: number, rotulo?: string) {
-    const it = e.mapa?.itens[i];
-    if (!it) return;
+    const m = e.mapa;
+    const it = m?.itens[i];
+    if (!m || !it) return;
     const v = rotulo !== undefined ? rotulo.trim() : await pedirTexto("Renomear item na rede", it.rotulo);
     if (!v || v === it.rotulo) return;
+    const parecidos = nomesParecidos(m, i, v);
+    let avisoSeparado = "";
+    if (parecidos.length) {
+      const escolha = await escolherRenomeacao(e, i, v, parecidos);
+      if (!escolha) return;
+      const atual = e.mapa;
+      if (!atual?.itens[i]) return;
+      if (escolha.acao === "mesclar") {
+        const alvo = atual.itens[escolha.indice];
+        if (!alvo) return;
+        const sel = e.selecionado;
+        const destino = escolha.indice > i ? escolha.indice - 1 : escolha.indice;
+        guardar();
+        e.mapa = atualizarPesosDeLigacao(mesclarItens(atual, [escolha.indice, i], alvo.rotulo));
+        if (sel !== null) e.selecionado = sel === i || sel === destino ? destino : sel > i ? sel - 1 : sel;
+        avisar(`“${it.rotulo}” foi mesclado com “${alvo.rotulo}”. Ctrl+Z desfaz.`);
+        aoEditarRede();
+        return;
+      }
+      const ref = parecidos.find((c) => c.motivo === "igual") ?? parecidos[0];
+      avisoSeparado = ` Mantido separado de “${ref.rotulo}”.`;
+    }
     guardar();
-    e.mapa = renomearNoMapa(e.mapa!, i, v);
-    avisar("Nome do item atualizado na rede. Ctrl+Z desfaz.");
+    e.mapa = renomearNoMapa(m, i, v);
+    avisar(`Nome do item atualizado na rede.${avisoSeparado} Ctrl+Z desfaz.`);
     aoEditarRede();
   }
   async function mudarClusterItem(i: number, cluster: number | undefined) {
@@ -617,7 +641,7 @@ export function iniciar(raiz: HTMLElement) {
         fb(ICONES.projeto, "Projeto", "Salvar o projeto (.litspace) para continuar depois", () => void salvarArquivo((e.nomeArquivo.replace(/\.[^.]+$/, "") || "mapa") + ".litspace", criarProjeto(e), "application/json")),
       );
     } else if (fita === "exportar") {
-      const FORA = new Set(["PNG, alta resolução", "PNG da tela", "Projeto (.litspace)"]);
+      const FORA = new Set(["PNG, alta resolução", "Projeto (.litspace)"]);
       const gs = gruposExportar();
       gs.forEach((g, gi) => {
         const bs = g.acoes.filter((x) => !FORA.has(x.nome)).map((a) => fb(gi === 0 ? a.icone : "", a.curto ?? a.nome, `${a.nome}: ${a.dica}`, () => void a.fn(), { texto: true }));
@@ -627,14 +651,12 @@ export function iniciar(raiz: HTMLElement) {
     }
     const esp = h("span", { class: "abas-esp" });
     const pq = (ic: string, titulo: string, on: () => void, off: boolean) => { const b = botaoIcone(ic, titulo, on); b.disabled = off || !e.mapa; return b; };
-    abas.append(marca, topo, h("span", { class: "fb-sep", role: "separator" }), linhaOp, esp, pq(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e)), false), pq(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0), pq(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0), gav);
-    const ativa = e.mapa?.registros && e.mapa.config ? e.mapa.config.analise : null;
+    abas.append(marca, topo, h("span", { class: "fb-sep", role: "separator" }), linhaOp, esp, pq(ICONES.ajuda, "Como ler este mapa (?)", () => abrirAjuda(textoLeitura(e), receitaDoMapa(e).texto), false), pq(ICONES.desfazer, "Desfazer (Ctrl+Z)", () => desfazer(), passado.length === 0), pq(ICONES.refazer, "Refazer (Ctrl+Shift+Z)", () => refazer(), futuro.length === 0), gav);
     tituloAn.innerHTML = "";
     tituloAn.style.display = e.mapa ? "" : "none";
     if (e.mapa) {
       const v: [Aba, string, string][] = [["rede", "Rede", "rede"], ["sobreposicao", "Sobreposição", "tempo"], ["densidade", "Densidade", "densidade"]];
       tituloAn.append(grupoSeg(...v.map(([a, nome, ic]) => botaoIcone(ICONES[ic as keyof typeof ICONES], T.abasTitulo[a], () => { e.aba = a; montarAbas(); montarEsquerda(); redesenhar(); }, "fb" + (e.aba === a ? " ativo" : ""), nome))));
-      if (ativa) tituloAn.append(h("span", { class: "tit-txt" }, "Análise ativa: " + esc(tituloAnalise(ativa))));
     }
     montarTrilho();
   }
@@ -860,8 +882,6 @@ export function iniciar(raiz: HTMLElement) {
         montarEsquerda();
         redesenhar();
       };
-      const modoCalc: Record<string, "auto" | "nunca" | "sempre"> = { Auto: "auto", Exato: "nunca", Rápido: "sempre" };
-      const nomeCalc = Object.keys(modoCalc).find((k) => modoCalc[k] === layoutOp.aproximar)!;
       const angulo = h("input", { type: "number", min: "-360", max: "360", step: "1", value: String(graus), "aria-label": "Ângulo de rotação em graus", title: "Ângulo de rotação (graus)" });
       angulo.onchange = () => (graus = Math.min(360, Math.max(-360, parseFloat(angulo.value) || 0)));
       const linhaGirar = h("div", { class: "linha-ic" });
@@ -871,7 +891,7 @@ export function iniciar(raiz: HTMLElement) {
         ic(ICONES.espelharV, "Espelhar na vertical", () => girar((_, y) => y.forEach((v, i) => (y[i] = -v)))),
       ));
       corpo.append(
-        linha(T.analise.normalizacao, sel(Object.keys(norm), nomeNorm, (v) => (layoutOp.normalizacao = norm[v]))), linha(T.analise.atracao, num(layoutOp.atracao, 1, 20, 1, (v) => (layoutOp.atracao = v))), linha(T.analise.repulsao, num(layoutOp.repulsao, -9, 19, 1, (v) => (layoutOp.repulsao = v))), linha("Modo", sel(Object.keys(modoCalc), nomeCalc, (v) => (layoutOp.aproximar = modoCalc[v])), "Cálculo do layout: Auto, Exato (lento) ou Rápido (aproximado)"), check("Compactar", layoutOp.compactar, (v) => (layoutOp.compactar = v), "Atrair componentes desconectados para um mapa único, com similaridade mínima (como no VOSviewer)"),
+        linha(T.analise.normalizacao, sel(Object.keys(norm), nomeNorm, (v) => (layoutOp.normalizacao = norm[v]))), linha(T.analise.atracao, num(layoutOp.atracao, 1, 20, 1, (v) => (layoutOp.atracao = v))), linha(T.analise.repulsao, num(layoutOp.repulsao, -9, 19, 1, (v) => (layoutOp.repulsao = v))), check("Compactar", layoutOp.compactar, (v) => (layoutOp.compactar = v), "Atrair componentes desconectados para um mapa único, com similaridade mínima (como no VOSviewer)"),
         acoesGrupo(ic(ICONES.restaurar, T.analise.padrao, () => { Object.assign(layoutOp, LAYOUT_PADRAO); montarEsquerda(); }), ic(ICONES.aplicar, "Atualizar o layout com estes parâmetros", () => void atualizarLayout(), { prim: true, texto: "Aplicar" })),
         bloco(T.analise.girar, linhaGirar),
       );
@@ -879,24 +899,33 @@ export function iniciar(raiz: HTMLElement) {
   }
 
   /** Aba Dados: refaz o mapa a partir dos mesmos documentos com outros filtros (frequência mínima etc.), sem reimportar. */
-  let contCache: { regs: Registro[]; cfg: OpcoesBib; fn: Contador } | null = null;
+  let contCache: { regs: Registro[]; cfg: OpcoesBib; chave: string; fn: Contador } | null = null;
   function montarDados(corpo: HTMLElement) {
     const m = e.mapa!;
     const regs = m.registros!, cfg = m.config!;
-    if (!contCache || contCache.regs !== regs || contCache.cfg !== cfg) contCache = { regs, cfg, fn: criarContador(regs, cfg) };
-    const cont = contCache.fn;
     const atual = parametrosDe(cfg);
     const p: ParametrosDados = { ...atual };
+    /** O contador depende do período (os documentos mudam), então é refeito quando o recorte muda. */
+    const contadorPara = (pp: ParametrosDados) => {
+      const chave = `${pp.anoDe ?? ""}|${pp.anoAte ?? ""}`;
+      if (!contCache || contCache.regs !== regs || contCache.cfg !== cfg || contCache.chave !== chave) {
+        contCache = { regs, cfg, chave, fn: criarContador(regs, { ...cfg, anoDe: pp.anoDe ?? undefined, anoAte: pp.anoAte ?? undefined }) };
+      }
+      return contCache.fn;
+    };
     const refs = ehReferencias(cfg), termos = ehTermos(cfg);
     const res = h("div", { class: "dados-res", role: "status", "aria-live": "polite" });
     const aplicarB = ic(ICONES.aplicar, "Recriar o mapa com estes parâmetros a partir dos mesmos documentos (Ctrl+Z desfaz)", () => void aplicarDados({ ...p }), { prim: true, texto: "Aplicar" });
     const restB = ic(ICONES.restaurar, "Voltar aos valores do mapa atual", () => montarEsquerda());
     const atualizar = () => {
-      const r = cont(p);
+      const invertido = p.anoDe !== null && p.anoAte !== null && p.anoDe > p.anoAte;
+      const r = invertido ? { elegiveis: 0, mostrados: 0 } : contadorPara(p)(p);
       const mudou = JSON.stringify(p) !== JSON.stringify(atual);
-      res.innerHTML = `<span class="dados-n"><b>${r.aproximado ? "≈" : ""}${r.mostrados.toLocaleString("pt-BR")}</b> itens passam</span><small>${r.elegiveis > r.mostrados ? `${r.elegiveis.toLocaleString("pt-BR")} elegíveis · ` : ""}agora ${m.itens.length.toLocaleString("pt-BR")} · ${regs.length.toLocaleString("pt-BR")} documentos</small>`;
-      res.classList.toggle("alerta", r.mostrados < 3);
-      aplicarB.disabled = !mudou || r.mostrados < 3 || calculando;
+      res.innerHTML = invertido
+        ? '<span class="dados-n"><b>Período inválido</b></span><small>o ano inicial é maior que o final</small>'
+        : `<span class="dados-n"><b>${r.aproximado ? "≈" : ""}${r.mostrados.toLocaleString("pt-BR")}</b> itens passam</span><small>${r.elegiveis > r.mostrados ? `${r.elegiveis.toLocaleString("pt-BR")} elegíveis · ` : ""}agora ${m.itens.length.toLocaleString("pt-BR")} · ${regs.length.toLocaleString("pt-BR")} documentos</small>`;
+      res.classList.toggle("alerta", invertido || r.mostrados < 3);
+      aplicarB.disabled = !mudou || invertido || r.mostrados < 3 || calculando;
       restB.disabled = !mudou;
     };
     /** Campo numérico que atualiza a contagem enquanto se digita. */
@@ -914,6 +943,19 @@ export function iniciar(raiz: HTMLElement) {
       linha(refs ? "Citações mínimas" : "Ocorrências mínimas", nv(p.min, 0, 10000, 1, (v) => (p.min = v)), refs ? "Citações mínimas por documento ou referência" : "Número mínimo de documentos em que o item aparece"),
       linha("Máx. de itens", nv(p.maxItens, 3, 5000, 10, (v) => (p.maxItens = v)), "Quantos itens, no máximo, entram no mapa (os mais frequentes)"),
     );
+    const anos = regs.map((r) => r.ano).filter((a): a is number => a !== undefined);
+    if (anos.length) {
+      const campoAno = (valor: number | null, rot: string, on: (v: number | null) => void) => {
+        const i = h("input", { type: "number", min: String(Math.min(...anos)), max: String(Math.max(...anos)), step: "1", placeholder: rot, "aria-label": rot, value: valor === null ? "" : String(valor) }) as HTMLInputElement;
+        const ler = () => { const t = i.value.trim(); if (t === "") { on(null); atualizar(); return; } const v = parseInt(t, 10); if (Number.isFinite(v)) { on(v); atualizar(); } };
+        i.oninput = ler;
+        i.onchange = () => { if (i.value.trim() === "") { on(null); atualizar(); } };
+        return i;
+      };
+      const par = h("span", { class: "anos-par" });
+      par.append(campoAno(p.anoDe, "de", (v) => (p.anoDe = v)), h("span", {}, "–"), campoAno(p.anoAte, "até", (v) => (p.anoAte = v)));
+      corpo.append(linha("Período (ano)", par, `Só documentos publicados entre estes anos (${Math.min(...anos)}–${Math.max(...anos)}). Deixe em branco para não limitar`));
+    }
     if (aceitaTopPorAno(cfg)) corpo.append(linha("Top por ano", nv(p.topPorAno, 0, 200, 1, (v) => (p.topPorAno = v)), "Itens mais frequentes em cada ano (0 = desligado)"));
     if (termos) corpo.append(linha("Termos mantidos (%)", nv(Math.round(p.fracao * 100), 10, 100, 5, (v) => (p.fracao = v / 100)), "Fração dos termos mais relevantes que ficam"));
     corpo.append(
@@ -1057,14 +1099,11 @@ export function iniciar(raiz: HTMLElement) {
         { icone: ICONES.imagem, curto: "17 cm", nome: "PNG, 2 colunas", dica: "17 cm de largura, 300 dpi", fn: () => pngArtigo(17, 300) },
         { icone: ICONES.imagem, nome: "PNG, alta resolução", dica: "17 cm de largura, 600 dpi", fn: () => pngArtigo(17, 600) },
         { icone: ICONES.vetor, curto: "SVG", nome: "SVG (vetorial)", dica: "Edita no Inkscape ou Illustrator; sem perda de qualidade", fn: () => salvar("mapa.svg", gerarSvg(), "image/svg+xml") },
-        { icone: ICONES.imagem, nome: "PNG da tela", dica: "Tamanho atual da janela, resolução dobrada", fn: async () => { const bl = await gerarPng(2); if (bl) await salvar("mapa.png", new Uint8Array(await bl.arrayBuffer()), "image/png"); } },
       ] },
       { titulo: "Dados", acoes: [
         { icone: ICONES.csv, curto: "CSV", nome: "Itens (CSV)", dica: "Tabela com cluster, pesos, ligações e posição; abre no Excel", fn: () => salvar("itens.csv", itensCsv(e.mapa!), "text/csv") },
         { icone: ICONES.csv, curto: "Clusters", nome: "Clusters (CSV)", dica: "Uma linha por cluster: nome, nº de itens, percentual do total e silhueta", fn: () => salvar("clusters.csv", clustersCsv(e.mapa!, e.nomesCluster), "text/csv") },
-        { icone: ICONES.rede, curto: "GEXF", nome: "Gephi (GEXF)", dica: "Rede com clusters e atributos", fn: () => salvar("rede.gexf", paraGexf(e.mapa!), "application/xml") },
         { icone: ICONES.rede, curto: "GraphML", nome: "GraphML", dica: "Gephi, Cytoscape, yEd, NetworkX", fn: () => salvar("rede.graphml", paraGraphml(e.mapa!), "application/xml") },
-        { icone: ICONES.rede, curto: "Pajek", nome: "Pajek", dica: "Arquivos .net e .clu", fn: async () => { const p = paraPajek(e.mapa!); await salvar("rede.net", p.net, "text/plain"); await salvar("rede.clu", p.clu, "text/plain"); } },
         { icone: ICONES.csv, curto: "VOS", nome: "Formato VOSviewer", dica: "Arquivos de mapa e de rede (.txt)", fn: async () => { const x = exportarMapa(); await salvar("mapa.txt", x.mapa, "text/plain"); await salvar("rede.txt", x.rede, "text/plain"); } },
       ] },
       { titulo: "Projeto", acoes: [
@@ -1374,7 +1413,7 @@ export function iniciar(raiz: HTMLElement) {
     else if (ev.key === "]" || ev.key === "PageDown") passarCluster(1);
     else if (ev.key === "[" || ev.key === "PageUp") passarCluster(-1);
     else if (/^[1-9]$/.test(ev.key) && idsClusters()[+ev.key - 1] !== undefined && !ev.ctrlKey && !ev.metaKey) focarCluster(idsClusters()[+ev.key - 1]);
-    else if (ev.key === "?" && e.mapa) abrirAjuda(textoLeitura(e));
+    else if (ev.key === "?" && e.mapa) abrirAjuda(textoLeitura(e), receitaDoMapa(e).texto);
     else if ((ev.key === "t" || ev.key === "T") && e.mapa && !ev.ctrlKey && !ev.metaKey) abrirTabela(e, selecionarItem, acoesRede);
     else if (ev.key === "ArrowLeft") { e.vista.cx -= passo; redesenhar(); }
     else if (ev.key === "ArrowRight") { e.vista.cx += passo; redesenhar(); }

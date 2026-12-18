@@ -2,7 +2,9 @@ import { nomeDoCluster, type Estado } from "./estado";
 import { corCluster, css } from "./paletas";
 import { salvarArquivo } from "./arquivos";
 import type { Mapa } from "../core/tipos";
-import { proximoCluster } from "../core/editar";
+import { atualizarPesosDeLigacao, normalizarNome, proximoCluster, type NomeParecido } from "../core/editar";
+import { estatisticas } from "../core/leitura";
+import { mesclarItens } from "../core/mesclar";
 import { ICONES } from "./icones";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
@@ -38,7 +40,9 @@ export function renderDetalhe(e: Estado, alvo: HTMLElement, selecionar: (i: numb
   const it = m.itens[i];
   alvo.style.display = "flex";
   const cor = css(corCluster(it.cluster, e.opcoes.coresCluster));
-  const topo = el("div", { class: "detalhe-topo" }, `<span class="pt" style="background:${cor}"></span><strong${acoes ? ' title="Duplo clique para renomear"' : ""}>${esc(it.rotulo)}</strong>`);
+  const repetido = m.itens.some((x, j) => j !== i && normalizarNome(x.rotulo) === normalizarNome(it.rotulo));
+  const selo = repetido ? ' <span class="dup-badge" title="Outro item tem este mesmo nome — use Mesclar para unir">repetido</span>' : "";
+  const topo = el("div", { class: "detalhe-topo" }, `<span class="pt" style="background:${cor}"></span><strong${acoes ? ' title="Duplo clique para renomear"' : ""}>${esc(it.rotulo)}</strong>${selo}`);
   if (acoes) {
     topo.querySelector("strong")!.ondblclick = () => void acoes.renomear(i);
     topo.append(
@@ -220,6 +224,8 @@ export function abrirTabela(e: Estado, selecionar: (i: number) => void, acoes?: 
       t.append(el("thead").appendChild(cab).parentElement!);
       const tb = el("tbody");
       const clusters = [...new Set(m.itens.map((it) => it.cluster).filter((c): c is number => c !== undefined))].sort((a, b) => a - b);
+      const contagemNomes = new Map<string, number>();
+      for (const it of m.itens) { const k = normalizarNome(it.rotulo); contagemNomes.set(k, (contagemNomes.get(k) ?? 0) + 1); }
       for (const i of idx.slice(0, 1500)) {
         const it = m.itens[i];
         if (!it) continue;
@@ -248,6 +254,7 @@ export function abrirTabela(e: Estado, selecionar: (i: number) => void, acoes?: 
               setTimeout(() => { inp.focus(); inp.select(); }, 0);
             } else {
               td.innerHTML = `<span class="pt" style="background:${cor}"></span>${td.innerHTML}`;
+              if ((contagemNomes.get(normalizarNome(it.rotulo)) ?? 0) > 1) td.insertAdjacentHTML("beforeend", ' <span class="dup-badge" title="Outro item tem este mesmo nome — use Mesclar para unir">repetido</span>');
             }
           } else if (aba === "itens" && k === 1 && acoes) {
             td.innerHTML = `<span class="pt" style="background:${css(corCluster(it.cluster, e.opcoes.coresCluster))}"></span>`;
@@ -394,12 +401,94 @@ export function escolherMesclagem(e: Estado, i: number): Promise<{ indices: numb
   });
 }
 
+export type EscolhaRenomeacao = { acao: "mesclar"; indice: number } | { acao: "renomear" };
+
+const MOTIVO_PARECIDO: Record<NomeParecido["motivo"], string> = {
+  igual: "mesmo nome (ignorando maiúsculas e acentos)",
+  plural: "singular/plural",
+  contido: "um nome contém o outro",
+  parecido: "grafia muito parecida",
+};
+
+/**
+ * Quando o novo rótulo coincide ou se parece com outro item, mostra o efeito de cada escolha nas métricas
+ * e deixa mesclar os dois (união de documentos e links) ou só renomear (mantém separados, nada muda).
+ */
+export function escolherRenomeacao(e: Estado, i: number, novo: string, candidatos: NomeParecido[]): Promise<EscolhaRenomeacao | null> {
+  return new Promise((res) => {
+    const m = e.mapa!;
+    const item = m.itens[i];
+    const temIgual = candidatos.some((c) => c.motivo === "igual");
+    const { fundo, cx } = modalBase(temIgual ? "Nome já existe na rede" : "Nome parecido com outro item", {
+      fechar: () => fim(null),
+      info: "As métricas vêm dos links e dos documentos, não do rótulo. Só renomear não altera nenhum número, mesmo criando nomes repetidos; mesclar une os documentos, recalcula os links e atualiza as análises. Dá para desfazer com Ctrl+Z.",
+    });
+    const fim = (v: EscolhaRenomeacao | null) => { fundo.remove(); res(v); };
+    cx.append(el("p", { class: "sobre dup-intro" }, `Você está renomeando <b>${esc(item.rotulo)}</b> para <b>${esc(novo)}</b>.`));
+    const lista = el("div", { class: "dup-lista", role: "radiogroup", "aria-label": "Itens com nome igual ou parecido" });
+    let escolhido = candidatos[0].indice;
+    candidatos.forEach((c, k) => {
+      const alvo = m.itens[c.indice];
+      const nLinks = m.links.filter((l) => l.a === c.indice || l.b === c.indice).length;
+      const nDocs = alvo.docs?.length;
+      const opt = el("label", { class: "dup-opt" }, `<input type="radio" name="dup-item" value="${c.indice}" ${k === 0 ? "checked" : ""}> <span class="dup-txt"><b>${esc(c.rotulo)}</b><small>${esc(MOTIVO_PARECIDO[c.motivo])}${nDocs !== undefined ? ` · ${nDocs} documento${nDocs === 1 ? "" : "s"}` : ""} · ${nLinks} link${nLinks === 1 ? "" : "s"}</small></span>`);
+      opt.querySelector("input")!.onchange = () => { escolhido = c.indice; atualizar(); };
+      lista.append(opt);
+    });
+    const efeito = el("div", { class: "dup-efeito" });
+    const atualizar = () => {
+      const c = candidatos.find((x) => x.indice === escolhido)!;
+      const alvo = m.itens[c.indice];
+      const prev = atualizarPesosDeLigacao(mesclarItens(m, [c.indice, i], alvo.rotulo));
+      const a = estatisticas(m), b = estatisticas(prev);
+      const destino = c.indice > i ? c.indice - 1 : c.indice;
+      const di = item.docs?.length, da = alvo.docs?.length, dj = prev.itens[destino]?.docs?.length;
+      const parteDocs = di !== undefined && da !== undefined && dj !== undefined
+        ? di === da && da === dj ? ` Documentos: os ${dj} mesmos.` : ` Documentos: ${di} + ${da} → ${dj}.`
+        : "";
+      efeito.innerHTML =
+        `<p><b>Mesclar com “${esc(c.rotulo)}”</b> — une os documentos e recalcula os links:${parteDocs} <b>${a.itens} → ${b.itens} itens</b>, <b>${a.links} → ${b.links} links</b>. O resultado herda o cluster de “${esc(c.rotulo)}”; pesos, tamanho dos nós, silhueta, Q e pontes são recalculados.</p>` +
+        `<p><b>Só renomear</b> — mantém os dois itens separados: <b>${a.itens} itens e ${a.links} links</b>; nenhuma métrica muda${c.motivo === "igual" ? " (ficam dois itens com o mesmo nome)" : ""}.</p>`;
+    };
+    const rod = el("div", { class: "tabela-rodape" });
+    const cancelar = el("button", { type: "button", class: "b" }, "Cancelar");
+    const soRenomear = el("button", { type: "button", class: "b" + (temIgual ? "" : " prim"), title: "Mantém dois itens separados; as métricas não mudam" }, "Só renomear");
+    const mesclar = el("button", { type: "button", class: "b" + (temIgual ? " prim" : ""), title: "Une os dois itens em um só e recalcula as métricas" }, "Mesclar e unir");
+    cancelar.onclick = () => fim(null);
+    soRenomear.onclick = () => fim({ acao: "renomear" });
+    mesclar.onclick = () => fim({ acao: "mesclar", indice: escolhido });
+    fundo.onclick = (ev) => { if (ev.target === fundo) fim(null); };
+    rod.append(cancelar, soRenomear, mesclar);
+    cx.append(lista, efeito, rod);
+    atualizar();
+    setTimeout(() => (temIgual ? mesclar : soRenomear).focus(), 0);
+  });
+}
+
 /** Janela "Como ler este mapa". */
-export function abrirAjuda(html: string) {
+export function abrirAjuda(html: string, receita?: string) {
   const fim = () => { fundo.remove(); document.removeEventListener("keydown", tecla); };
-  const { fundo, cx } = modalBase("Como ler este mapa", { fechar: fim });
+  const { fundo, cx, cab } = modalBase("Como ler este mapa", { fechar: fim });
   cx.classList.add("ajuda-modal");
   cx.append(el("div", { class: "ajuda-corpo" }, html));
+  if (receita) {
+    const b = el("button", { type: "button", class: "b prim ajuda-copia", title: "Copiar os critérios deste mapa em texto corrido, para o método do artigo ou da tese" }, "Copiar receita");
+    b.onclick = async () => {
+      let ok = false;
+      try { await navigator.clipboard.writeText(receita); ok = true; } catch { /* tenta o método antigo */ }
+      if (!ok) {
+        const t = el("textarea", { style: "position:fixed;left:-9999px;top:0" });
+        t.value = receita;
+        document.body.append(t);
+        t.select();
+        try { ok = document.execCommand("copy"); } catch { ok = false; }
+        t.remove();
+      }
+      b.textContent = ok ? "Receita copiada" : "Não foi possível copiar";
+      setTimeout(() => (b.textContent = "Copiar receita"), 2200);
+    };
+    cab.insertBefore(b, cab.querySelector(".modal-x"));
+  }
   const tecla = (ev: KeyboardEvent) => { if (ev.key === "Escape") fim(); };
   document.addEventListener("keydown", tecla);
   fundo.onclick = (ev) => { if (ev.target === fundo) fim(); };
@@ -424,7 +513,14 @@ export function ativarModal(fundo: HTMLElement) {
     }
   });
   const obs = new MutationObserver(() => {
-    if (!fundo.isConnected) { obs.disconnect(); (previo?.isConnected ? previo : document.querySelector<HTMLElement>("canvas[role=img]"))?.focus?.(); }
+    if (!fundo.isConnected) {
+      obs.disconnect();
+      // Devolve o foco só depois que o próximo tick fecha; se outra janela abriu (ex.: aviso de nome repetido), não mexe no foco.
+      setTimeout(() => {
+        if (document.querySelector(".modal-fundo")) return;
+        (previo?.isConnected ? previo : document.querySelector<HTMLElement>("canvas[role=img]"))?.focus?.();
+      }, 0);
+    }
   });
   obs.observe(document.body, { childList: true });
   setTimeout(() => {

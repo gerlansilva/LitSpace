@@ -33,7 +33,7 @@ A janela tem três áreas:
 |---|---|
 | Arquivo | Criar mapa (com rótulo), abrir arquivo, abrir exemplo, comparar períodos, salvar projeto |
 | Visualização | Rede, sobreposição e densidade (o ativo mostra o nome), clusters separados, tabela |
-| Exportar | PNG 8,5 cm e 17 cm, SVG, CSV, GEXF, GraphML, Pajek, formato VOSviewer; o último ícone abre a janela de opções |
+| Exportar | PNG 8,5 cm e 17 cm, SVG, CSV, GraphML, formato VOSviewer; o último ícone abre a janela de opções |
 
 Nas janelas, o ícone **i** mostra ou esconde a explicação da análise, o **×** fecha (ou use **Esc**) e as saídas de figura e tabela são grupos de ícones (PNG, SVG, CSV, copiar).
 
@@ -137,7 +137,7 @@ No alto do painel fica a miniatura do mapa (clique ou arraste para mover a vista
 | **Clusters** | Áreas, nomes no mapa, ícone de etiqueta (nomeia os clusters automaticamente) e o agrupamento: resolução, tamanho mínimo, juntar pequenos e **Aplicar** |
 | **Cores** | Fundo preto, paleta, daltonismo e cor de cada cluster; na Sobreposição, também pontuação, esquema, faixa de valores; na Densidade, esquema e "por cluster" |
 | **Itens** | Busca e lista de itens; o ícone de camadas liga ou desliga o agrupamento por cluster |
-| **Layout** | Normalização, atração, repulsão, modo (auto, exato ou rápido), compactar, restaurar padrões, **Aplicar**; abaixo, girar e espelhar |
+| **Layout** | Normalização, atração, repulsão, compactar, restaurar padrões, **Aplicar**; abaixo, girar e espelhar |
 | **Dados** (só em mapas criados a partir de documentos) | Frequência mínima e demais filtros; veja a seção seguinte |
 
 Desfazer e refazer ficam na fita, no canto direito.
@@ -147,6 +147,7 @@ Desfazer e refazer ficam na fita, no canto direito.
 Na aba **Dados** (ícone de banco de dados) você refaz o mapa a partir dos mesmos documentos, sem importar de novo:
 
 - **Ocorrências mínimas** (ou **Citações mínimas**, no acoplamento e na cocitação) e **Máx. de itens**.
+- **Período (ano)**: o ano inicial e o final (inclusive). Em branco, entram todos os documentos; com o recorte, só os documentos publicados no intervalo constroem o mapa, e o restante continua guardado (dá para ampliar depois).
 - **Top por ano**, **Medida** de ligação (contagem, cosseno, Jaccard, Dice), **Poda** (nenhuma, Pathfinder, árvore geradora) e **Só o maior conjunto**.
 - Na análise de termos de título e resumo, também a fração de **Termos mantidos (%)**.
 
@@ -168,7 +169,7 @@ A sessão (opções e cores) é guardada no navegador ou no aplicativo e restaur
 | Atalho | Ação |
 |---|---|
 | **T** | Abrir a tabela |
-| **?** | Como ler este mapa |
+| **?** | Como ler este mapa (inclui a receita da rede e o botão **Copiar receita**) |
 | **+** / **−** | Zoom |
 | **0** | Centralizar o mapa |
 | **1** a **9** | Ver só o cluster de número correspondente |
@@ -218,9 +219,9 @@ Com um mapa criado a partir de documentos (Scopus, Web of Science, RIS ou OpenAl
 
 No assistente **Criar**, "Poda de ligações" reduz o emaranhado de linhas: **Pathfinder** mantém só as ligações que nenhum caminho alternativo mais forte supera; **Árvore geradora** mantém o mínimo para conectar tudo. Em mapas de termos o Pathfinder já vem marcado.
 
-## Exportar para Gephi e Pajek
+## Exportar para outros programas
 
-Na aba Exportar da fita: **GraphML** e **GEXF** (Gephi, Cytoscape, yEd, NetworkX) e **Pajek** (.net e .clu, com os clusters).
+Na aba Exportar da fita: **GraphML** (Gephi, Cytoscape, yEd, NetworkX) e o **formato VOSviewer** (arquivos de mapa e rede).
 
 ## Exportar figuras para o artigo
 

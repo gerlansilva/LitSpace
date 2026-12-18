@@ -40,7 +40,7 @@ describe("silhueta e pontes", () => {
   });
 });
 
-import { clustersCsv, itensCsv, paraGexf, paraGraphml, paraPajek } from "../src/core/exportacao";
+import { clustersCsv, itensCsv, paraGraphml } from "../src/core/exportacao";
 describe("exportações", () => {
   const m = mapa(3, [1, 1, 2], [[0, 1, 2], [1, 2, 1]]);
   m.itens[0].rotulo = 'A & "B"';
@@ -64,11 +64,4 @@ describe("exportações", () => {
     expect(g.match(/<node /g)).toHaveLength(3);
     expect(g.match(/<edge /g)).toHaveLength(2);
   });
-  it("Pajek traz vértices, arestas e partição", () => {
-    const p = paraPajek(m);
-    expect(p.net).toContain("*Vertices 3");
-    expect(p.net).toContain("1 2 2");
-    expect(p.clu.split("\n")).toEqual(["*Vertices 3", "1", "1", "2"]);
-  });
-  it("GEXF traz cluster por nó", () => expect(paraGexf(m).match(/attvalue for="0"/g)).toHaveLength(3));
 });

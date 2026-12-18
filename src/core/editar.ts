@@ -1,5 +1,85 @@
 import type { Item, Link, Mapa } from "./tipos";
 
+/** Normaliza o rótulo para comparação: minúsculas, sem acentos e com pontuação/espaços reduzidos a um espaço. */
+export function normalizarNome(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+}
+
+/** Reduz plurais comuns do português para comparar "jogo"/"jogos", "país"/"países" e "professor"/"professores". */
+function baseDeToken(t: string): string {
+  if (t.length > 4 && t.endsWith("oes")) return t.slice(0, -3) + "ao";
+  if (t.length > 4 && t.endsWith("aes")) return t.slice(0, -3) + "ao";
+  if (t.length > 4 && t.endsWith("es")) return t.slice(0, -2);
+  if (t.length > 3 && t.endsWith("s") && !/(ss|is|us)$/.test(t)) return t.slice(0, -1);
+  return t;
+}
+
+const chaveBase = (q: string) => q.split(" ").map(baseDeToken).join(" ");
+
+/** Distância de edição com troca de duas letras vizinhas contando como um erro só (erro de digitação comum). */
+function distanciaEdicao(a: string, b: string): number {
+  const m = a.length, n = b.length;
+  const d = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const custo = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + custo);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[m][n];
+}
+
+export type MotivoParecido = "igual" | "plural" | "contido" | "parecido";
+export interface NomeParecido {
+  indice: number;
+  rotulo: string;
+  motivo: MotivoParecido;
+}
+
+/**
+ * Itens existentes com nome igual (ignorando caixa, acentos e pontuação) ou muito parecido com `rotulo`:
+ * singular/plural, um nome contido no outro ou grafia com pequena diferença. Serve para avisar antes de
+ * criar um nome repetido e oferecer mesclar em vez de só renomear.
+ */
+export function nomesParecidos(m: Mapa, i: number, rotulo: string, limite = 5): NomeParecido[] {
+  const q = normalizarNome(rotulo);
+  if (!q) return [];
+  const tq = q.split(" ");
+  const tqb = tq.map(baseDeToken);
+  const kq = chaveBase(q);
+  const achados: { indice: number; rotulo: string; motivo: MotivoParecido; pontos: number }[] = [];
+  m.itens.forEach((it, j) => {
+    if (j === i) return;
+    const n = normalizarNome(it.rotulo);
+    if (!n) return;
+    if (n === q) return void achados.push({ indice: j, rotulo: it.rotulo, motivo: "igual", pontos: 100 });
+    const tn = n.split(" ");
+    const tnb = tn.map(baseDeToken);
+    if (chaveBase(n) === kq) return void achados.push({ indice: j, rotulo: it.rotulo, motivo: "plural", pontos: 90 });
+    const [tc, tl] = tnb.length <= tqb.length ? [tnb, tqb] : [tqb, tnb];
+    const compC = tc.join("").length;
+    if (compC >= 4 && tc.every((t) => tl.includes(t))) {
+      return void achados.push({ indice: j, rotulo: it.rotulo, motivo: "contido", pontos: 70 + 15 * (compC / Math.max(1, tl.join("").length)) });
+    }
+    const min = Math.min(q.length, n.length), max = Math.max(q.length, n.length);
+    if (min >= 5) {
+      const sim = 1 - distanciaEdicao(q, n) / max;
+      if (sim >= 0.78) achados.push({ indice: j, rotulo: it.rotulo, motivo: "parecido", pontos: 60 + 15 * sim });
+    }
+  });
+  return achados
+    .sort((a, b) => b.pontos - a.pontos || a.rotulo.localeCompare(b.rotulo, "pt-BR"))
+    .slice(0, limite)
+    .map(({ indice, rotulo: r, motivo }) => ({ indice, rotulo: r, motivo }));
+}
+
 /** Próximo identificador de cluster livre (0 quando o mapa ainda não tem clusters). */
 export function proximoCluster(m: Mapa): number {
   const cs = m.itens.map((it) => it.cluster).filter((c): c is number => c !== undefined);

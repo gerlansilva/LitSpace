@@ -1,9 +1,10 @@
 import { feature } from "topojson-client";
 import type { Feature, FeatureCollection, MultiPolygon, Polygon } from "geojson";
-import { corCluster, css } from "./paletas";
 import { PAIS_PT } from "./paisesPt";
 const pt = (n: string) => PAIS_PT[n] ?? n;
 
+/** Paleta do mapa-múndi (a mesma família de cores do programa Redes): fundo claro, terra lilás, arcos cinza. */
+export const PALETA = { fundo: "#f7f8fb", terra: "#eceaf5", escalaMin: [222, 216, 250], escalaMax: [106, 59, 255], arco: "#7b8198", anel: "#2f2bff" };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const n1 = (v: number) => (Math.round(v * 10) / 10).toString();
 
@@ -89,7 +90,7 @@ export async function svgMapaMundi(nomes: string[], docs: number[], m: number[][
 
   // escala de cor dos territórios (raiz quadrada, para os países pequenos não sumirem)
   const maxDoc = Math.max(...docs, 1);
-  const mistura = (t: number) => { const a = [219, 230, 247], b = corCluster(1); return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * Math.min(1, Math.max(0, t)))).join(",")})`; };
+  const mistura = (t: number) => { const a = PALETA.escalaMin, b = PALETA.escalaMax; return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * Math.min(1, Math.max(0, t)))).join(",")})`; };
   const corDoc = (d: number) => mistura(0.12 + 0.88 * Math.sqrt(d / maxDoc));
   const porNome = new Map(nomes.map((n, i) => [NOME_NO_MAPA[n] ?? n, i]));
   const caminho = (f: G) => {
@@ -98,7 +99,7 @@ export async function svgMapaMundi(nomes: string[], docs: number[], m: number[][
   };
   const terra = paises.map((f) => {
     const i = porNome.get(f.properties.name);
-    return i === undefined ? `<path d="${caminho(f)}" fill="#f2f4f7"/>` : `<path d="${caminho(f)}" fill="${corDoc(docs[i])}"><title>${esc(pt(nomes[i]))}: ${docs[i]} documento${docs[i] > 1 ? "s" : ""}</title></path>`;
+    return i === undefined ? `<path d="${caminho(f)}" fill="${PALETA.terra}"/>` : `<path d="${caminho(f)}" fill="${corDoc(docs[i])}"><title>${esc(pt(nomes[i]))}: ${docs[i]} documento${docs[i] > 1 ? "s" : ""}</title></path>`;
   }).join("");
 
   // arcos: só os mais fortes (por padrão, o menor corte que deixa no máximo 30)
@@ -110,14 +111,14 @@ export async function svgMapaMundi(nomes: string[], docs: number[], m: number[][
   const arcos = todos.filter((a) => a.v >= minPar).sort((a, b) => a.v - b.v);
   const omitidos = todos.length - arcos.length;
   const maxPar = Math.max(1, ...arcos.map((a) => a.v));
-  const ouro = css(corCluster(2), 1), azul = css(corCluster(1), 1);
+  const ouro = PALETA.arco, azul = PALETA.anel;
   const linhas = arcos.map(({ i, j, v }) => {
     const x0 = X(ponto[i]!), y0 = Y(ponto[i]!), x1 = X(ponto[j]!), y1 = Y(ponto[j]!);
     const d = Math.hypot(x1 - x0, y1 - y0) || 1;
     // o arco sempre se curva para o norte, como uma rota aérea
     const cx = (x0 + x1) / 2;
     const t = Math.sqrt(v / maxPar);
-    return `<path d="M${n1(x0)} ${n1(y0)}Q${n1(cx)} ${n1((y0 + y1) / 2 - 0.3 * d)} ${n1(x1)} ${n1(y1)}" fill="none" stroke="${ouro}" stroke-opacity="${n1(0.5 + 0.4 * t)}" stroke-width="${n1(0.9 + 4.6 * t)}" stroke-linecap="round"><title>${esc(pt(nomes[i]))} – ${esc(pt(nomes[j]))}: ${v} documento${v > 1 ? "s" : ""} em coautoria</title></path>`;
+    return `<path d="M${n1(x0)} ${n1(y0)}Q${n1(cx)} ${n1((y0 + y1) / 2 - 0.3 * d)} ${n1(x1)} ${n1(y1)}" fill="none" stroke="${ouro}" stroke-opacity="${n1(0.45 + 0.4 * t)}" stroke-width="${n1(0.8 + 4.2 * t)}" stroke-linecap="round"><title>${esc(pt(nomes[i]))} – ${esc(pt(nomes[j]))}: ${v} documento${v > 1 ? "s" : ""} em coautoria</title></path>`;
   }).join("");
 
   const ordem = nomes.map((_, i) => i).filter((i) => ponto[i]).sort((a, b) => docs[b] - docs[a]);
@@ -147,6 +148,6 @@ export async function svgMapaMundi(nomes: string[], docs: number[], m: number[][
   const ly = H - rodape + 14, gid = "gdoc";
   const leg = `<defs><linearGradient id="${gid}"><stop offset="0" stop-color="${corDoc(0)}"/><stop offset="1" stop-color="${corDoc(maxDoc)}"/></linearGradient></defs><g font-size="11" fill="#667085"><text x="14" y="${ly - 2}">documentos por país</text><rect x="14" y="${ly + 4}" width="130" height="8" rx="4" fill="url(#${gid})"/><text x="14" y="${ly + 26}">1</text><text x="144" y="${ly + 26}" text-anchor="end">${maxDoc}</text><path d="M214 ${ly + 12}Q232 ${ly - 4} 250 ${ly + 12}" fill="none" stroke="${ouro}" stroke-width="3" stroke-linecap="round"/><text x="260" y="${ly + 10}">coautoria entre países${minPar > 1 ? ` (a partir de ${minPar} documentos)` : ""}; espessura = nº de documentos</text></g>`;
   const tit = op.titulo ? `<text x="${W / 2}" y="24" text-anchor="middle" font-size="13" font-weight="600" fill="#101828">${esc(op.titulo)}</text>` : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Inter, system-ui, sans-serif"><rect width="${W}" height="${H}" fill="#fff"/>${tit}<g stroke="#fff" stroke-width="0.6" stroke-linejoin="round">${terra}</g>${linhas}${pontos}${rotulos.join("")}${leg}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" font-family="Inter, system-ui, sans-serif"><rect width="${W}" height="${H}" fill="${PALETA.fundo}"/>${tit}<g stroke="#fff" stroke-width="0.6" stroke-linejoin="round">${terra}</g>${linhas}${pontos}${rotulos.join("")}${leg}</svg>`;
   return { svg, semMapa, omitidos, minPar };
 }

@@ -430,8 +430,13 @@ export function iniciar(raiz: HTMLElement) {
     }
   }
 
-  async function abrirExemplo() {
+  async function abrirExemplo(qual: "periodicos" | "termos" = "periodicos") {
     const base = import.meta.env.BASE_URL + "exemplos/";
+    if (qual === "termos") {
+      const texto = await fetch(base + "corpus.txt").then((r) => r.text());
+      definirMapa(mapaDeTermos(lerDocumentos(texto), { ...TERMOS_PADRAO, idioma: "en", minOcorrencias: 3, criterio: "frequencia" } as never), "corpus.txt");
+      return;
+    }
     const [a, b] = await Promise.all([fetch(base + "journal_map.txt").then((r) => r.text()), fetch(base + "journal_network_sparse.txt").then((r) => r.text())]);
     definirMapa(montarMapa(a, b), "journal_map.txt");
   }
@@ -1061,7 +1066,7 @@ export function iniciar(raiz: HTMLElement) {
     redesenhar();
   }
   montarTudo();
-  const bv = montarBoasVindas(raiz, { criar: () => abrirAssistente(), abrir: () => entrada.click(), exemplo: () => void abrirExemplo() });
+  const bv = montarBoasVindas(raiz, { criar: () => abrirAssistente(), abrir: () => entrada.click(), exemplo: (q) => void abrirExemplo(q) });
   const abreAlgo = ["mapa", "exemplo", "corpus", "oa"].some((k) => new URLSearchParams(location.search).has(k));
   if (!abreAlgo) bv.abrir();
   telaInicial = bv.abrir;

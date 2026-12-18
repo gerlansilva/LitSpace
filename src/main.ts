@@ -1,4 +1,9 @@
 import { lerJsonApi } from "./core/apis";
+import "@fontsource/inter/latin-400.css";
+import "@fontsource/inter/latin-500.css";
+import "@fontsource/inter/latin-600.css";
+import "@fontsource/inter/latin-ext-400.css";
+import "@fontsource/inter/latin-ext-500.css";
 import "./style.css";
 import { iniciar } from "./ui/app";
 import { paletaAtiva, PALETAS } from "./ui/paletas";

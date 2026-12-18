@@ -213,7 +213,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
     }
   }
   const caixas: { x0: number; y0: number; x1: number; y1: number }[] = [];
-  const fonte = (i: number) => (9 + 6 * o.variacaoRotulo * nrm[i] + 1.5 * (1 - o.variacaoRotulo)) * o.escala * Math.min(1.5, Math.max(1, Math.sqrt(e.vista.zoom)));
+  const fonte = (i: number) => (10.5 + 6 * o.variacaoRotulo * nrm[i] + 1.5 * (1 - o.variacaoRotulo)) * o.escala * Math.min(1.5, Math.max(1, Math.sqrt(e.vista.zoom)));
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   const destaque = foco ?? null;
@@ -222,7 +222,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
     const p = pos[i]!;
     const txt = truncar(it.rotulo, o.comprimentoMax);
     const tam = fonte(i);
-    ctx.font = `${tam}px "${o.fonte}", system-ui, sans-serif`;
+    ctx.font = `500 ${tam}px "${o.fonte}", Inter, system-ui, sans-serif`;
     const larg = ctx.measureText(txt).width;
     // na sobreposição o rótulo fica ao lado do círculo, fora da cor escura, para ser legível
     const lateral = aba === "sobreposicao" && o.formaItem === "circulos";
@@ -243,11 +243,11 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
       const lum = (0.299 * cores[i][0] + 0.587 * cores[i][1] + 0.114 * cores[i][2]) / 255;
       ctx.fillStyle = lum > 0.6 ? "#111" : "#fff";
     } else {
-      ctx.fillStyle = o.fundoPreto ? "#f4f4f4" : "#111";
+      ctx.fillStyle = o.fundoPreto ? "#fff" : "#000";
       if (o.contornoRotulo[aba] && (aba === "sobreposicao" || aba === "rede")) {
         ctx.lineJoin = "round";
-        ctx.lineWidth = aba === "sobreposicao" ? 4 : 3;
-        ctx.strokeStyle = o.fundoPreto ? "rgba(0,0,0,0.55)" : aba === "sobreposicao" ? "rgba(255,255,255,0.85)" : "rgba(255,255,255,0.6)";
+        ctx.lineWidth = aba === "sobreposicao" ? 4 : 2.5;
+        ctx.strokeStyle = o.fundoPreto ? "rgba(0,0,0,0.55)" : aba === "sobreposicao" ? "rgba(255,255,255,0.95)" : "rgba(255,255,255,0.92)";
         ctx.strokeText(txt, tx, p[1]);
       }
     }
@@ -388,7 +388,7 @@ export function desenharDensidade(ctx: CanvasRenderingContext2D, e: Estado, g: G
     const [sx, sy] = paraTela(g, it.x, it.y);
     const txt = truncar(it.rotulo, o.comprimentoMax);
     const tam = (8 + 10 * o.variacaoRotulo * nrm[i] + 3 * (1 - o.variacaoRotulo)) * o.escala;
-    ctx.font = `${tam}px "${o.fonte}", system-ui, sans-serif`;
+    ctx.font = `500 ${tam}px "${o.fonte}", Inter, system-ui, sans-serif`;
     const larg = ctx.measureText(txt).width;
     const caixa = { x0: sx - larg / 2 - 2, x1: sx + larg / 2 + 2, y0: sy - tam / 2 - 1, y1: sy + tam / 2 + 1 };
     if (sx < -50 || sy < -20 || sx > g.largura + 50 || sy > g.altura + 20) continue;
@@ -401,8 +401,8 @@ export function desenharDensidade(ctx: CanvasRenderingContext2D, e: Estado, g: G
     const escuro = lum < 0.55;
     ctx.lineJoin = "round";
     ctx.lineWidth = 3;
-    ctx.strokeStyle = escuro ? "rgba(10,10,30,0.55)" : "rgba(255,255,255,0.55)";
-    ctx.fillStyle = escuro ? "#ffffff" : "#111111";
+    ctx.strokeStyle = escuro ? "rgba(10,10,30,0.8)" : "rgba(255,255,255,0.85)";
+    ctx.fillStyle = escuro ? "#ffffff" : "#000000";
     ctx.strokeText(txt, sx, sy);
     ctx.fillText(txt, sx, sy);
   }

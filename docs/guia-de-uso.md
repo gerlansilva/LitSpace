@@ -58,7 +58,7 @@ Clique em **Criar…** para abrir o assistente.
    | Acoplamento bibliográfico | documentos | o número de referências em comum |
    | Cocitação | referências citadas | o número de documentos que citam as duas |
 
-4. **Parâmetros.** O número mínimo de ocorrências (ou, no acoplamento e na cocitação, o mínimo de citações) e o número máximo de itens controlam o tamanho do mapa. Para termos de texto, também há idioma, fração de termos mantidos por relevância e o máximo de palavras por termo. Veja [Métodos](metodos.md).
+4. **Ajustes depois.** O mínimo de ocorrências (ou de citações), o máximo de itens, o topo por ano, a poda, a medida de ligação e a contagem fracionada ficam na aba **Análise**, à direita, e podem ser mudados sem reimportar os dados (veja a seção 10). Em **Criar** ficam só a origem, o tipo de análise (e, para termos de texto, idioma, fração de termos mantidos, critério e contagem), além do vocabulário opcional de apelidos e exclusões.
 5. Clique em **Criar mapa**. O posicionamento e o agrupamento rodam em segundo plano.
 
 O acoplamento e a cocitação precisam das **referências citadas**. Se os dados não as trazem, o programa avisa e diz o que incluir na exportação (a coluna *References* no Scopus, *Cited References* na Web of Science).

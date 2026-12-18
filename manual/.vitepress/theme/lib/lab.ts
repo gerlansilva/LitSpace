@@ -12,15 +12,71 @@ export const REGISTROS = (dados as { registros: Registro[] }).registros;
 export const FONTE_DADOS = (dados as { fonte?: string }).fonte ?? "amostra Scopus";
 export const ANOS = [...new Set(REGISTROS.map((r) => r.ano).filter((a): a is number => a !== undefined))].sort((a, b) => a - b);
 
-export type AnaliseLab =
-  | "coautoria"
-  | "palavras-chave"
-  | "palavras-chave-autor"
-  | "paises"
-  | "instituicoes"
-  | "acoplamento"
-  | "cocitacao"
-  | "termos";
+export type AnaliseLab = Analise;
+
+export interface UnidadeLab {
+  nome: string;
+  analise: AnaliseLab;
+}
+
+export interface FamiliaLab {
+  nome: string;
+  descricao: string;
+  unidades: UnidadeLab[];
+}
+
+/** As cinco famílias de análise do aplicativo, com as unidades de cada uma. */
+export const FAMILIAS: FamiliaLab[] = [
+  {
+    nome: "Coautoria",
+    descricao: "Quem publica junto: autores, instituições ou países que assinam os mesmos trabalhos.",
+    unidades: [
+      { nome: "Autores", analise: "coautoria" },
+      { nome: "Instituições", analise: "instituicoes" },
+      { nome: "Países", analise: "paises" },
+    ],
+  },
+  {
+    nome: "Coocorrência",
+    descricao: "Termos ou palavras-chave que aparecem juntos no mesmo documento: mostram os assuntos do campo.",
+    unidades: [
+      { nome: "Palavras-chave", analise: "palavras-chave" },
+      { nome: "Palavras-chave do autor", analise: "palavras-chave-autor" },
+      { nome: "Termos de título e resumo", analise: "termos" },
+    ],
+  },
+  {
+    nome: "Citação",
+    descricao: "Documentos que citam uns aos outros dentro do conjunto: mostra quem influenciou quem.",
+    unidades: [
+      { nome: "Documentos", analise: "citacao-documentos" },
+      { nome: "Fontes", analise: "citacao-fontes" },
+      { nome: "Autores", analise: "citacao-autores" },
+      { nome: "Instituições", analise: "citacao-instituicoes" },
+      { nome: "Países", analise: "citacao-paises" },
+    ],
+  },
+  {
+    nome: "Acoplamento",
+    descricao: "Acoplamento bibliográfico: itens que citam as mesmas referências — são parecidos no que leram.",
+    unidades: [
+      { nome: "Documentos", analise: "acoplamento" },
+      { nome: "Fontes", analise: "acoplamento-fontes" },
+      { nome: "Autores", analise: "acoplamento-autores" },
+      { nome: "Instituições", analise: "acoplamento-instituicoes" },
+      { nome: "Países", analise: "acoplamento-paises" },
+    ],
+  },
+  {
+    nome: "Cocitação",
+    descricao: "Referências, fontes ou autores citados juntos por outros trabalhos: formam as bases do campo.",
+    unidades: [
+      { nome: "Referências", analise: "cocitacao" },
+      { nome: "Fontes", analise: "cocitacao-fontes" },
+      { nome: "Autores", analise: "cocitacao-autores" },
+    ],
+  },
+];
 
 export type VistaLab = "rede" | "sobreposicao" | "densidade";
 
@@ -54,23 +110,68 @@ export const NOME_ANALISE: Record<AnaliseLab, string> = {
   acoplamento: "Acoplamento",
   cocitacao: "Cocitação",
   termos: "Termos do texto",
+  "citacao-documentos": "Documentos",
+  "citacao-fontes": "Fontes",
+  "citacao-autores": "Autores",
+  "citacao-instituicoes": "Instituições",
+  "citacao-paises": "Países",
+  "acoplamento-fontes": "Fontes",
+  "acoplamento-autores": "Autores",
+  "acoplamento-instituicoes": "Instituições",
+  "acoplamento-paises": "Países",
+  "cocitacao-fontes": "Fontes",
+  "cocitacao-autores": "Autores",
 };
 
 export const DESCRICAO_ANALISE: Record<AnaliseLab, string> = {
   coautoria: "Cada item é um autor e dois autores se ligam quando assinam o mesmo documento.",
   "palavras-chave": "Os itens são palavras-chave de autor e de índice; a ligação é o número de documentos em que aparecem juntas.",
   "palavras-chave-autor": "Só as palavras-chave informadas pelos autores; a ligação é o número de documentos em que aparecem juntas.",
-  paises: "Os itens são países das afiliações; a ligação é o número de documentos em coautoria entre eles.",
-  instituicoes: "Os itens são instituições das afiliações; a ligação é o número de documentos em coautoria entre elas.",
+  paises: "Os itens são países das filiações; a ligação é o número de documentos em coautoria entre eles.",
+  instituicoes: "Os itens são instituições das filiações; a ligação é o número de documentos em coautoria entre elas.",
   acoplamento: "Os itens são documentos e a ligação é o número de referências citadas em comum.",
   cocitacao: "Os itens são referências citadas e a ligação é o número de documentos do corpus que citam as duas.",
   termos: "Termos de uma a três palavras extraídos de título e resumo; a ligação é o número de documentos em que aparecem juntos.",
+  "citacao-documentos": "Cada item é um documento do corpus e dois documentos se ligam quando um cita o outro dentro do conjunto (citação direta).",
+  "citacao-fontes": "Os itens são periódicos e se ligam quando um artigo de um cita um artigo do outro dentro do corpus.",
+  "citacao-autores": "Os itens são autores e se ligam quando um documento de um cita um documento do outro dentro do corpus.",
+  "citacao-instituicoes": "Os itens são instituições e se ligam quando um documento de uma cita um documento da outra dentro do corpus.",
+  "citacao-paises": "Os itens são países e se ligam quando um documento de um país cita um documento de outro dentro do corpus.",
+  "acoplamento-fontes": "Os itens são periódicos e a ligação é o número de referências citadas em comum pelos artigos de cada um.",
+  "acoplamento-autores": "Os itens são autores e a ligação é o número de referências citadas em comum pelos documentos de cada um.",
+  "acoplamento-instituicoes": "Os itens são instituições e se ligam pelo número de referências citadas em comum pelos documentos de cada uma.",
+  "acoplamento-paises": "Os itens são países e a ligação é o número de referências citadas em comum pelos documentos de cada país.",
+  "cocitacao-fontes": "Os itens são periódicos citados e a ligação é o número de documentos do corpus que citam os dois.",
+  "cocitacao-autores": "Os itens são autores citados e a ligação é o número de documentos do corpus que citam os dois.",
+};
+
+/** Mínimo de ocorrências (ou de citações, nas análises de referências) usado ao abrir cada análise. */
+export const MIN_PADRAO: Record<AnaliseLab, number> = {
+  coautoria: 2,
+  "palavras-chave": 3,
+  "palavras-chave-autor": 3,
+  paises: 2,
+  instituicoes: 3,
+  acoplamento: 2,
+  cocitacao: 3,
+  termos: 3,
+  "citacao-documentos": 2,
+  "citacao-fontes": 2,
+  "citacao-autores": 2,
+  "citacao-instituicoes": 2,
+  "citacao-paises": 2,
+  "acoplamento-fontes": 2,
+  "acoplamento-autores": 2,
+  "acoplamento-instituicoes": 2,
+  "acoplamento-paises": 2,
+  "cocitacao-fontes": 3,
+  "cocitacao-autores": 3,
 };
 
 export const aceitaFracionadaLab = (a: AnaliseLab) =>
   ["coautoria", "paises", "instituicoes", "palavras-chave", "palavras-chave-autor"].includes(a);
 
-export const analiseDeReferencia = (a: AnaliseLab) => a === "acoplamento" || a === "cocitacao";
+export const analiseDeReferencia = (a: AnaliseLab) => a === "acoplamento" || a === "cocitacao" || /^(acoplamento|cocitacao)-/.test(a);
 
 export function configPadrao(over: Partial<LabConfig> = {}): LabConfig {
   return {

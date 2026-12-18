@@ -44,6 +44,8 @@ O painel de detalhes de um item lista seus vizinhos mais fortes em ordem decresc
 | Acoplamento bibliográfico | documentos do corpus | referências citadas em comum |
 | Cocitação | referências citadas | documentos do corpus que citam as duas |
 
+A tabela acima reúne as análises mais usadas. O LitSpace tem **cinco famílias** e **19 unidades** — inclusive a **Citação direta**, que liga documentos do corpus que se citam, e as unidades agregadas de acoplamento e cocitação por fontes, autores, instituições e países. A lista completa, com o que cada relação significa, está em [Famílias de análise e unidades](./analises-unidades).
+
 ## O que muda de análise para análise
 
 O motor é o mesmo; muda o que conta como item. Em **acoplamento bibliográfico** (Kessler, 1963), os itens são os próprios documentos e a força entre dois deles é quantas referências compartilham. Em **cocitação** (Small, 1973), os itens são as referências citadas e a força é quantos documentos do corpus citam as duas. Por isso essas duas análises precisam das referências na base, e o mínimo vira *citações mínimas*.

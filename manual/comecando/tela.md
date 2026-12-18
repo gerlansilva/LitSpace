@@ -15,14 +15,14 @@ Passe o mouse ou toque nos números sobre a captura abaixo. Cada ponto explica u
 A fita reúne o essencial em três abas:
 
 - **Arquivo.** Criar…, Abrir…, Exemplo, Comparar períodos, Projeto e Salvar mapa e rede. À direita ficam os ícones de desfazer e refazer, que cobrem as mudanças no mapa e as trocas de análise.
-- **Visualização.** Rede, Sobreposição e Densidade, além de clusters separados e tabela. O botão ativo mostra o nome da visão; as três primeiras usam o mesmo posicionamento dos itens.
+- **Visualização.** Rede, Sobreposição e Densidade, além de clusters separados e tabela (atalho **T**). O botão ativo mostra o nome da visão; as três primeiras usam o mesmo posicionamento dos itens.
 - **Exportar.** PNG para coluna simples ou dupla em 300 dpi, SVG, CSV, GraphML e formato VOSviewer. O ícone de seta abre a janela de exportação completa.
 
 ## O painel esquerdo
 
 Quando um mapa vem de documentos, o painel esquerdo lista as famílias de análise em grupos expansíveis: **Coautoria**, **Coocorrência**, **Citação**, **Acoplamento** e **Cocitação**. Cada unidade dentro do grupo — autores, instituições, países, fontes, palavras-chave, documentos, referências — é um botão. Clicar troca a análise do mapa na hora, e o ícone **?** de cada grupo explica o que aquele mapa representa.
 
-No fim do painel ficam as **Análises do corpus**: Tempo, Picos, Qualidade, Pontes, Tabela, Clusters separados e Métricas do corpus. Cada uma abre uma tela própria construída a partir dos mesmos documentos.
+No fim do painel ficam as **Análises do corpus**: Tempo, Picos, Qualidade, Pontes, Tabela, Clusters separados e Métricas do corpus. Cada uma abre uma tela própria construída a partir dos mesmos documentos — a linha do tempo por cluster, os picos de Kleinberg, a silhueta e os itens-ponte, a tabela de itens e documentos, os quadros de clusters separados e as métricas do corpus, com os rankings e o mapa-múndi da colaboração.
 
 No topo do painel, a miniatura mostra a vista inteira do mapa; clique ou arraste nela para mover o enquadramento. O botão à direita da fita recolhe o painel quando você quer mais área de desenho.
 

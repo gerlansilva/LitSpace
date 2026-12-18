@@ -17,6 +17,12 @@ import LabFormato from "./components/LabFormato.vue";
 import LabHotspots from "./components/LabHotspots.vue";
 import LabEditar from "./components/LabEditar.vue";
 import LabGlossario from "./components/LabGlossario.vue";
+import LabElementosRede from "./components/LabElementosRede.vue";
+import LabFamilias from "./components/LabFamilias.vue";
+import LabTempo from "./components/LabTempo.vue";
+import LabColaboracao from "./components/LabColaboracao.vue";
+import LabClustersSeparados from "./components/LabClustersSeparados.vue";
+import LabTabela from "./components/LabTabela.vue";
 
 export default {
   extends: DefaultTheme,
@@ -38,5 +44,11 @@ export default {
     app.component("LabHotspots", LabHotspots);
     app.component("LabEditar", LabEditar);
     app.component("LabGlossario", LabGlossario);
+    app.component("LabElementosRede", LabElementosRede);
+    app.component("LabFamilias", LabFamilias);
+    app.component("LabTempo", LabTempo);
+    app.component("LabColaboracao", LabColaboracao);
+    app.component("LabClustersSeparados", LabClustersSeparados);
+    app.component("LabTabela", LabTabela);
   },
 } satisfies Theme;

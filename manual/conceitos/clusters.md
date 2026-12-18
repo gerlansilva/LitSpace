@@ -35,6 +35,18 @@ Clique em um nome na legenda do rodapé — ou em um quadradinho numerado — pa
 
 Quando um cluster está isolado, dá para passar ao anterior e ao próximo com **[** e **]**, ou pelas teclas **1** a **9** na ordem da legenda. Isso é útil para descrever um mapa num artigo: isole o cluster, leia os itens principais, tire a conclusão e siga para o seguinte com a mesma vista.
 
+## Clusters separados
+
+Enxergar um cluster isolado no mapa completo ajuda, mas as ligações entre clusters ainda ocupam espaço. A tela **Clusters separados** (também na barra de visualização e no menu "Análises do corpus") mostra um quadro por cluster, cada um com só os itens e as **ligações internas** — como se cada cluster fosse um mapa próprio, na mesma posição relativa do mapa original.
+
+No aplicativo, cada quadro pode ser exportado em PNG, SVG e CSV do cluster, o que facilita montar painéis de figuras. Clicar em um quadro isola aquele cluster no mapa principal; clicar de novo, **Mostrar todos** ou **Esc** volta à visão completa.
+
+<div class="lab">
+  <p class="lab-intro">Laboratório ao vivo · clusters separados · palavras-chave, mínimo 3 · clique em um quadro para ampliar</p>
+</div>
+
+<LabClustersSeparados />
+
 ## Nomes e áreas dos clusters
 
 O LitSpace pode desenhar **áreas coloridas** (halos suaves) atrás dos itens de cada cluster e **nomes no mapa**. O nome de um cluster é editável: clique duas vezes na legenda e digite um rótulo curto que faça sentido para os seus dados, como "Ensino de geometria" ou "Formação de professores".

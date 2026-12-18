@@ -4,13 +4,25 @@ title: Tempo e picos de atividade
 
 # Tempo e picos de atividade
 
-Dois olhares do LitSpace tratam o tempo: a **Linha do tempo**, que distribui os itens pelo ano médio de seus documentos, e os **Picos de atividade**, que detectam quando um item subiu de forma abrupta em relação ao total de documentos de cada ano. Os dois abrem pelas "Análises do corpus", no painel esquerdo.
+Dois olhares do LitSpace tratam o tempo: a **Linha do tempo**, que mostra em que anos cada item aparece, e os **Picos de atividade**, que detectam quando um item subiu de forma abrupta em relação ao total de documentos de cada ano. Os dois abrem pelas "Análises do corpus", no painel esquerdo.
 
 ## Linha do tempo
 
-Na tela **Tempo**, cada cluster vira uma faixa horizontal, e cada item é posicionado no ano médio dos documentos em que aparece. O tamanho do marcador é o peso do item; curvas ligam os itens mais associados. É a maneira mais direta de ver se um cluster é antigo, recente ou espalhado no tempo, e se há uma progressão de temas dentro dele.
+Na tela **Tempo**, cada cluster vira uma faixa horizontal e cada item é uma linha dentro da faixa. Em cada linha:
 
-A posição horizontal é o ano médio; a faixa vertical é só para separar os clusters. Itens com o mesmo ano médio mas pesos diferentes aparecem no mesmo ponto horizontal com tamanhos diferentes. Use o tempo como pano de fundo para a leitura do mapa em [Sobreposição](../conceitos/sobreposicao-densidade), que colore os mesmos itens pelo ano médio.
+- as **bolhas** marcam os anos em que o item aparece; o tamanho da bolha é o número de documentos daquele item naquele ano;
+- um **traço horizontal** liga o primeiro ao último ano em que o item aparece;
+- os itens da faixa são os de maior peso (até 14 por cluster), ordenados pela **primeira aparição** e, no empate, pelo peso. Assim, o que é antigo fica em cima e o que é recente fica embaixo.
+
+É a maneira mais direta de ver se um cluster é antigo, recente ou espalhado no tempo, e se há uma progressão de temas dentro dele. Passe o mouse ou toque em uma bolha para ver o item, o ano, o número de documentos e a fatia que ele representa no total daquele ano. Clique em um cluster no topo para destacar a faixa e esmaecer as outras; **Esc** limpa o foco.
+
+A linha do tempo usa todos os documentos do recorte atual, não só os anos em que há itens no topo. Para colorir os mesmos itens pelo ano médio de publicação, veja [Sobreposição e densidade](../conceitos/sobreposicao-densidade).
+
+<div class="lab">
+  <p class="lab-intro">Laboratório ao vivo · linha do tempo por cluster · palavras-chave, mínimo 3</p>
+</div>
+
+<LabTempo />
 
 ## Picos de atividade
 

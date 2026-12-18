@@ -41,6 +41,6 @@ Se a sua pergunta é justamente a mudança ao longo do tempo, use o recorte para
 
 ## Na interface do aplicativo
 
-Na aba **Análise**, os campos **Período (ano)** — ano inicial e final — aceitam qualquer ano da base. O cartão de prévia mostra quantos itens passariam antes de você clicar em **Aplicar**; o recorte é só uma das entradas do recálculo. A tela de **Linha do tempo** usa todos os documentos do mapa para posicionar cada item pelo seu ano médio, enquanto **Picos** e **Comparar** também trabalham sobre a série anual.
+Na aba **Análise**, os campos **Período (ano)** — ano inicial e final — aceitam qualquer ano da base. O cartão de prévia mostra quantos itens passariam antes de você clicar em **Aplicar**; o recorte é só uma das entradas do recálculo. A tela de **Tempo** usa todos os documentos do recorte para montar as bolhas de cada item ano a ano, enquanto **Picos** e **Comparar** também trabalham sobre a série anual.
 
 Para mudar a série temporal usada nas métricas do corpus, veja [Métricas do corpus](../analises/corpus). Para entender como o tempo colore o mapa, veja [Sobreposição e densidade](../conceitos/sobreposicao-densidade).

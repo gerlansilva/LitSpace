@@ -44,6 +44,8 @@ export default defineConfig({
         text: "Conceitos",
         items: [
           { text: "Documentos, itens e ligações", link: "/conceitos/documentos-itens-ligacoes" },
+          { text: "Elementos de uma rede: nó, aresta, grau", link: "/conceitos/elementos-rede" },
+          { text: "Famílias de análise e unidades", link: "/conceitos/analises-unidades" },
           { text: "Força e normalização", link: "/conceitos/forca-normalizacao" },
           { text: "Clusters", link: "/conceitos/clusters" },
           { text: "Layout: por que os itens ficam onde ficam", link: "/conceitos/layout" },
@@ -71,8 +73,10 @@ export default defineConfig({
         items: [
           { text: "Tempo e picos de atividade", link: "/analises/tempo-picos" },
           { text: "Qualidade dos clusters e itens-ponte", link: "/analises/qualidade-pontes" },
+          { text: "Mapa-múndi e colaboração", link: "/analises/mapa-mundi" },
           { text: "Comparar dois períodos", link: "/analises/comparar" },
           { text: "Métricas do corpus", link: "/analises/corpus" },
+          { text: "Tabela de itens e documentos", link: "/analises/tabela" },
         ],
       },
       {

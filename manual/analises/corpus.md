@@ -6,7 +6,7 @@ title: Métricas do corpus
 
 Antes de qualquer mapa, o corpus tem números próprios: quantos documentos, de que anos, em quais periódicos, com quantos autores e citações. A tela **Métricas do corpus** — no painel esquerdo ou pelo ícone de gráfico na barra do mapa — reúne esses números para você citar no texto junto com as figuras.
 
-O laboratório abaixo calcula as mesmas métricas sobre a amostra de 242 documentos. Troque entre documentos e citações na produção anual, passe o mouse sobre os anos e percorra os rankings.
+O laboratório abaixo calcula as mesmas métricas sobre a amostra de 242 documentos. Troque entre documentos e citações na produção anual, passe o mouse sobre os anos, percorra os rankings e mude a ordem, o mínimo de documentos e o topo. O mapa-múndi e o diagrama de cordas da colaboração têm laboratório próprio em [Mapa-múndi e colaboração](./mapa-mundi).
 
 <div class="lab">
   <p class="lab-intro">Laboratório ao vivo · 242 documentos da amostra Scopus</p>
@@ -29,20 +29,20 @@ Como as citações são as registradas na base no momento da exportação, os í
 
 ## Rankings
 
-A tela **Métricas** traz tabelas dos 10, 20, 50 ou 100 primeiros em cinco dimensões: **países**, **instituições**, **autores**, **periódicos** e **palavras-chave**. Cada linha pode ser ordenada por documentos, citações, citações por documento ou índice h, e mostra também o índice g e o período de publicação. Todas as tabelas podem ser exportadas em CSV.
+A tela **Métricas** traz tabelas dos 10, 20, 50 ou 100 primeiros em cinco dimensões: **instituições**, **países**, **autores**, **periódicos** e **palavras-chave**. Cada linha pode ser ordenada por documentos, citações, citações por documento ou índice h, e mostra também o índice g e o período de publicação. O filtro **Mín. docs** descarta unidades com menos de 1, 2, 3 ou 5 documentos. Todas as tabelas podem ser exportadas em CSV.
 
 - **Países e instituições** vêm das afiliações. Hoje só o Scopus traz esse campo; a instituição é reconhecida pelo nome (universidade, instituto etc.), então vale conferir variações do mesmo nome.
 - **Autores** dependem de como a base normaliza os nomes; homônimos e variantes de grafia podem inflar ou dividir contagens.
 - **Periódicos** vêm do campo de fonte (título do periódico ou evento).
 - **Palavras-chave** somam autor e índice, sem vocabulário, a menos que você aplique um.
 
-No laboratório, os rankings usam os documentos da amostra: a lista de periódicos, autores, palavras-chave, países e os documentos mais citados do recorte.
+No laboratório, os rankings usam os documentos da amostra: instituições, países, autores, periódicos, palavras-chave (com a lista de palavras-chave por ano, quando a aba está aberta) e os documentos mais citados do recorte, com link para o DOI. As abas do laboratório correspondem às do aplicativo.
 
 ## Colaboração
 
-A tela **Colaboração** desenha um diagrama de cordas entre países ou instituições: cada arco externo é uma unidade, e as fitas entre arcos são documentos em coautoria. A largura das fitas é o número de documentos em comum. O diagrama sai em PNG (1 ou 2 colunas, 300 dpi) ou SVG.
+A tela **Colaboração** desenha o **mapa-múndi** dos países (produção por país e arcos de coautoria) ou um **diagrama de cordas** entre países ou instituições: cada arco externo é uma unidade, e as fitas entre arcos são documentos em coautoria. A largura das fitas é o número de documentos em comum. As figuras saem em PNG (17 cm ou 8,5 cm, 300 dpi) ou SVG, e os pares de coautoria em CSV. Tudo isso tem laboratório ao vivo em [Mapa-múndi e colaboração](./mapa-mundi).
 
-Para o percentual de documentos com colaboração internacional, compare os documentos com mais de um país nas afiliações com os que têm país preenchido. No laboratório, esse percentual aparece nos números do topo.
+O indicador de **colaboração internacional** no topo conta os documentos com autores de mais de um país e divide pelo total de documentos do corpus carregado (não só pelos que têm país preenchido). Ele não corrige por documentos sem afiliação: se muitos registros não trazem países, leia o percentual como um piso.
 
 ## Mais citados
 
@@ -55,4 +55,4 @@ A lista dos documentos mais citados do corpus mostra título, autores, fonte, an
 - Citações e *ano* refletem a data de exportação da base.
 - Em amostras pequenas, um único artigo influencia muito os índices.
 
-Para ver o corpus ao longo do tempo em picos por item, veja [Tempo e picos](./tempo-picos). Para documentar o recorte e os números do mapa, veja [Exportar mapas, dados e receita](../exportar/exportar).
+Para ver o corpus ao longo do tempo em picos por item, veja [Tempo e picos](./tempo-picos). Para explorar os itens e documentos linha a linha, veja [Tabela de itens e documentos](./tabela). Para documentar o recorte e os números do mapa, veja [Exportar mapas, dados e receita](../exportar/exportar).

@@ -46,13 +46,17 @@ Com `a` e `b` documentos de cada item e `c` documentos em comum:
 
 Em coautoria, países, instituições e palavras-chave, cada documento contribui com `1 / k` para cada um dos `k` participantes, em vez de 1.
 
-## 3. Acoplamento bibliográfico e cocitação
+## 3. Citação, acoplamento e cocitação {#citacao-acoplamento-e-cocitacao}
 
-**Acoplamento bibliográfico** (Kessler, 1963). Os itens são os **documentos** do conjunto; a força do link entre dois documentos é o número de referências citadas em comum. São selecionados documentos com referências e ao menos o mínimo de citações (o corte só vale se a base traz citações), em ordem decrescente de citações, até o máximo de itens. Pesos: *Citações* e *Referências*. Pontuações: *Ano de publicação* e *Citações*. Rótulo: Sobrenome (ano), com o início do título quando há repetição.
+As três famílias usam as referências citadas pelos documentos, mas partem de objetos diferentes.
 
-**Cocitação** (Small, 1973). Os itens são as **referências citadas**; a força do link entre duas referências é o número de documentos do corpus que citam as duas. O peso é *Citações* (número de documentos do conjunto que citam a referência) e a pontuação é o *Ano médio dos documentos citantes*. Referências que também estão no corpus usam o rótulo do documento.
+**Citação direta.** Um documento do corpus cita outro documento do corpus quando o citado aparece na lista de referências do citante, reconhecido por identificador (OpenAlex), DOI em minúsculas ou título normalizado. Na unidade **Documentos**, cada item é um documento; a força entre dois documentos é 1 (um cita o outro), e o peso traz *Documentos*, *Citações* e *Citações no corpus* (quantos documentos do conjunto o citam). Nas unidades **Fontes**, **Autores**, **Instituições** e **Países**, cada item reúne os documentos daquela unidade, e a força entre duas unidades é o número de pares ordenados (citante, citado) entre documentos delas. Só entram documentos com referências; se nenhum documento do conjunto cita outro, a análise fica vazia.
 
-**Identidade das referências.** A chave de uma referência é o identificador do OpenAlex, o DOI em minúsculas ou o texto normalizado. Não há resolução de variantes de grafia entre referências em texto; grafias diferentes contam como distintas.
+**Acoplamento bibliográfico** (Kessler, 1963). Na unidade **Documentos**, os itens são os documentos do conjunto e a força do link entre dois documentos é o número de referências citadas em comum. São selecionados documentos com referências e ao menos o mínimo de citações (o corte só vale se a base traz citações), em ordem decrescente de citações, até o máximo de itens. Pesos: *Citações* e *Referências*. Pontuações: *Ano de publicação* e *Citações*. Rótulo: Sobrenome (ano), com o início do título quando há repetição. Nas unidades **Fontes**, **Autores**, **Instituições** e **Países**, o conjunto de referências de uma unidade é a união das referências dos seus documentos; a força entre duas unidades é o número de referências em comum, e o peso traz *Documentos* e *Referências*.
+
+**Cocitação** (Small, 1973). Na unidade **Referências**, os itens são as referências citadas; a força do link entre duas referências é o número de documentos do corpus que citam as duas. O peso é *Citações* (número de documentos do conjunto que citam a referência) e a pontuação é o *Ano médio dos documentos citantes*. Referências que também estão no corpus usam o rótulo do documento. Nas unidades **Fontes** e **Autores**, o item é a fonte ou o primeiro autor extraído do texto de cada referência; o peso é o número de documentos distintos do corpus que citam ao menos uma referência daquela unidade, e a força entre duas unidades é o número de documentos que citam referências de ambas.
+
+**Identidade das referências.** A chave de uma referência é o identificador do OpenAlex, o DOI em minúsculas ou o texto normalizado. Não há resolução de variantes de grafia entre referências em texto; grafias diferentes contam como distintas. Nas unidades agregadas, a chave da fonte ou do autor é a forma normalizada (minúsculas, sem acentos) do texto extraído.
 
 ## 4. Posicionamento (método VOS)
 
@@ -101,18 +105,31 @@ Detecção de rajadas de Kleinberg (2002). Para cada item, a série anual de doc
 
 Os documentos são divididos pelo ano de corte; cada período gera seu próprio mapa, com a mesma configuração do original e posicionamento e agrupamento independentes. Um item é "só no período A", "só no B" ou "nos dois" conforme aparece nos mapas. A posição não é comparável entre os dois mapas.
 
-## 9. Validação e limites
+## 9. Linha do tempo, mapa-múndi e diagramas
+
+**Linha do tempo.** Para cada item, conta-se quantos documentos do recorte o item tem em cada ano. Cada cluster vira uma faixa; entram até 14 itens por faixa (os de maior peso), ordenados pela primeira aparição e, no empate, pelo peso. O raio da bolha de um ano é `2,2 + 5,6 · √(n ÷ n_max)`, com `n` o número de documentos do item no ano e `n_max` o maior valor entre os itens exibidos. O traço horizontal vai do primeiro ao último ano com `n > 0`. O ano médio de publicação é outra pontuação — a média ponderada dos anos dos documentos do item — usada na sobreposição e nos detalhes.
+
+**Matriz de colaboração.** Para países ou instituições, cada documento soma 1 a cada par de unidades distintos presentes nas afiliações; a diagonal fica zerada. O seletor Top mantém as unidades com mais documentos. Cada par é o número de documentos em que as duas aparecem juntas.
+
+**Mapa-múndi.** Usa o mapa-base de 110 m (`world-atlas`, TopoJSON) projetado em Natural Earth. Cada país pintado tem cor proporcional à raiz quadrada do número de documentos, numa escala sequencial da paleta; países sem produção ficam no fundo neutro. Os arcos ligam os pares com colaboração acima do corte mínimo (`minPar`) e espessura proporcional à força. No modo automático escolhe-se o maior corte que deixa até 30 arcos; arcos abaixo do corte são omitidos e contados. Países pequenos recebem coordenadas manuais; os não encontrados no mapa-base são listados e ficam sem arco.
+
+**Diagrama de cordas.** Cada unidade ocupa um arco de comprimento proporcional a `max(documentos, soma de coautorias)`; cada fita entre duas unidades tem largura proporcional ao número de documentos em comum e é desenhada como uma curva de Bézier fechada. As cores vêm da paleta de clusters.
+
+**Métricas do corpus.** Índice h e índice g seguem as definições usuais (h-index de Hirsch; g-index de Egghe), calculados sobre os documentos do corpus. Citações por documento é a média aritmética das citações do conjunto. O crescimento anual é `(exp(slope) − 1) · 100`, com `slope` a regressão de `ln(documentos)` sobre o ano; a colaboração internacional é a fração de documentos com mais de um país nas afiliações.
+
+## 10. Validação e limites
 
 Os testes automatizados do projeto cobrem a leitura de cada formato, o agrupamento, o posicionamento (inclusive a comparação com o resultado do VOSviewer nos arquivos de exemplo), a extração de termos, a mesclagem, as chamadas às APIs (com respostas simuladas) e o acoplamento e a cocitação.
 
 Limites conhecidos:
 
-- O acoplamento e a cocitação foram validados com dados sintéticos e amostras pequenas de Scopus e Web of Science.
+- O acoplamento, a cocitação e a citação direta foram validados com dados sintéticos e amostras pequenas de Scopus e Web of Science.
 - A extração de termos em português ainda deixa passar algum ruído ("fora", "tela", "finalidade").
 - O mapa mostra só o maior conjunto conectado.
 - O índice de termos e o cargo de país/instituição dependem de como a base preenche as colunas.
+- No mapa-múndi, países sem correspondência no mapa-base ficam sem arco; o diagrama de cordas e o mapa usam só as unidades do Top escolhido, então os totais da figura podem ser menores que os do corpus.
 
-## 10. Referências
+## 11. Referências
 
 Conferir os dados bibliográficos antes de citar.
 

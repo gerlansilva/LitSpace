@@ -66,6 +66,21 @@ title: Manual interativo do LitSpace
         <strong>Tempo, picos, qualidade e comparação</strong>
         <span class="txt">Picos de Kleinberg, silhueta, itens-ponte e dois períodos lado a lado — tudo calculado na hora.</span>
       </a>
+      <a class="home-capitulo" href="./analises/mapa-mundi.html">
+        <span class="num">07 · Análises</span>
+        <strong>Mapa-múndi e colaboração</strong>
+        <span class="txt">Países pintados pela produção, arcos de coautoria e diagrama de cordas para países e instituições.</span>
+      </a>
+      <a class="home-capitulo" href="./conceitos/elementos-rede.html">
+        <span class="num">08 · Conceitos</span>
+        <strong>Elementos de uma rede</strong>
+        <span class="txt">Nó, aresta, grau, força total, caminho e componente — com laboratório para clicar em cada elemento.</span>
+      </a>
+      <a class="home-capitulo" href="./analises/tabela.html">
+        <span class="num">09 · Análises</span>
+        <strong>Tabela, clusters separados e métricas</strong>
+        <span class="txt">Itens e documentos linha a linha, um quadro por cluster e rankings com índices h e g.</span>
+      </a>
     </div>
   </section>
 </div>

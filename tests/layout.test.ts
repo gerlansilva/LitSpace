@@ -30,7 +30,7 @@ describe("layout (comparado com as coordenadas do VOSviewer)", () => {
     const n = m.itens.length;
     const ox = m.itens.map((i) => i.x!);
     const oy = m.itens.map((i) => i.y!);
-    const L = calcularLayout(n, m.links, { atracao: 2, repulsao: 1, inicios: 1, iteracoesMax: 800 });
+    const L = calcularLayout(n, m.links, { atracao: 2, repulsao: 1, inicios: 1, iteracoesMax: 800, compactar: false });
     const c = correlacaoDistancias(L.x, L.y, ox, oy);
     console.log("correlação das distâncias com o VOSviewer:", c.toFixed(4));
     expect(c).toBeGreaterThan(0.99);
@@ -41,7 +41,7 @@ describe("layout (comparado com as coordenadas do VOSviewer)", () => {
     const n = m.itens.length;
     const ox = m.itens.map((i) => i.x!);
     const oy = m.itens.map((i) => i.y!);
-    const L = calcularLayout(n, m.links, { atracao: 1, repulsao: 0, iteracoesMax: 300 });
+    const L = calcularLayout(n, m.links, { atracao: 1, repulsao: 0, iteracoesMax: 300, compactar: false });
     expect(correlacaoDistancias(L.x, L.y, ox, oy)).toBeLessThan(0.97);
   }, 60000);
 });

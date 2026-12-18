@@ -18,3 +18,20 @@ export function soMaiorConjunto(m: Mapa): Mapa {
   const links = m.links.filter((l) => novo.has(l.a) && novo.has(l.b)).map((l) => ({ ...l, a: novo.get(l.a)!, b: novo.get(l.b)! }));
   return { ...m, itens, links };
 }
+
+/** Remove itens sem nenhuma ligação (não dizem nada sobre a estrutura do mapa) e reindexa os links. */
+export function semIsolados(m: Mapa): Mapa {
+  const tem = new Set<number>();
+  for (const l of m.links) { tem.add(l.a); tem.add(l.b); }
+  if (tem.size === m.itens.length) return m;
+  const novo = new Map<number, number>();
+  const itens = m.itens.filter((_, i) => tem.has(i)).map((it, k) => { return { ...it, id: String(k + 1) }; });
+  m.itens.forEach((_, i) => { if (tem.has(i)) novo.set(i, novo.size); });
+  const links = m.links.map((l) => ({ ...l, a: novo.get(l.a)!, b: novo.get(l.b)! }));
+  return { ...m, itens, links };
+}
+
+/** Passo final dos mapas: só o maior conjunto conectado, ou todos os conjuntos com pelo menos duas ligações entre itens. */
+export function finalizarConjuntos(m: Mapa, soMaior?: boolean): Mapa {
+  return soMaior ? soMaiorConjunto(m) : semIsolados(m);
+}

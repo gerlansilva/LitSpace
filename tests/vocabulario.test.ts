@@ -40,12 +40,12 @@ describe("vocabulário", () => {
   });
   it("em palavras-chave e autores", () => {
     const regs = [
-      reg({ palavrasAutor: ["Statistics Education", "ruído"], autores: ["Silva, A.", "Silva, Ana"] }),
-      reg({ palavrasAutor: ["Educação Estatística", "ruído"], autores: ["Silva, Ana", "Souza, B."] }),
+      reg({ palavrasAutor: ["Statistics Education", "ruído", "mapas"], autores: ["Silva, A.", "Silva, Ana"] }),
+      reg({ palavrasAutor: ["Educação Estatística", "ruído", "mapas"], autores: ["Silva, Ana", "Souza, B."] }),
     ];
     const v = lerVocabulario("Educação Estatística#Statistics Education\nSilva, Ana#Silva, A.", "ruído");
     const k = mapaBibliografico(regs, { analise: "palavras-chave-autor", minOcorrencias: 1, maxItens: 20, vocabulario: v });
-    expect(k.itens.map((i) => i.rotulo)).toEqual(["educação estatística"]);
+    expect(k.itens.map((i) => i.rotulo.toLowerCase()).sort()).toEqual(["educação estatística", "mapas"]);
     const a = mapaBibliografico(regs, { analise: "coautoria", minOcorrencias: 1, maxItens: 20, vocabulario: v });
     expect(a.itens.find((i) => i.rotulo === "Silva, Ana")?.pesos["Documentos"]).toBe(2);
   });

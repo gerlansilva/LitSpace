@@ -44,7 +44,7 @@ export const OPCOES_PADRAO = (): OpcoesVisuais => ({
   forcaMinima: 0,
   linhasMax: 1000,
   linhasColoridas: true,
-  linhasCurvas: true,
+  linhasCurvas: false,
   halos: true,
   nomesCluster: false,
   linhasModo: "todas",

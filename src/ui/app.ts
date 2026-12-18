@@ -10,7 +10,7 @@ import { renderDetalhe, abrirTabela, pedirTexto, escolherMesclagem, abrirAjuda, 
 import { textoLeitura } from "./ajuda";
 import { abrirComparacao } from "./comparar";
 import { abrirClustersSeparados } from "./separados";
-import { aplicarOpcoes, carregarSessao, salvarSessao } from "./sessao";
+import { aplicarOpcoes, carregarSessao, salvarSessao, assinaturaMapa } from "./sessao";
 import { rotularClusters } from "../core/rotulos";
 import { montarBoasVindas } from "./boasvindas";
 import { criarProjeto, lerProjeto, pareceProjeto } from "./projeto";
@@ -259,7 +259,7 @@ export function iniciar(raiz: HTMLElement) {
     e.opcoes.pontuacao = m.nomesPontuacoes[0] ?? "";
     e.opcoes.coresCluster = new Map();
     e.nomesCluster = new Map();
-    if (sessao.mapa && sessao.mapa.arquivo === nome) {
+    if (sessao.mapa && sessao.mapa.arquivo === nome && sessao.mapa.assinatura === assinaturaMapa(m)) {
       try {
         e.nomesCluster = new Map(sessao.mapa.nomes.filter(([c, t]) => typeof c === "number" && typeof t === "string"));
         e.opcoes.coresCluster = new Map(sessao.mapa.cores.filter(([c, v]) => typeof c === "number" && Array.isArray(v) && v.length === 3));
@@ -626,7 +626,7 @@ export function iniciar(raiz: HTMLElement) {
         redesenhar();
       };
       corpo.append(
-        grupo(T.analise.layout, linha(T.analise.normalizacao, sel(Object.keys(norm), nomeNorm, (v) => (layoutOp.normalizacao = norm[v]))), linha(T.analise.atracao, num(layoutOp.atracao, 1, 20, 1, (v) => (layoutOp.atracao = v))), linha(T.analise.repulsao, num(layoutOp.repulsao, -9, 19, 1, (v) => (layoutOp.repulsao = v))), linha("Cálculo", sel(["Automático", "Exato (lento)", "Aproximado (rápido)"], layoutOp.aproximar === "auto" ? "Automático" : layoutOp.aproximar === "nunca" ? "Exato (lento)" : "Aproximado (rápido)", (v) => (layoutOp.aproximar = v.startsWith("Exato") ? "nunca" : v.startsWith("Aprox") ? "sempre" : "auto"))), botao(T.analise.padrao, () => { Object.assign(layoutOp, LAYOUT_PADRAO); montarEsquerda(); }), botao(T.analise.atualizarLayout, () => void atualizarLayout(), true, !e.mapa)),
+        grupo(T.analise.layout, linha(T.analise.normalizacao, sel(Object.keys(norm), nomeNorm, (v) => (layoutOp.normalizacao = norm[v]))), linha(T.analise.atracao, num(layoutOp.atracao, 1, 20, 1, (v) => (layoutOp.atracao = v))), linha(T.analise.repulsao, num(layoutOp.repulsao, -9, 19, 1, (v) => (layoutOp.repulsao = v))), linha("Cálculo", sel(["Automático", "Exato (lento)", "Aproximado (rápido)"], layoutOp.aproximar === "auto" ? "Automático" : layoutOp.aproximar === "nunca" ? "Exato (lento)" : "Aproximado (rápido)", (v) => (layoutOp.aproximar = v.startsWith("Exato") ? "nunca" : v.startsWith("Aprox") ? "sempre" : "auto"))), check("Compactar grupos distantes", layoutOp.compactar, (v) => (layoutOp.compactar = v)), botao(T.analise.padrao, () => { Object.assign(layoutOp, LAYOUT_PADRAO); montarEsquerda(); }), botao(T.analise.atualizarLayout, () => void atualizarLayout(), true, !e.mapa)),
         grupo(T.analise.agrupamento, linha(T.analise.resolucao, num(clusterOp.resolucao, 0, 10, 0.05, (v) => (clusterOp.resolucao = v))), linha(T.analise.tamanhoMin, num(clusterOp.tamanhoMinimo, 1, 1000, 1, (v) => (clusterOp.tamanhoMinimo = v))), check(T.analise.juntar, clusterOp.juntarPequenos, (v) => (clusterOp.juntarPequenos = v)), botao(T.analise.atualizarAgrupamento, () => { if (!e.mapa) return; guardar(); rodarAgrupamento(); montarStatus(); montarEsquerda(); redesenhar(); }, true, !e.mapa)),
         grupo("Histórico", botao("Desfazer", desfazer, false, !e.mapa || !passado.length), botao("Refazer", refazer, false, !e.mapa || !futuro.length)),
         grupo(T.analise.girar, linha(T.analise.graus, num(graus, -360, 360, 1, (v) => (graus = v))), botao(T.analise.girarBtn, () => girar((x, y) => rotacionar(x, y, graus))), botao(T.analise.espelharH, () => girar((x) => x.forEach((v, i) => (x[i] = -v))), false, !e.mapa), botao(T.analise.espelharV, () => girar((_, y) => y.forEach((v, i) => (y[i] = -v))), false, !e.mapa)),
@@ -668,7 +668,7 @@ export function iniciar(raiz: HTMLElement) {
 
   function abrirAssistente() {
     const op: OpcoesTermos = { ...TERMOS_PADRAO };
-    const bib = { analise: "palavras-chave" as Analise, minOcorrencias: 2, maxItens: 200, maxAutoresPorDoc: 25 };
+    const bib = { analise: "palavras-chave" as Analise, minOcorrencias: 2, maxItens: 200, maxAutoresPorDoc: 25, soMaior: false };
     const CHAVE_VOC = "litscape:vocabulario:v1";
     const voc = { apelidos: "", excluir: "" };
     try { Object.assign(voc, JSON.parse(localStorage.getItem(CHAVE_VOC) ?? "{}")); } catch { /* sem armazenamento */ }
@@ -711,7 +711,7 @@ export function iniciar(raiz: HTMLElement) {
         parametros.append(grupo(origem === "openalex" ? "Busca no OpenAlex" : "Busca no Crossref", ...campos));
       }
       if (formato !== "corpus" || online) {
-        parametros.append(grupo("Tipo de análise", linha("Análise", sel(Object.keys(NOMES), Object.keys(NOMES).find((k) => NOMES[k] === bib.analise)!, (v) => { bib.analise = NOMES[v]; desenharParametros(); })), linha(bib.analise === "acoplamento" ? "Citações mínimas por documento" : bib.analise === "cocitacao" ? "Citações mínimas por referência" : "Nº mínimo de ocorrências", num(bib.minOcorrencias, 0, 1000, 1, (v) => (bib.minOcorrencias = v))), linha("Nº máximo de itens", num(bib.maxItens, 10, 2000, 10, (v) => (bib.maxItens = v))), ...(bib.analise === "coautoria" ? [linha("Máx. de autores por documento", num(bib.maxAutoresPorDoc, 2, 500, 1, (v) => (bib.maxAutoresPorDoc = v)))] : [])));
+        parametros.append(grupo("Tipo de análise", linha("Análise", sel(Object.keys(NOMES), Object.keys(NOMES).find((k) => NOMES[k] === bib.analise)!, (v) => { bib.analise = NOMES[v]; desenharParametros(); })), linha(bib.analise === "acoplamento" ? "Citações mínimas por documento" : bib.analise === "cocitacao" ? "Citações mínimas por referência" : "Nº mínimo de ocorrências", num(bib.minOcorrencias, 0, 1000, 1, (v) => (bib.minOcorrencias = v))), linha("Nº máximo de itens", num(bib.maxItens, 10, 2000, 10, (v) => (bib.maxItens = v))), check("Manter só o maior conjunto conectado", bib.soMaior, (v) => (bib.soMaior = v)), ...(bib.analise === "coautoria" ? [linha("Máx. de autores por documento", num(bib.maxAutoresPorDoc, 2, 500, 1, (v) => (bib.maxAutoresPorDoc = v)))] : [])));
       }
       if (bib.analise !== "acoplamento" && bib.analise !== "cocitacao") {
         const rot = (t: string) => { const d = h("div", { class: "dica" }, t); return d; };
@@ -962,6 +962,7 @@ export function iniciar(raiz: HTMLElement) {
     gerarSvg,
     gerarPng,
     criarDeRegistros: (regs: Registro[], analise: Analise, nome: string) => definirMapa(mapaBibliografico(regs, { analise, minOcorrencias: 1, maxItens: 60, termos: { ...TERMOS_PADRAO, idioma: "pt", minOcorrencias: 2 } } as never), nome),
+    criarDeBib: (texto: string, analise: Analise, nome: string, min = 1, max = 100) => definirMapa(mapaBibliografico(lerRegistros(texto, detectarFormato(texto)), { analise, minOcorrencias: min, maxItens: max, termos: { ...TERMOS_PADRAO, idioma: "pt", minOcorrencias: 2 } } as never), nome),
     criarDeTexto: (t: string, nome: string) => definirMapa(mapaDeTermos(lerDocumentos(t), { idioma: "en" }), nome),
   };
 }

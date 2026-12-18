@@ -18,6 +18,7 @@ export function llr(k1: number, n1: number, k2: number, n2: number): number {
 
 const palavras = (rotulo: string) => [...new Set(tokenizar(rotulo).filter((t) => t.length >= 3 && !/^\d+$/.test(t)).map((t) => lema(t, "en")))];
 
+const GENERICAS = new Set("analysis study studies paper article research approach results result model models case cases use using based work works role effect effects teaching learning education".split(" ").filter((w) => !["teaching", "learning", "education"].includes(w)).concat("estudo artigo pesquisa análise resultado resultados trabalho estudio análisis investigación".split(" ")));
 const norm = (t: string) => " " + t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim() + " ";
 
 /**
@@ -40,7 +41,7 @@ function rotularPorDocumentos(m: Mapa): Map<number, string> | null {
   }
   if (ligados < Math.max(3, m.itens.length * 0.3)) return null;
 
-  const termosDoc = regs.map((r) => [...new Set(candidatos([r.titulo, ...r.palavrasAutor, ...r.palavrasIndice, r.resumo].join(". "), { idioma: "en", maxPalavras: 2 }).map((t) => lema(t, "en")).filter((t) => t.length >= 4 && !/^\d/.test(t)))]);
+  const termosDoc = regs.map((r) => [...new Set(candidatos([r.titulo, ...r.palavrasAutor, ...r.palavrasIndice, r.resumo].join(". "), { idioma: "en", maxPalavras: 2 }).map((t) => lema(t, "en")).filter((t) => t.length >= 4 && !/^\d/.test(t) && !GENERICAS.has(t)))]);
   const df = new Map<string, number>();
   for (const ts of termosDoc) for (const t of ts) df.set(t, (df.get(t) ?? 0) + 1);
 
@@ -77,9 +78,18 @@ function rotularPorDocumentos(m: Mapa): Map<number, string> | null {
   return saida.size ? saida : null;
 }
 
+/** Mapas de autores, periódicos etc.: as palavras dos rótulos quase nunca se repetem entre itens. */
+function ehMapaDeNomes(m: Mapa): boolean {
+  const freq = new Map<string, number>();
+  for (const i of m.itens) for (const p of palavras(i.rotulo)) freq.set(p, (freq.get(p) ?? 0) + 1);
+  const repetidas = [...freq.values()].filter((v) => v >= 2).length;
+  return freq.size === 0 || repetidas / freq.size < 0.15;
+}
+
 export function rotularClusters(m: Mapa): Map<number, string> {
-  const porDocs = rotularPorDocumentos(m);
   const saida = rotularPorItens(m);
+  if (ehMapaDeNomes(m)) return saida;
+  const porDocs = rotularPorDocumentos(m);
   if (porDocs) for (const [c, t] of porDocs) saida.set(c, t);
   return saida;
 }

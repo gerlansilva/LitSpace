@@ -89,6 +89,40 @@ export function vizinhos(mapa: Mapa, i: number): Set<number> {
   return s;
 }
 
+
+type Pt = [number, number];
+
+/** Envoltória convexa (monotone chain). */
+function casco(pts: Pt[]): Pt[] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const cruz = (o: Pt, a: Pt, b: Pt) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const baixo: Pt[] = [];
+  for (const q of p) { while (baixo.length >= 2 && cruz(baixo[baixo.length - 2], baixo[baixo.length - 1], q) <= 0) baixo.pop(); baixo.push(q); }
+  const cima: Pt[] = [];
+  for (const q of [...p].reverse()) { while (cima.length >= 2 && cruz(cima[cima.length - 2], cima[cima.length - 1], q) <= 0) cima.pop(); cima.push(q); }
+  return baixo.slice(0, -1).concat(cima.slice(0, -1));
+}
+
+/** Uma única área suave por cluster (contorno arredondado ao redor dos itens), em vez de um disco por item. */
+function desenharAreaCluster(ctx: CanvasRenderingContext2D, pts: Pt[], folga: number, cor: RGB, escuro: boolean) {
+  const anel: Pt[] = [];
+  for (const [x, y] of pts) for (let k = 0; k < 10; k++) { const t = (k / 10) * 2 * Math.PI; anel.push([x + folga * Math.cos(t), y + folga * Math.sin(t)]); }
+  const h = casco(anel);
+  if (h.length < 3) return;
+  ctx.beginPath();
+  const m = (i: number): Pt => { const a = h[i % h.length], b = h[(i + 1) % h.length]; return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; };
+  const ini = m(h.length - 1);
+  ctx.moveTo(ini[0], ini[1]);
+  for (let i = 0; i < h.length; i++) { const f = m(i); ctx.quadraticCurveTo(h[i][0], h[i][1], f[0], f[1]); }
+  ctx.closePath();
+  ctx.fillStyle = css(cor, escuro ? 0.16 : 0.12);
+  ctx.fill();
+  ctx.strokeStyle = css(cor, escuro ? 0.45 : 0.35);
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+}
+
 export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geometria) {
   const { mapa, opcoes: o, aba } = e;
   if (!mapa) return;
@@ -115,21 +149,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
       const idx = mapa.itens.map((_, i) => i).filter((i) => mapa.itens[i].cluster === c && pos[i]);
       if (idx.length < 2) continue;
       const cor = corCluster(c, o.coresCluster);
-      if (typeof (ctx as unknown as { drawImage?: unknown }).drawImage === "function" && typeof document !== "undefined") {
-        const cv = document.createElement("canvas");
-        cv.width = g.largura; cv.height = g.altura;
-        const k = cv.getContext("2d")!;
-        k.fillStyle = "#000";
-        for (const i of idx) { k.beginPath(); k.arc(pos[i]![0], pos[i]![1], raioH * (0.7 + 0.6 * nrm[i]), 0, Math.PI * 2); k.fill(); }
-        k.globalCompositeOperation = "source-in";
-        k.fillStyle = css(cor, o.fundoPreto ? 0.14 : 0.11);
-        k.fillRect(0, 0, g.largura, g.altura);
-        ctx.drawImage(cv, 0, 0, g.largura, g.altura);
-      } else {
-        // exportação SVG: discos translúcidos (sobreposição fica um pouco mais escura)
-        ctx.fillStyle = css(cor, o.fundoPreto ? 0.07 : 0.06);
-        for (const i of idx) { ctx.beginPath(); ctx.arc(pos[i]![0], pos[i]![1], raioH * (0.7 + 0.6 * nrm[i]), 0, Math.PI * 2); ctx.fill(); }
-      }
+      desenharAreaCluster(ctx, idx.map((i) => pos[i]!), raioH * 0.62, cor, o.fundoPreto);
     }
   }
 
@@ -158,8 +178,8 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
       ? mesmo ? cores[l.a] : o.fundoPreto ? [170, 170, 170] : [140, 140, 140]
       : o.fundoPreto ? [200, 200, 200] : [120, 120, 120];
     const rel = Math.sqrt(l.forca / forcaMax);
-    ctx.strokeStyle = css(cor, dentro ? (viz ? 0.85 : o.linhasColoridas ? (mesmo ? 0.4 : 0.16) : 0.3) : 0.04);
-    ctx.lineWidth = (0.4 + o.variacaoLinha * 2.2 * rel) * Math.max(0.5, o.escala);
+    ctx.strokeStyle = css(cor, dentro ? (viz ? 0.9 : o.linhasColoridas ? (mesmo ? 0.62 : 0.3) : 0.45) : 0.05);
+    ctx.lineWidth = (1.1 + o.variacaoLinha * 4.2 * rel) * Math.max(0.6, o.escala);
     ctx.beginPath();
     ctx.moveTo(pa[0], pa[1]);
     if (o.linhasCurvas) {
@@ -176,7 +196,7 @@ export function desenharRede(ctx: CanvasRenderingContext2D, e: Estado, g: Geomet
   const ordem = mapa.itens.map((_, i) => i).filter((i) => pos[i]).sort((a, b) => nrm[b] - nrm[a]);
   for (const i of [...ordem].reverse()) {
     const p = pos[i]!;
-    const r = (aba === "sobreposicao" ? 5 + 9 * nrm[i] : 2.5 + 8 * nrm[i]) * o.escala * o.tamanhoItem;
+    const r = (aba === "sobreposicao" ? 5 + 9 * nrm[i] : 4 + 11 * nrm[i]) * o.escala * o.tamanhoItem;
     if (o.formaItem === "circulos") {
       ctx.globalAlpha = visivel(i) ? 1 : 0.15;
       ctx.fillStyle = css(cores[i], 0.78);

@@ -1,5 +1,5 @@
 import type { Item, Link, Mapa } from "./tipos";
-import { soMaiorConjunto } from "./componentes";
+import { finalizarConjuntos } from "./componentes";
 import { aplicarVocabulario, type Vocabulario } from "./vocabulario";
 
 export interface OpcoesTermos {
@@ -13,6 +13,8 @@ export interface OpcoesTermos {
   maxItens?: number;
   /** apelidos e exclusões do usuário */
   vocabulario?: Vocabulario;
+  /** mantém só o maior conjunto conectado (padrão: manter todos) */
+  soMaior?: boolean;
 }
 
 export const TERMOS_PADRAO: OpcoesTermos = { idioma: "pt", minOcorrencias: 3, fracao: 0.6, contagem: "binaria", maxPalavras: 3 };
@@ -21,7 +23,8 @@ const EN = "a about above after again all also am an and any are as at be becaus
 const PT = "a o as os um uma uns umas de do da dos das em no na nos nas por para com sem sob sobre entre até após ante e ou mas que se como quando onde qual quais quem cujo cuja seu sua seus suas meu minha nosso nossa este esta estes estas esse essa esses essas isso isto aquele aquela aquilo ao aos à às pelo pela pelos pelas há ser são foi era é mais menos muito muitos muita muitas também já não sim só então assim ainda mesmo mesma outros outras outro outra cada todo toda todos todas sua pode podem deve devem foram sendo ter tem têm tinha partir através pois porque porém contudo entretanto neste nesta nestes nestas deste desta destes destas dele dela deles delas num numa forma maneira problema diferentes diversos vários várias muitos fim caso casos número números tipo tipos parte partes principal principais importante importantes grande grandes pequeno pequena primeiro segundo terceiro novo nova novos novas dois duas três quatro cinco além aqui ali lá mediante sobretudo apenas bem melhor pior durante conforme segundo mediante quanto quantos tanto tantos tal tais qualquer quaisquer algum alguma alguns algumas nenhum nenhuma tudo nada algo alguém ninguém outrem próprio própria próprios próprias dessa desse dessas desses nessa nesse nessas nesses disso nisso neste desta aquele aquela aqueles aquelas sendo sido estar estão está estava foram será serão seja sejam fazer faz fazem feito feita feitos feitas buscar busca busca busca visa visam visando permite permitem possibilita ocorre ocorrem apresenta apresentam apresentado apresentada trata tratam aborda abordam traz trazem enfoque fato elemento momentos momento texto textos central aspectos aspecto contexto diante longo estabelecer favorecem envolvidos fins meio meios objetivo objetivos buscou propõem".split(" ");
 
 // bases reais misturam português e inglês: as duas listas valem nos dois idiomas
-const TODAS = new Set([...EN, ...PT, ..."enquanto pretende crescente segunda article articles aim paper study with that this from for and the was how can are been has have not but its their these those were which there also into our out than then when where while who why will would about between through using used both such".split(" ")]);
+const ES = "el la los las un una unos unas del al y o u e ni que en con por para sin sobre entre desde hasta como más menos muy se su sus lo le les mi mis tu tus nos este esta estos estas ese esa esos esas aquel aquella es son fue fueron ser está están han ha hay tiene tienen también pero sino cuando donde quien cual cuales cada todo todos toda todas otro otra otros otras mismo misma así entonces porque ya aún solo sólo través durante después antes dos tres uno puede pueden partir través cómo qué mediante acerca respecto mediante resumen artículo articulo abstract relime nine seven french mexican hence today ongoing twelve rather appear resulted drawn look insight periodic incorporated convention".split(" ");
+const TODAS = new Set([...EN, ...PT, ...ES, ..."enquanto pretende crescente segunda article articles aim paper study with that this from for and the was how can are been has have not but its their these those were which there also into our out than then when where while who why will would about between through using used both such".split(" ")]);
 export const PARADAS: Record<string, Set<string>> = { en: TODAS, pt: TODAS };
 
 /** Chave de agrupamento singular/plural (aproximada). */
@@ -207,5 +210,6 @@ export function mapaDeTermos(docs: string[], opcoes: Partial<OpcoesTermos> = {},
     if (cit !== undefined) pont["Citações médias"] = cit;
     return { id: String(i + 1), rotulo: t.termo, pesos: { [nomePeso]: t.ocorrencias }, pontuacoes: pont, docs: t.docs };
   });
-  return soMaiorConjunto({ itens, links: r.links, nomesPesos: [nomePeso], nomesPontuacoes: [...new Set(itens.flatMap((i) => Object.keys(i.pontuacoes)))] });
+  const mapa = { itens, links: r.links, nomesPesos: [nomePeso], nomesPontuacoes: [...new Set(itens.flatMap((i) => Object.keys(i.pontuacoes)))] };
+  return finalizarConjuntos(mapa, opcoes.soMaior);
 }

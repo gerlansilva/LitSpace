@@ -17,11 +17,13 @@ export interface OpcoesLayout {
   semente: number;
   /** "auto": usa a versão aproximada (Barnes-Hut + atração esparsa) quando n > 400; "sempre"/"nunca" forçam. */
   aproximar: "auto" | "sempre" | "nunca";
+  /** Traz para perto os grupos ligados por links fracos e encaixa os conjuntos desconectados lado a lado. */
+  compactar: boolean;
 }
 
 export const LAYOUT_PADRAO: OpcoesLayout = {
   atracao: 2,
-  repulsao: 1,
+  repulsao: 0,
   normalizacao: "forca-associacao",
   inicios: 1,
   iteracoesMax: 1000,
@@ -30,6 +32,7 @@ export const LAYOUT_PADRAO: OpcoesLayout = {
   convergenciaPasso: 0.001,
   semente: 0,
   aproximar: "auto",
+  compactar: true,
 };
 
 /** Acima deste número de itens o modo "auto" usa a versão aproximada. */
@@ -288,8 +291,8 @@ export function normalizarCoordenadas(x: Float64Array, y: Float64Array): void {
   if (f > 0) for (let i = 0; i < n; i++) (x[i] /= f), (y[i] /= f);
 }
 
-/** Calcula o posicionamento (layout) pela técnica de minimização de energia. */
-export function calcularLayout(n: number, links: Link[], opcoes: Partial<OpcoesLayout> = {}) {
+/** Posicionamento de um único conjunto conectado, pela técnica de minimização de energia. */
+function layoutBase(n: number, links: Link[], opcoes: Partial<OpcoesLayout> = {}) {
   const o = { ...LAYOUT_PADRAO, ...opcoes };
   if (o.repulsao >= o.atracao) throw new Error("A repulsão deve ser menor que a atração.");
   const aprox = o.aproximar === "sempre" || (o.aproximar === "auto" && n > LIMITE_EXATO);
@@ -349,4 +352,78 @@ export function rotacionar(x: Float64Array, y: Float64Array, graus: number): voi
     y[i] = x[i] * sn + y[i] * c;
     x[i] = nx;
   }
+}
+
+
+/** Traz para perto os itens muito afastados do centro (grupos ligados por links fracos), sem mudar a direção em que estão. */
+export function comprimirDistantes(x: Float64Array, y: Float64Array, fator = 0.3): void {
+  const n = x.length;
+  if (n < 12) return;
+  const med = (v: Float64Array) => { const o = [...v].sort((a, b) => a - b); return o[Math.floor(o.length / 2)]; };
+  const cx = med(x), cy = med(y);
+  const r = Array.from({ length: n }, (_, i) => Math.hypot(x[i] - cx, y[i] - cy));
+  const R = [...r].sort((a, b) => a - b)[Math.floor(n * 0.65)];
+  if (R <= 0) return;
+  for (let i = 0; i < n; i++) {
+    if (r[i] <= R) continue;
+    const novo = R + (r[i] - R) * fator;
+    const k = novo / r[i];
+    x[i] = cx + (x[i] - cx) * k;
+    y[i] = cy + (y[i] - cy) * k;
+  }
+}
+
+/** Calcula o posicionamento (layout): cada conjunto conectado é posicionado à parte e depois todos são encaixados lado a lado. */
+export function calcularLayout(n: number, links: Link[], opcoes: Partial<OpcoesLayout> = {}) {
+  const o = { ...LAYOUT_PADRAO, ...opcoes };
+  if (o.repulsao >= o.atracao) throw new Error("A repulsão deve ser menor que a atração.");
+  if (!o.compactar) { const r = layoutBase(n, links, o); return { x: r.x, y: r.y, energia: r.energia }; }
+  const pai = Array.from({ length: n }, (_, i) => i);
+  const raiz = (a: number): number => (pai[a] === a ? a : (pai[a] = raiz(pai[a])));
+  for (const l of links) if (l.forca > 0) pai[raiz(l.a)] = raiz(l.b);
+  const grupos = new Map<number, number[]>();
+  for (let i = 0; i < n; i++) { const r = raiz(i); (grupos.get(r) ?? grupos.set(r, []).get(r)!).push(i); }
+  const x = new Float64Array(n), y = new Float64Array(n);
+  if (grupos.size <= 1) {
+    const r = layoutBase(n, links, o);
+    comprimirDistantes(r.x, r.y);
+    normalizarCoordenadas(r.x, r.y);
+    return { x: r.x, y: r.y, energia: r.energia };
+  }
+  type Comp = { idx: number[]; px: Float64Array; py: Float64Array; w: number; h: number; ox: number; oy: number };
+  const comps: Comp[] = [];
+  let energiaTotal = 0;
+  const folga = 0.25;
+  const unicos: number[] = [];
+  for (const idx of [...grupos.values()].sort((a, b) => b.length - a.length)) {
+    if (idx.length === 1) { unicos.push(idx[0]); continue; }
+    const local = new Map(idx.map((g, k) => [g, k]));
+    const ls = links.filter((l) => local.has(l.a)).map((l) => ({ ...l, a: local.get(l.a)!, b: local.get(l.b)! }));
+    const r = layoutBase(idx.length, ls, o);
+    energiaTotal += r.energia;
+    comprimirDistantes(r.x, r.y);
+    const x0 = Math.min(...r.x), x1 = Math.max(...r.x), y0 = Math.min(...r.y), y1 = Math.max(...r.y);
+    comps.push({ idx, px: r.x.map((v) => v - x0), py: r.y.map((v) => v - y0), w: x1 - x0 + folga, h: y1 - y0 + folga, ox: 0, oy: 0 });
+  }
+  // itens sem ligações: um bloco compacto em grade
+  if (unicos.length) {
+    const cols = Math.max(1, Math.ceil(Math.sqrt(unicos.length * 1.6)));
+    const passo = 0.38;
+    const linhas = Math.ceil(unicos.length / cols);
+    comps.push({ idx: unicos, px: Float64Array.from(unicos, (_, k) => (k % cols) * passo), py: Float64Array.from(unicos, (_, k) => Math.floor(k / cols) * passo), w: (Math.min(cols, unicos.length) - 1) * passo + folga, h: (linhas - 1) * passo + folga, ox: 0, oy: 0 });
+  }
+  // encaixe em prateleiras (linhas), do mais alto ao mais baixo, buscando um conjunto de proporção próxima de 3:2
+  const ordem = [...comps].sort((a, b) => b.h - a.h);
+  const area = ordem.reduce((t, c) => t + c.w * c.h, 0);
+  const largMax = Math.max(Math.sqrt(area * 2.2), ...ordem.map((c) => c.w * 1.3));
+  let cx = 0, cy = 0, alturaLinha = 0;
+  for (const c of ordem) {
+    if (cx > 0 && cx + c.w > largMax) { cx = 0; cy += alturaLinha; alturaLinha = 0; }
+    c.ox = cx; c.oy = cy;
+    cx += c.w;
+    alturaLinha = Math.max(alturaLinha, c.h);
+  }
+  for (const c of comps) c.idx.forEach((g, k) => { x[g] = c.ox + c.px[k] + folga / 2; y[g] = c.oy + c.py[k] + folga / 2; });
+  normalizarCoordenadas(x, y);
+  return { x, y, energia: energiaTotal };
 }

@@ -2,6 +2,12 @@
 
 ## Não lançado
 
+- Redes mais legíveis: grupos desconectados são posicionados à parte e encaixados lado a lado; grupos ligados por links fracos são trazidos para perto (opção "Compactar grupos distantes"); repulsão padrão 0, como no VOSviewer; área única e suave por cluster no lugar de um disco por item; linhas retas, mais grossas e mais visíveis; itens maiores.
+- Mapas mantêm todos os conjuntos conectados (itens sem nenhuma ligação saem); a opção "Manter só o maior conjunto conectado" volta ao comportamento anterior.
+- Scopus CSV: autores lidos pela coluna "Author full names" (ou separados por vírgula depois da inicial), o que corrige a coautoria.
+- Nomes e cores de cluster só são restaurados da sessão se o mapa for o mesmo (e não só o nome do arquivo).
+- Termos: palavras vazias em espanhol e ruídos comuns de resumos.
+
 - Nomes automáticos de cluster: palavra mais distintiva do cluster por razão de verossimilhança (LLR), nomeando pelo item mais forte que a contém; em mapas de autores ou periódicos, pelos itens mais fortes. Quando o mapa vem de documentos (CSV, RIS, OpenAlex), o LLR usa títulos, palavras-chave e resumos dos documentos por trás de cada cluster. Aplicados ao abrir um mapa sem nomes e pelo botão "Nomear clusters automaticamente".
 - Tela inicial com logo, atalhos (criar, abrir, exemplo) e créditos; reaberta em Arquivo > "Tela inicial e créditos".
 - Arquivo de projeto `.litscape`: salva e reabre mapa, renomeações, mesclagens, nomes e cores de cluster e opções.

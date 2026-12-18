@@ -9,7 +9,7 @@ export interface Sessao {
   opcoes?: Record<string, unknown>;
   daltonismo?: boolean;
   paleta?: string;
-  mapa?: { arquivo: string; nomes: [number, string][]; cores: [number, RGB][] };
+  mapa?: { arquivo: string; assinatura?: string; nomes: [number, string][]; cores: [number, RGB][] };
 }
 
 export function carregarSessao(): Sessao {
@@ -37,7 +37,7 @@ export function salvarSessao(e: Estado) {
     const opcoes: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(e.opcoes)) if (!IGNORAR.has(k)) opcoes[k] = v;
     const s: Sessao = { opcoes, daltonismo: paletaAtiva.daltonismo, paleta: paletaAtiva.nome };
-    if (e.mapa) s.mapa = { arquivo: e.nomeArquivo, nomes: [...e.nomesCluster.entries()], cores: [...e.opcoes.coresCluster.entries()] };
+    if (e.mapa) s.mapa = { arquivo: e.nomeArquivo, assinatura: assinaturaMapa(e.mapa), nomes: [...e.nomesCluster.entries()], cores: [...e.opcoes.coresCluster.entries()] };
     else {
       const ant = carregarSessao();
       if (ant.mapa) s.mapa = ant.mapa;
@@ -46,4 +46,9 @@ export function salvarSessao(e: Estado) {
   } catch {
     /* armazenamento indisponível: ignora */
   }
+}
+
+/** Identifica o conteúdo do mapa (não só o nome do arquivo), para só restaurar nomes e cores de clusters do mesmo mapa. */
+export function assinaturaMapa(m: { itens: { rotulo: string }[] }): string {
+  return `${m.itens.length}:${m.itens.slice(0, 5).map((i) => i.rotulo).join("|")}`;
 }

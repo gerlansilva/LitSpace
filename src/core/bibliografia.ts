@@ -23,6 +23,8 @@ export interface Registro {
   /** Países e instituições das afiliações (sem repetição). */
   paises?: string[];
   instituicoes?: string[];
+  /** Tipo do documento (artigo, revisão, trabalho em evento…), em português. */
+  tipo?: string;
 }
 
 export type FormatoBib = "scopus-csv" | "wos-tab" | "ris" | "corpus";
@@ -66,6 +68,17 @@ const dividirAutores = (s: string | undefined) => {
   const partes = t.includes(";") ? t.split(/;\s*/) : t.split(/(?<=\.),\s+/);
   return partes.map((x) => x.replace(/\s*\(\d{6,}\)\s*$/, "").trim()).filter(Boolean);
 };
+const TIPOS: Record<string, string> = {
+  article: "Artigo", "journal-article": "Artigo", jour: "Artigo", review: "Revisão", "conference paper": "Trabalho em evento", "proceedings paper": "Trabalho em evento", "proceedings-article": "Trabalho em evento", conf: "Trabalho em evento", cpaper: "Trabalho em evento",
+  "conference review": "Revisão de evento", "book chapter": "Capítulo de livro", "book-chapter": "Capítulo de livro", chap: "Capítulo de livro", book: "Livro", editorial: "Editorial", "editorial material": "Editorial", letter: "Carta", note: "Nota", "short survey": "Breve revisão",
+  erratum: "Errata", "data paper": "Artigo de dados", retracted: "Retratado", dissertation: "Tese ou dissertação", thesis: "Tese ou dissertação", thes: "Tese ou dissertação", preprint: "Preprint", dataset: "Dados", report: "Relatório", rprt: "Relatório", "early access": "Acesso antecipado",
+};
+/** Tipo de documento em português a partir do rótulo da base (Scopus "Conference Paper", WoS "Article; Proceedings Paper", RIS "JOUR", OpenAlex "article"…). */
+export function normalizarTipo(s: string | undefined): string | undefined {
+  const t = (s ?? "").split(/;/)[0].trim();
+  if (!t) return undefined;
+  return TIPOS[t.toLowerCase()] ?? (t.length > 1 ? t.charAt(0).toUpperCase() + t.slice(1) : t);
+}
 const numero = (s: string | undefined) => { const n = parseInt((s ?? "").replace(/\D/g, ""), 10); return Number.isFinite(n) ? n : undefined; };
 
 function lerTabela(linhas: string[][], campos: Record<string, string[]>): Registro[] {
@@ -84,6 +97,7 @@ function lerTabela(linhas: string[][], campos: Record<string, string[]>): Regist
     ano: numero(g(l, "ano")),
     citacoes: numero(g(l, "citacoes")),
     doi: (g(l, "doi") ?? "").trim().replace(/^https?:\/\/(dx\.)?doi\.org\//i, "") || undefined,
+    tipo: normalizarTipo(g(l, "tipo")),
     referencias: g(l, "refs") ? g(l, "refs")!.split(/;\s+/).map((x) => x.trim()).filter(Boolean) : undefined,
   }; });
 }
@@ -91,14 +105,14 @@ function lerTabela(linhas: string[][], campos: Record<string, string[]>): Regist
 export function lerScopusCsv(texto: string): Registro[] {
   const linhas = lerCsv(texto);
   const temNomesCompletos = linhas[0]?.some((c) => /^author full names$/i.test(c.trim().replace(/^﻿/, "")));
-  return lerTabela(linhas, { titulo: ["Title"], resumo: ["Abstract"], autores: temNomesCompletos ? ["Author full names"] : ["Authors"], kwAutor: ["Author Keywords"], kwIndice: ["Index Keywords"], afil: ["Affiliations"], fonte: ["Source title"], ano: ["Year"], citacoes: ["Cited by"], doi: ["DOI"], refs: ["References"] });
+  return lerTabela(linhas, { titulo: ["Title"], resumo: ["Abstract"], autores: temNomesCompletos ? ["Author full names"] : ["Authors"], kwAutor: ["Author Keywords"], kwIndice: ["Index Keywords"], afil: ["Affiliations"], fonte: ["Source title"], ano: ["Year"], citacoes: ["Cited by"], doi: ["DOI"], refs: ["References"], tipo: ["Document Type"] });
 }
 
 export function lerWosTab(texto: string): Registro[] {
   const linhas = texto.replace(/^﻿/, "").split(/\r?\n/).filter((l) => l.length).map((l) => l.split("\t"));
   const i = linhas.findIndex((l) => l.includes("TI") && l.includes("AU"));
   if (i < 0) throw new Error("Cabeçalho do arquivo da Web of Science não encontrado (esperadas as colunas AU e TI).");
-  return lerTabela(linhas.slice(i), { titulo: ["TI"], resumo: ["AB"], autores: ["AU", "AF"], kwAutor: ["DE"], kwIndice: ["ID"], fonte: ["SO"], ano: ["PY"], citacoes: ["TC", "Z9"], doi: ["DI"], refs: ["CR"] });
+  return lerTabela(linhas.slice(i), { titulo: ["TI"], resumo: ["AB"], autores: ["AU", "AF"], kwAutor: ["DE"], kwIndice: ["ID"], fonte: ["SO"], ano: ["PY"], citacoes: ["TC", "Z9"], doi: ["DI"], refs: ["CR"], tipo: ["DT"] });
 }
 
 /** WoS "texto simples": linhas com tag de 2 letras; continuação começa com 3 espaços; ER fecha o registro. */
@@ -110,7 +124,7 @@ export function lerWosTags(texto: string): Registro[] {
     if (!Object.keys(campos).length) return;
     const j = (t: string) => (campos[t] ?? []).join(" ");
     const lista = (t: string) => (campos[t] ?? []).join("; ").split(/;\s*/).map((x) => x.trim()).filter(Boolean);
-    regs.push({ titulo: j("TI"), resumo: j("AB"), autores: campos["AU"] ?? [], palavrasAutor: lista("DE"), palavrasIndice: lista("ID"), fonte: j("SO"), ano: numero(j("PY")), citacoes: numero(j("TC") || j("Z9")), referencias: campos["CR"]?.length ? campos["CR"].map((x) => x.trim()).filter(Boolean) : undefined });
+    regs.push({ titulo: j("TI"), resumo: j("AB"), autores: campos["AU"] ?? [], palavrasAutor: lista("DE"), palavrasIndice: lista("ID"), fonte: j("SO"), ano: numero(j("PY")), citacoes: numero(j("TC") || j("Z9")), tipo: normalizarTipo(j("DT")), referencias: campos["CR"]?.length ? campos["CR"].map((x) => x.trim()).filter(Boolean) : undefined });
     campos = {};
   };
   for (const lin of texto.replace(/^\uFEFF/, "").split(/\r?\n/)) {
@@ -133,7 +147,7 @@ export function lerRis(texto: string): Registro[] {
     const m = /^([A-Z][A-Z0-9]) {2}- ?(.*)$/.exec(lin);
     if (!m) continue;
     const [, tag, v] = m;
-    if (tag === "TY") r = { titulo: "", resumo: "", autores: [], palavrasAutor: [], palavrasIndice: [], fonte: "" };
+    if (tag === "TY") r = { titulo: "", resumo: "", autores: [], palavrasAutor: [], palavrasIndice: [], fonte: "", tipo: normalizarTipo(v) };
     else if (!r) continue;
     else if (tag === "ER") { regs.push(r); r = null; }
     else if (tag === "TI" || tag === "T1") r.titulo ||= v;

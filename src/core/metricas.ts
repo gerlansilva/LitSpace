@@ -1,6 +1,6 @@
 import type { Registro } from "./bibliografia";
 
-export type Dimensao = "paises" | "instituicoes" | "autores" | "periodicos" | "palavras";
+export type Dimensao = "paises" | "instituicoes" | "autores" | "periodicos" | "palavras" | "tipos";
 
 export interface LinhaMetrica {
   nome: string;
@@ -36,6 +36,7 @@ export function chavesDoRegistro(r: Registro, d: Dimensao): string[] {
     case "instituicoes": return r.instituicoes ?? [];
     case "autores": return r.autores;
     case "periodicos": return r.fonte ? [r.fonte] : [];
+    case "tipos": return r.tipo ? [r.tipo] : [];
     case "palavras": return [...new Set([...r.palavrasAutor, ...r.palavrasIndice].map((x) => x.toLowerCase().trim()).filter(Boolean))];
   }
 }

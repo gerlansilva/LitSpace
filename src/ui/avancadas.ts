@@ -1,4 +1,4 @@
-import { intermediacao, picosKleinberg, silhueta, type Pico } from "../core/analises";
+import { centralidadeAutovetor, intermediacao, pageRank, picosKleinberg, silhueta, type Pico } from "../core/analises";
 import { modularidade } from "../core/cluster";
 import type { Mapa } from "../core/tipos";
 import { botaoIcone, grupoSeg, modalBase } from "./detalhes";
@@ -318,12 +318,12 @@ export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
       info("Silhueta perto de 1: cluster coeso e bem separado; perto de 0: misturado com os vizinhos; negativa: itens que parecem de outro cluster.");
       corpo.innerHTML = `<div class="kpis kpis-s"><div class="kpi"><b>${s.geral.toFixed(2)}</b><span>silhueta geral</span></div><div class="kpi"><b>${q.toFixed(2)}</b><span>modularidade (Q)</span></div></div><div class="tabela-area"><table class="tabela"><thead><tr><th>Cluster</th><th>Itens</th><th>Silhueta</th><th></th></tr></thead><tbody>${lin.map(([c, v]) => `<tr><td><span class="pt" style="background:${css(corCluster(c, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, c))}</td><td class="num">${v.itens}</td><td class="num">${v.media.toFixed(2)}</td><td><div style="height:8px;width:${Math.max(2, Math.round(Math.max(0, v.media) * 140))}px;background:${css(corCluster(c, e.opcoes.coresCluster))};border-radius:4px"></div></td></tr>`).join("")}</tbody></table></div>`;
     } else {
-      const b = intermediacao(mapa);
+      const b = intermediacao(mapa), av = centralidadeAutovetor(mapa), pr = pageRank(mapa);
       const outros = mapa.itens.map(() => new Set<number>());
       for (const l of mapa.links) { const ca = mapa.itens[l.a].cluster, cb = mapa.itens[l.b].cluster; if (ca !== undefined && cb !== undefined && ca !== cb) { outros[l.a].add(cb); outros[l.b].add(ca); } }
       const top = b.map((v, i) => ({ v, i })).filter((x) => x.v > 0 && outros[x.i].size >= 1).sort((x, y) => y.v - x.v).slice(0, 25);
-      info("Itens por onde passam os caminhos mais curtos entre outros itens (intermediação). Costumam ligar temas diferentes e indicam articulação entre clusters.");
-      corpo.innerHTML = `<div class="tabela-area"><table class="tabela"><thead><tr><th>Item</th><th>Cluster</th><th>Intermediação</th><th>Clusters ligados</th></tr></thead><tbody>${top.map(({ v, i }) => `<tr><td>${esc(mapa.itens[i].rotulo)}</td><td><span class="pt" style="background:${css(corCluster(mapa.itens[i].cluster ?? 0, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, mapa.itens[i].cluster))}</td><td class="num">${v.toFixed(2)}</td><td class="num">${outros[i].size}</td></tr>`).join("")}</tbody></table></div>`;
+      info("Itens por onde passam os caminhos mais curtos entre outros itens (intermediação). Costumam ligar temas diferentes e indicam articulação entre clusters. Autovetor: ligado a itens que também são bem ligados. PageRank: importância pela estrutura da rede.");
+      corpo.innerHTML = `<div class="tabela-area"><table class="tabela"><thead><tr><th>Item</th><th>Cluster</th><th>Intermediação</th><th>Autovetor</th><th>PageRank</th><th>Clusters ligados</th></tr></thead><tbody>${top.map(({ v, i }) => `<tr><td>${esc(mapa.itens[i].rotulo)}</td><td><span class="pt" style="background:${css(corCluster(mapa.itens[i].cluster ?? 0, e.opcoes.coresCluster))}"></span>${esc(nomeDoCluster(e, mapa.itens[i].cluster))}</td><td class="num">${v.toFixed(2)}</td><td class="num">${av[i].toFixed(2)}</td><td class="num">${pr[i].toFixed(3)}</td><td class="num">${outros[i].size}</td></tr>`).join("")}</tbody></table></div>`;
     }
   };
   mostrar(aba);

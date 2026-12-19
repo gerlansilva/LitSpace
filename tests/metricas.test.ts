@@ -38,3 +38,23 @@ describe("tabelas", () => {
     expect(m.m[m.nomes.indexOf("Brazil")][m.nomes.indexOf("Spain")]).toBe(1);
   });
 });
+
+describe("tipos de documento", () => {
+  it("normaliza rótulos de Scopus, WoS, RIS e OpenAlex para o português", async () => {
+    const { normalizarTipo } = await import("../src/core/bibliografia");
+    expect(normalizarTipo("Conference Paper")).toBe("Trabalho em evento");
+    expect(normalizarTipo("Article; Proceedings Paper")).toBe("Artigo");
+    expect(normalizarTipo("JOUR")).toBe("Artigo");
+    expect(normalizarTipo("book-chapter")).toBe("Capítulo de livro");
+    expect(normalizarTipo("Algo novo")).toBe("Algo novo");
+    expect(normalizarTipo("")).toBeUndefined();
+  });
+  it("lê o tipo do CSV do Scopus e conta por tipo", async () => {
+    const { lerScopusCsv } = await import("../src/core/bibliografia");
+    const regs = lerScopusCsv('Authors,Title,Year,Cited by,Document Type\n"A B","T1",2020,3,Article\n"C D","T2",2021,1,Review\n"E F","T3",2021,0,Article\n');
+    expect(regs.map((r) => r.tipo)).toEqual(["Artigo", "Revisão", "Artigo"]);
+    const t = tabelaMetricas(regs, "tipos", 5);
+    expect(t[0]).toMatchObject({ nome: "Artigo", documentos: 2, citacoes: 3 });
+    expect(t[1].nome).toBe("Revisão");
+  });
+});

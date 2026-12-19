@@ -14,8 +14,8 @@ const f1 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }
 const f2 = (v: number) => v.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
 
 type Aba = "resumo" | "visao" | Dimensao | "docs" | "colab";
-const ABAS: [Aba, string][] = [["resumo", "Produção"], ["visao", "Painel"], ["paises", "Países"], ["instituicoes", "Instituições"], ["autores", "Autores"], ["periodicos", "Periódicos"], ["palavras", "Palavras"], ["docs", "Citados"], ["colab", "Colaboração"]];
-const NOME_DIM: Record<Dimensao, string> = { paises: "País", instituicoes: "Instituição", autores: "Autor", periodicos: "Periódico", palavras: "Palavra-chave" };
+const ABAS: [Aba, string][] = [["resumo", "Produção"], ["visao", "Painel"], ["paises", "Países"], ["instituicoes", "Instituições"], ["autores", "Autores"], ["periodicos", "Periódicos"], ["tipos", "Tipos"], ["palavras", "Palavras"], ["docs", "Citados"], ["colab", "Colaboração"]];
+const NOME_DIM: Record<Dimensao, string> = { paises: "País", instituicoes: "Instituição", autores: "Autor", periodicos: "Periódico", palavras: "Palavra-chave", tipos: "Tipo de documento" };
 
 /** Converte um SVG em PNG com a largura física e o dpi pedidos. */
 export async function svgParaPng(svg: string, larguraCm: number, dpi: number): Promise<Uint8Array> {
@@ -101,7 +101,7 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
   cx.append(abas, ctl, corpo);
   const base = (e.nomeArquivo || "corpus").replace(/\.[^.]+$/, "");
   const resumo = resumoCorpus(regs);
-  const tem = (d: Dimensao) => regs.some((r) => (d === "paises" ? r.paises?.length : d === "instituicoes" ? r.instituicoes?.length : d === "autores" ? r.autores.length : d === "periodicos" ? r.fonte : r.palavrasAutor.length + r.palavrasIndice.length));
+  const tem = (d: Dimensao) => regs.some((r) => (d === "paises" ? r.paises?.length : d === "instituicoes" ? r.instituicoes?.length : d === "autores" ? r.autores.length : d === "periodicos" ? r.fonte : d === "tipos" ? r.tipo : r.palavrasAutor.length + r.palavrasIndice.length));
   let topo = 10, ordem: Ordem = "documentos", minDocs = 1, dimColab: "paises" | "instituicoes" = "paises", visColab: "mapa" | "cordas" = "mapa", minParColab = 0, topoColab = 20, titulo = "";
 
   const sel = (rot: string, opcoes: [string, string][], valor: string, on: (v: string) => void) => {
@@ -166,9 +166,10 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
     if (a === "docs") {
       ctl.append(nTop());
       const l = maisCitados(regs, topo);
-      const cab = ["#", "Citações", "Ano", "Autores", "Título", "Fonte", "DOI"];
-      tabela(cab, l.map((x, i) => [i + 1, x.citacoes, x.ano ?? "", x.autores, x.titulo, x.fonte, x.doi ?? ""]),
-        `<tr>${cab.map((c) => `<th>${c}</th>`).join("")}</tr>` + l.map((x, i) => `<tr><td>${i + 1}</td><td class="n">${x.citacoes}</td><td>${x.ano ?? ""}</td><td>${esc(x.autores)}</td><td>${esc(x.titulo)}</td><td>${esc(x.fonte)}</td><td>${x.doi ? `<a href="https://doi.org/${esc(x.doi)}" target="_blank" rel="noopener">${esc(x.doi)}</a>` : ""}</td></tr>`).join(""), base + "-mais-citados");
+      const totCit = regs.reduce((t, r) => t + (r.citacoes ?? 0), 0) || 1, pcc = (n: number) => f1((100 * n) / totCit);
+      const cab = ["#", "Citações", "%", "Ano", "Autores", "Título", "Fonte", "DOI"];
+      tabela(cab, l.map((x, i) => [i + 1, x.citacoes, pcc(x.citacoes), x.ano ?? "", x.autores, x.titulo, x.fonte, x.doi ?? ""]),
+        `<tr>${cab.map((c) => `<th>${c}</th>`).join("")}</tr>` + l.map((x, i) => `<tr><td>${i + 1}</td><td class="n">${x.citacoes}</td><td class="n">${pcc(x.citacoes)}</td><td>${x.ano ?? ""}</td><td>${esc(x.autores)}</td><td>${esc(x.titulo)}</td><td>${esc(x.fonte)}</td><td>${x.doi ? `<a href="https://doi.org/${esc(x.doi)}" target="_blank" rel="noopener">${esc(x.doi)}</a>` : ""}</td></tr>`).join(""), base + "-mais-citados");
       return;
     }
     if (a === "colab") {
@@ -203,13 +204,17 @@ export function abrirMetricas(e: Estado, aba0: Aba = "resumo") {
       return;
     }
     // país, instituição, autor, periódico, palavra
-    ctl.append(nTop(), sel("Ordem", [["documentos", "Documentos"], ["citacoes", "Citações"], ["media", "Citações por documento"], ["h", "Índice h"]], ordem, (v) => { ordem = v as Ordem; mostrar(a); }), sel("Mín. docs", [["1", "1"], ["2", "2"], ["3", "3"], ["5", "5"]], String(minDocs), (v) => { minDocs = +v; mostrar(a); }));
+    ctl.append(nTop(), sel("Mín. docs", [["1", "1"], ["2", "2"], ["3", "3"], ["5", "5"]], String(minDocs), (v) => { minDocs = +v; mostrar(a); }));
     const l = tabelaMetricas(regs, a, topo, ordem, minDocs);
-    const cab = ["#", NOME_DIM[a], "Documentos", "Citações", "Citações por documento", "h", "g", "Período"];
-    tabela(cab, l.map((x, i) => [i + 1, x.nome, x.documentos, x.citacoes, x.media, x.h, x.g, x.de ? (x.de === x.ate ? String(x.de) : `${x.de}–${x.ate}`) : ""]),
-      `<tr>${cab.map((c) => `<th>${c}</th>`).join("")}</tr>` + l.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.nome)}</td><td class="n">${x.documentos}</td><td class="n">${x.citacoes}</td><td class="n">${f2(x.media)}</td><td class="n">${x.h}</td><td class="n">${x.g}</td><td>${x.de ? (x.de === x.ate ? x.de : `${x.de}–${x.ate}`) : ""}</td></tr>`).join("") , `${base}-${a}`);
+    const cab = ["#", NOME_DIM[a], "Documentos", "%", "Citações", "Citações por documento", "h", "g", "Período"];
+    const pc = (n: number) => f1((100 * n) / (regs.length || 1));
+    const ORD: Record<string, Ordem> = { Documentos: "documentos", "Citações": "citacoes", "Citações por documento": "media", h: "h" };
+    const th = (c: string) => (ORD[c] ? `<th class="ord${ORD[c] === ordem ? " ativa" : ""}" data-ord="${ORD[c]}" title="Ordenar por ${c}">${c}${ORD[c] === ordem ? " ↓" : ""}</th>` : `<th>${c}</th>`);
+    tabela(cab, l.map((x, i) => [i + 1, x.nome, x.documentos, pc(x.documentos), x.citacoes, x.media, x.h, x.g, x.de ? (x.de === x.ate ? String(x.de) : `${x.de}–${x.ate}`) : ""]),
+      `<tr>${cab.map(th).join("")}</tr>` + l.map((x, i) => `<tr><td>${i + 1}</td><td>${esc(x.nome)}</td><td class="n">${x.documentos}</td><td class="n">${pc(x.documentos)}</td><td class="n">${x.citacoes}</td><td class="n">${f2(x.media)}</td><td class="n">${x.h}</td><td class="n">${x.g}</td><td>${x.de ? (x.de === x.ate ? x.de : `${x.de}–${x.ate}`) : ""}</td></tr>`).join(""), `${base}-${a}`);
+    corpo.querySelectorAll<HTMLElement>("th[data-ord]").forEach((t) => { t.onclick = () => { ordem = t.dataset.ord as Ordem; mostrar(a); }; });
     if (a === "palavras") {
-      const pa = palavrasPorAno(regs, 15);
+      const pa = palavrasPorAno(regs, topo);
       if (pa.length) {
         const sec = document.createElement("div"); sec.innerHTML = `<h4 class="met-sub">Palavras-chave por ano</h4><div class="tabela-rolagem"><table class="met-tab"><tr><th>Ano</th><th>Palavra-chave</th><th>Ocorrências</th></tr>${pa.map((x) => `<tr><td>${x.ano}</td><td>${esc(x.palavra)}</td><td class="n">${x.n}</td></tr>`).join("")}</table></div>`;
         corpo.append(sec);

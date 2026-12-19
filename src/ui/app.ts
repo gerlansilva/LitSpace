@@ -31,6 +31,7 @@ import { agrupar, CLUSTER_PADRAO } from "../core/cluster";
 import { LAYOUT_PADRAO, rotacionar, type Normalizacao } from "../core/layout";
 import type { Item, Link, Mapa } from "../core/tipos";
 import { mesclarItens } from "../core/mesclar";
+import { adicionarCentralidades } from "../core/analises";
 import { atualizarPesosDeLigacao, definirCluster, nomesParecidos, renomearNoMapa, removerItens } from "../core/editar";
 import { aceitaFracionada, aceitaTopPorAno, criarContador, ehReferencias, ehTermos, herdarClusters, parametrosDe, refiltrar, type Contador, type ParametrosDados } from "../core/refiltrar";
 import type { OpcoesBib } from "../core/bibliografia";
@@ -400,6 +401,7 @@ export function iniciar(raiz: HTMLElement) {
   // ---------- dados ----------
   function definirMapa(m: Mapa, nome: string) {
     adicionarPesosPadrao(m);
+    adicionarCentralidades(m);
     e.mapa = m;
     painel = m.registros && m.config ? "dados" : "aparencia";
     if (m.registros && m.config && !fechouLateral) app.classList.remove("sem-lateral");
@@ -974,6 +976,7 @@ export function iniciar(raiz: HTMLElement) {
     guardar(true);
     const nomesAnt = e.nomesCluster, coresAnt = e.opcoes.coresCluster;
     adicionarPesosPadrao(novo);
+    adicionarCentralidades(novo);
     e.mapa = novo;
     rodarAgrupamento();
     e.nomesCluster = rotularClusters(novo);

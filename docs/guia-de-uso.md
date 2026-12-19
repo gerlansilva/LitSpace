@@ -213,7 +213,7 @@ Com um mapa criado a partir de documentos (Scopus, Web of Science, RIS ou OpenAl
 - **Linha do tempo**: por padrão, uma faixa horizontal por cluster (como no CiteSpace); cada item fica no ano em que surge (em mapas de cocitação, o ano da referência), com tamanho pelo peso, arcos curvos entre itens ligados e anel vermelho nos picos de Kleinberg. Os ícones no topo alternam para as zonas de tempo (uma coluna por ano) ou a visão por item (uma linha por item) e exportam PNG (17 cm, 300 dpi) ou SVG.
 - **Picos de atividade**: itens cuja frequência subiu de forma abrupta em relação ao total de documentos de cada ano (Kleinberg, 2002). As barras vermelhas marcam o período do pico.
 - **Qualidade dos clusters**: silhueta de cada cluster e do mapa, e modularidade (Q). Valores perto de 1 indicam clusters coesos e bem separados.
-- **Itens-ponte**: itens com maior intermediação, que ligam clusters diferentes.
+- **Itens-ponte**: itens com maior intermediação, que ligam clusters diferentes, com centralidade de autovetor e PageRank ao lado. As duas medidas também aparecem como colunas da Tabela e do CSV dos itens, em Tamanho (peso) e em Cor por valor na Sobreposição.
 
 ## Poda de ligações
 
@@ -246,8 +246,8 @@ Na janela Exportar, "Aparência da figura" permite pôr um título e usar fundo 
 O ícone de gráfico na barra do mapa (ou "Métricas do corpus" no painel à esquerda) abre as métricas do conjunto de documentos, para citar no artigo junto com as figuras:
 
 - **Produção anual:** documentos e citações por ano, crescimento anual (tendência), índices h e g do corpus, autores por documento e percentual de documentos com colaboração internacional.
-- **Países, instituições, autores, periódicos e palavras-chave:** os 10, 20, 50 ou 100 primeiros, ordenados por documentos, citações, citações por documento ou índice h, com h, g e período de publicação. Cada tabela sai em CSV.
-- **Mais citados:** os documentos mais citados do corpus, com DOI.
+- **Países, instituições, autores, periódicos, tipos de documento e palavras-chave:** os 10, 20, 50 ou 100 primeiros, com documentos, percentual do corpus, citações, citações por documento, h, g e período. Clique no título de uma coluna (documentos, citações, citações por documento, h) para ordenar. Cada tabela sai em CSV. Os tipos (artigo, revisão, trabalho em evento…) vêm de Scopus, Web of Science, RIS, OpenAlex e Crossref; palavras-chave por ano seguem o mesmo Top.
+- **Mais citados:** os documentos mais citados do corpus, com percentual das citações e DOI.
 - **Colaboração:** diagrama de cordas entre países ou instituições (cada arco é uma unidade; as fitas são os documentos em coautoria), em PNG (8,5 ou 17 cm, 300 dpi) ou SVG.
 
 Os índices h e g valem só para os documentos do corpus carregado. Países e instituições vêm do campo de afiliações, hoje só do Scopus; a instituição é reconhecida pelo nome (universidade, instituto etc.), então vale conferir variações do mesmo nome. Em "Criar", as análises "Coautoria de países" e "Coautoria de instituições" geram as redes correspondentes.

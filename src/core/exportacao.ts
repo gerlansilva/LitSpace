@@ -10,8 +10,9 @@ export function itensCsv(m: Mapa): string {
   for (const l of m.links) { grau[l.a]++; grau[l.b]++; forca[l.a] += l.forca; forca[l.b] += l.forca; }
   const q = (v: unknown) => { const t = String(v ?? ""); return /[";\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
   const num = (v: number) => String(Math.round(v * 1e4) / 1e4).replace(".", ",");
-  const cab = ["item", "cluster", ...m.nomesPesos, ...m.nomesPontuacoes, "ligações", "força total das ligações", "x", "y"];
-  const linhas = m.itens.map((it, i) => [it.rotulo, it.cluster ?? "", ...m.nomesPesos.map((n) => num(it.pesos[n] ?? 0)), ...m.nomesPontuacoes.map((n) => num(it.pontuacoes[n] ?? 0)), grau[i], num(forca[i]), num(it.x ?? 0), num(it.y ?? 0)]);
+  const pont = m.nomesPontuacoes.filter((n) => !m.nomesPesos.includes(n));
+  const cab = ["item", "cluster", ...m.nomesPesos, ...pont, "ligações", "força total das ligações", "x", "y"];
+  const linhas = m.itens.map((it, i) => [it.rotulo, it.cluster ?? "", ...m.nomesPesos.map((n) => num(it.pesos[n] ?? 0)), ...pont.map((n) => num(it.pontuacoes[n] ?? 0)), grau[i], num(forca[i]), num(it.x ?? 0), num(it.y ?? 0)]);
   return "\ufeff" + [cab, ...linhas].map((r) => r.map(q).join(";")).join("\r\n");
 }
 

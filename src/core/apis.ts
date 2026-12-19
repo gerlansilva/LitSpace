@@ -1,4 +1,4 @@
-import { chaveReferencia, rotuloDocumento, type Registro } from "./bibliografia";
+import { chaveReferencia, normalizarTipo, rotuloDocumento, type Registro } from "./bibliografia";
 
 /** Reconstrói o resumo a partir do índice invertido do OpenAlex ({palavra: [posições]}). */
 export function resumoOpenAlex(idx: Record<string, number[]> | null | undefined): string {
@@ -33,6 +33,7 @@ export function registroOpenAlex(w: TrabalhoOA): Registro {
     ano: w.publication_year ?? undefined,
     citacoes: w.cited_by_count ?? undefined,
     doi: ((w as { doi?: string }).doi ?? "").replace(/^https?:\/\/(dx\.)?doi\.org\//i, "") || undefined,
+    tipo: normalizarTipo((w as { type?: string }).type),
     id: w.id ? w.id.replace(/^.*\//, "") : undefined,
     referencias: w.referenced_works?.length ? w.referenced_works.map((x) => x.replace(/^.*\//, "")) : undefined,
   };
@@ -62,6 +63,7 @@ export function registroCrossref(i: ItemCR): Registro {
     ano: i.issued?.["date-parts"]?.[0]?.[0] ?? undefined,
     citacoes: i["is-referenced-by-count"],
     doi: (i as { DOI?: string }).DOI || undefined,
+    tipo: normalizarTipo((i as { type?: string }).type),
     referencias: i.reference?.length ? i.reference.map((r) => r.DOI ?? r.unstructured ?? "").filter(Boolean) : undefined,
   };
 }
@@ -97,7 +99,7 @@ export async function buscarOpenAlex(o: OpcoesBusca): Promise<Registro[]> {
   const max = Math.min(o.max, 10000);
   const porPagina = 200;
   const saida: Registro[] = [];
-  const select = "id,doi,display_name,abstract_inverted_index,authorships,keywords,topics,primary_location,publication_year,cited_by_count,referenced_works";
+  const select = "id,doi,display_name,abstract_inverted_index,authorships,keywords,topics,primary_location,publication_year,cited_by_count,referenced_works,type";
   for (let pg = 1; saida.length < max; pg++) {
     const u = new URL("https://api.openalex.org/works");
     u.searchParams.set("search", o.consulta);
@@ -122,7 +124,7 @@ export async function buscarCrossref(o: OpcoesBusca): Promise<Registro[]> {
   const f = o.buscar ?? fetch;
   const saida: Registro[] = [];
   let cursor = "*";
-  const select = "DOI,title,abstract,author,subject,container-title,issued,is-referenced-by-count,reference";
+  const select = "DOI,title,abstract,author,subject,container-title,issued,is-referenced-by-count,reference,type";
   while (saida.length < o.max) {
     const u = new URL("https://api.crossref.org/works");
     u.searchParams.set("query", o.consulta);

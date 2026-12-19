@@ -1,3 +1,4 @@
+import { adicionarCentralidades, NOMES_CENTRALIDADE } from "./analises";
 import type { Item, Link, Mapa } from "./tipos";
 
 /** Normaliza o rótulo para comparação: minúsculas, sem acentos e com pontuação/espaços reduzidos a um espaço. */
@@ -93,19 +94,22 @@ export function proximoCluster(m: Mapa): number {
 export function atualizarPesosDeLigacao(m: Mapa): Mapa {
   const afetaLinks = m.nomesPesos.includes("Links");
   const afetaForca = m.nomesPesos.includes("Força total dos links");
-  if (!afetaLinks && !afetaForca) return m;
+  const afetaCentr = m.nomesPesos.includes(NOMES_CENTRALIDADE[0]);
+  if (!afetaLinks && !afetaForca && !afetaCentr) return m;
   const nl = new Array<number>(m.itens.length).fill(0);
   const fl = new Array<number>(m.itens.length).fill(0);
   for (const l of m.links) { nl[l.a]++; nl[l.b]++; fl[l.a] += l.forca; fl[l.b] += l.forca; }
-  return {
+  const novo = {
     ...m,
     itens: m.itens.map((it, i) => {
       const pesos = { ...it.pesos };
       if (afetaLinks) pesos["Links"] = nl[i];
       if (afetaForca) pesos["Força total dos links"] = Math.round(fl[i] * 1e6) / 1e6;
-      return { ...it, pesos };
+      return { ...it, pesos, pontuacoes: { ...it.pontuacoes } };
     }),
   };
+  if (afetaCentr) adicionarCentralidades(novo);
+  return novo;
 }
 
 /** Renomeia o rótulo de um item sem tocar no corpus nem nas ligações. Devolve o próprio mapa se nada mudou. */

@@ -14,7 +14,7 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string,
   x.innerHTML = html;
   return x;
 };
-const fmt = (v: number | undefined) => (v === undefined ? "—" : Number.isInteger(v) ? String(v) : v.toFixed(2));
+const fmt = (v: number | undefined) => (v === undefined ? "—" : Number.isInteger(v) ? String(v) : v.toFixed(Math.abs(v) < 0.1 ? 3 : 2));
 const autoresCurtos = (a: string[]) => (a.length > 3 ? a.slice(0, 3).join("; ") + " et al." : a.join("; "));
 
 export function grau(m: Mapa): number[] {
@@ -136,7 +136,7 @@ export function abrirTabela(e: Estado, selecionar: (i: number) => void, acoes?: 
       { nome: "Item", valor: (i) => m.itens[i].rotulo },
       { nome: "Cluster", valor: (i) => m.itens[i].cluster, num: true },
       ...m.nomesPesos.map((n): Col => ({ nome: n, valor: (i) => m.itens[i].pesos[n], num: true })),
-      ...m.nomesPontuacoes.map((n): Col => ({ nome: n, valor: (i) => m.itens[i].pontuacoes[n], num: true })),
+      ...m.nomesPontuacoes.filter((n) => !m.nomesPesos.includes(n)).map((n): Col => ({ nome: n, valor: (i) => m.itens[i].pontuacoes[n], num: true })),
     ];
     // Quando o peso já existe no mapa, ele é mantido em dia pelas edições; evita a coluna repetida.
     if (!m.nomesPesos.includes("Força total dos links")) {

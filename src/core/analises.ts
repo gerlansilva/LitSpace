@@ -142,3 +142,86 @@ export function itensPonte(m: Mapa, topo = 10): { indice: number; intermediacao:
   }
   return b.map((v, i) => ({ indice: i, intermediacao: v, clustersLigados: outros[i].size })).filter((x) => x.clustersLigados >= 2 && x.intermediacao > 0).sort((x, y) => y.intermediacao - x.intermediacao).slice(0, topo);
 }
+
+/* ---------- Centralidades: autovetor e PageRank ---------- */
+
+function adjacencia(m: Mapa): [number, number][][] {
+  const adj: [number, number][][] = Array.from({ length: m.itens.length }, () => []);
+  for (const l of m.links) if (l.forca > 0 && l.a !== l.b) { adj[l.a].push([l.b, l.forca]); adj[l.b].push([l.a, l.forca]); }
+  return adj;
+}
+
+/**
+ * Centralidade de autovetor (iteração de potência na rede ponderada), calculada componente a componente.
+ * Em cada componente o vetor é normalizado pelo máximo e multiplicado por λ_componente / λ_máximo,
+ * de modo que o maior valor da rede é 1 e componentes pouco coesas (pares, itens isolados) ficam abaixo do núcleo.
+ */
+export function centralidadeAutovetor(m: Mapa): number[] {
+  const n = m.itens.length, adj = adjacencia(m);
+  const comp = new Int32Array(n).fill(-1);
+  const grupos: number[][] = [];
+  for (let s = 0; s < n; s++) {
+    if (comp[s] >= 0) continue;
+    const g = [s]; comp[s] = grupos.length;
+    for (let k = 0; k < g.length; k++) for (const [w] of adj[g[k]]) if (comp[w] < 0) { comp[w] = grupos.length; g.push(w); }
+    grupos.push(g);
+  }
+  const x = new Array<number>(n).fill(0);
+  const lambdas: number[] = [];
+  for (const g of grupos) {
+    if (g.length < 2) { lambdas.push(0); continue; }
+    let v = new Map<number, number>(g.map((i) => [i, 1]));
+    for (let it = 0; it < 2000; it++) {
+      // (A + I)·v: o deslocamento mantém os autovetores e evita oscilar em redes bipartidas
+      const nv = new Map<number, number>();
+      let mx = 0;
+      for (const i of g) { let s = v.get(i)!; for (const [j, w] of adj[i]) s += w * v.get(j)!; nv.set(i, s); if (s > mx) mx = s; }
+      let dif = 0;
+      for (const i of g) { const t = nv.get(i)! / mx; dif = Math.max(dif, Math.abs(t - v.get(i)!)); nv.set(i, t); }
+      v = nv;
+      if (dif < 1e-12) break;
+    }
+    let num = 0, den = 0;
+    for (const i of g) { let s = 0; for (const [j, w] of adj[i]) s += w * v.get(j)!; num += v.get(i)! * s; den += v.get(i)! ** 2; }
+    const lam = den > 0 ? num / den : 0;
+    lambdas.push(lam);
+    for (const i of g) x[i] = v.get(i)!;
+  }
+  const lmax = Math.max(...lambdas, 1e-12);
+  grupos.forEach((g, k) => { for (const i of g) x[i] = lambdas[k] > 0 ? (x[i] * lambdas[k]) / lmax : 0; });
+  return x;
+}
+
+/** PageRank (amortecimento 0,85) na rede ponderada e não direcionada; itens sem ligações repartem a massa por igual. A soma é 1. */
+export function pageRank(m: Mapa, amortecimento = 0.85): number[] {
+  const n = m.itens.length;
+  if (!n) return [];
+  const adj = adjacencia(m);
+  const saida = adj.map((a) => a.reduce((s, [, w]) => s + w, 0));
+  let p = new Array<number>(n).fill(1 / n);
+  for (let it = 0; it < 200; it++) {
+    let solto = 0;
+    for (let i = 0; i < n; i++) if (saida[i] === 0) solto += p[i];
+    const base = (1 - amortecimento) / n + (amortecimento * solto) / n;
+    const q = new Array<number>(n).fill(base);
+    for (let i = 0; i < n; i++) if (saida[i] > 0) { const f = (amortecimento * p[i]) / saida[i]; for (const [j, w] of adj[i]) q[j] += f * w; }
+    let dif = 0;
+    for (let i = 0; i < n; i++) dif += Math.abs(q[i] - p[i]);
+    p = q;
+    if (dif < 1e-13) break;
+  }
+  return p;
+}
+
+export const NOMES_CENTRALIDADE = ["Autovetor", "PageRank"] as const;
+
+/** Grava "Autovetor" e "PageRank" como peso (tamanho do item, tabela, CSV) e como pontuação (cor por valor); recalcula se já existirem. */
+export function adicionarCentralidades(m: Mapa): void {
+  if (!m.links.length) return;
+  const vs = [centralidadeAutovetor(m), pageRank(m)];
+  NOMES_CENTRALIDADE.forEach((nome, k) => {
+    m.itens.forEach((it, i) => { const v = Math.round(vs[k][i] * 1e6) / 1e6; it.pesos[nome] = v; it.pontuacoes[nome] = v; });
+    if (!m.nomesPesos.includes(nome)) m.nomesPesos.push(nome);
+    if (!m.nomesPontuacoes.includes(nome)) m.nomesPontuacoes.push(nome);
+  });
+}

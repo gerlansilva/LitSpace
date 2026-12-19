@@ -249,6 +249,7 @@ label.l > .slider input { width:100%; }
 .met-tab th { position:sticky; top:0; background:#f5f7fb; text-align:left; padding:6px 8px; border-bottom:1px solid var(--borda); }
 .met-tab td { padding:5px 8px; border-bottom:1px solid #eef0f4; vertical-align:top; }
 .met-tab td.n { text-align:right; font-variant-numeric:tabular-nums; }
+.met-tab th.ord { cursor:pointer; user-select:none; } .met-tab th.ord:hover { color:var(--azul, #3b6df0); } .met-tab th.ord.ativa { color:#101828; }
 .met-acoes { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 4px; }
 .met-fig { overflow:auto; text-align:center; }
 .met-fig svg { max-width:100%; height:auto; }

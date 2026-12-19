@@ -91,6 +91,8 @@ com `interno꜀` a soma das forças internas ao cluster, `total꜀` a soma dos g
 
 - **Silhueta:** para cada item, `(b − a) ÷ max(a, b)`, com `a` a força média com o próprio cluster e `b` a força média com o cluster vizinho mais próximo. A silhueta geral é a média dos itens.
 - **Intermediação (Brandes):** centralidade de betweenness com distância `1 ÷ força` por ligação.
+- **Autovetor:** vetor principal da matriz de adjacência ponderada, por iteração de potência em cada componente conexo, normalizado para que o maior valor seja 1 (item isolado vale 0).
+- **PageRank:** passeio aleatório com amortecimento 0,85 na rede ponderada e não direcionada; itens sem ligações repartem a massa por igual. A soma dos itens é 1.
 - **Itens-ponte:** itens com intermediação positiva e ligações diretas para dois ou mais clusters, em ordem decrescente de intermediação.
 
 ## 6. Densidade
@@ -108,6 +110,8 @@ Os documentos são divididos pelo ano de corte; cada período gera seu próprio 
 ## 9. Linha do tempo, mapa-múndi e diagramas
 
 **Linha do tempo.** Para cada item, conta-se quantos documentos do recorte o item tem em cada ano. Cada cluster vira uma faixa; entram até 14 itens por faixa (os de maior peso), ordenados pela primeira aparição e, no empate, pelo peso. O raio da bolha de um ano é `2,2 + 5,6 · √(n ÷ n_max)`, com `n` o número de documentos do item no ano e `n_max` o maior valor entre os itens exibidos. O traço horizontal vai do primeiro ao último ano com `n > 0`. O ano médio de publicação é outra pontuação — a média ponderada dos anos dos documentos do item — usada na sobreposição e nos detalhes.
+
+**Timeline por cluster e zonas de tempo.** O ano de cada item é o da primeira aparição nos documentos do recorte (em cocitação de referências, o ano do rótulo). Na timeline, cada cluster é uma faixa, os itens do mesmo ano se empilham e até 600 ligações (as mais fortes) viram arcos; na vista por zonas há uma coluna por ano, a posição vertical vem de um relaxamento determinístico que aproxima itens ligados e evita sobreposição, e entram até 800 ligações. Os anéis vermelhos usam os picos de Kleinberg da seção 7.
 
 **Matriz de colaboração.** Para países ou instituições, cada documento soma 1 a cada par de unidades distintos presentes nas afiliações; a diagonal fica zerada. O seletor Top mantém as unidades com mais documentos. Cada par é o número de documentos em que as duas aparecem juntas.
 

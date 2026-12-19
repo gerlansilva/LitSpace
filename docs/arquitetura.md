@@ -33,6 +33,11 @@ O LitSpace é uma aplicação web (TypeScript, Vite, Canvas 2D) empacotada como 
 | `cluster.ts` | Agrupamento por modularidade |
 | `componentes.ts` | Mantém só o maior conjunto conectado |
 | `mesclar.ts` | Mesclagem de itens sinônimos, recalculando documentos, pesos e ligações |
+| `relacoes.ts` | Relações e unidades (coautoria, coocorrência, citação, acoplamento, cocitação) e contagem fracionada |
+| `analises.ts` | Silhueta, modularidade, picos de Kleinberg, intermediação, autovetor e PageRank |
+| `timeline.ts`, `timezone.ts` | Dados da timeline por cluster e das zonas de tempo |
+| `metricas.ts` | Métricas do corpus: produção anual, h e g, rankings por dimensão |
+| `afiliacoes.ts`, `poda.ts`, `refiltrar.ts`, `vocabulario.ts`, `rotulos.ts`, `editar.ts`, `exportacao.ts`, `png.ts` | Afiliações, poda, recorte, vocabulário, rótulos de cluster, edição, exportação e PNG com dpi |
 | `aleatorio.ts` | Gerador pseudoaleatório com semente (resultados reproduzíveis) |
 
 O núcleo não depende do navegador, o que permite testá-lo com Vitest e reutilizá-lo.
@@ -47,6 +52,10 @@ O núcleo não depende do navegador, o que permite testá-lo com Vitest e reutil
 | `svg.ts` | Contexto 2D que grava o mesmo desenho como SVG |
 | `paletas.ts` | Paletas de clusters e escalas contínuas |
 | `detalhes.ts` | Cartão de detalhes, tabelas, diálogos de renomear e mesclar |
+| `avancadas.ts` | Janelas Tempo (três visões), Picos, Qualidade e Pontes |
+| `metricas.ts`, `cordas.ts`, `mapamundi.ts` | Métricas do corpus e diagrama de colaboração |
+| `relacoes-ui.ts` | Painel esquerdo de análises por família e unidade |
+| `exportar.ts`, `projeto.ts`, `receita.ts`, `boasvindas.ts`, `icones.ts` | Exportação, projeto `.litspace`, receita do mapa, tela inicial e ícones |
 | `separados.ts` | Visão dos clusters separados |
 | `comparar.ts` | Comparação de dois períodos |
 | `ajuda.ts` | Texto contextual "Como ler este mapa" |

@@ -29,7 +29,7 @@ Como as citações são as registradas na base no momento da exportação, os í
 
 ## Rankings
 
-A tela **Métricas** traz tabelas dos 10, 20, 50 ou 100 primeiros em cinco dimensões: **instituições**, **países**, **autores**, **periódicos** e **palavras-chave**. Cada linha pode ser ordenada por documentos, citações, citações por documento ou índice h, e mostra também o índice g e o período de publicação. O filtro **Mín. docs** descarta unidades com menos de 1, 2, 3 ou 5 documentos. Todas as tabelas podem ser exportadas em CSV.
+A tela **Métricas** traz tabelas dos 10, 20, 50 ou 100 primeiros em seis dimensões: **instituições**, **países**, **autores**, **periódicos**, **palavras-chave** e **tipos de documento** (artigo, revisão, trabalho em evento…, lido de Scopus, Web of Science, RIS, OpenAlex e Crossref). Cada linha mostra documentos, o **percentual** do total, citações, citações por documento, índices h e g e o período de publicação; para reordenar, clique no título da coluna. As abas aparecem conforme o que a base traz. O filtro **Mín. docs** descarta unidades com menos de 1, 2, 3 ou 5 documentos. Todas as tabelas podem ser exportadas em CSV.
 
 - **Países e instituições** vêm das afiliações. Hoje só o Scopus traz esse campo; a instituição é reconhecida pelo nome (universidade, instituto etc.), então vale conferir variações do mesmo nome.
 - **Autores** dependem de como a base normaliza os nomes; homônimos e variantes de grafia podem inflar ou dividir contagens.

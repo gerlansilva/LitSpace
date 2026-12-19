@@ -12,11 +12,14 @@ Passe o mouse ou toque nos números sobre a captura abaixo. Cada ponto explica u
 
 ## A fita no alto
 
-A fita reúne o essencial em três abas:
+A fita no alto tem duas abas:
 
 - **Arquivo.** Criar…, Abrir…, Exemplo, Comparar períodos, Projeto e Salvar mapa e rede. À direita ficam os ícones de desfazer e refazer, que cobrem as mudanças no mapa e as trocas de análise.
-- **Visualização.** Rede, Sobreposição e Densidade, além de clusters separados e tabela (atalho **T**). O botão ativo mostra o nome da visão; as três primeiras usam o mesmo posicionamento dos itens.
 - **Exportar.** PNG para coluna simples ou dupla em 300 dpi, SVG, CSV, GraphML e formato VOSviewer. O ícone de seta abre a janela de exportação completa.
+
+## A barra acima do mapa
+
+**Rede**, **Sobreposição** e **Densidade** ficam logo acima do mapa e trocam a visão sem mexer na posição dos itens. À direita fica a legenda de clusters, recolhida por padrão (um clique abre; clicar num cluster o isola). Clusters separados e a Tabela (atalho **T**) abrem pelas Análises do corpus, no painel esquerdo.
 
 ## O painel esquerdo
 

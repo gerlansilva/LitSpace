@@ -3,7 +3,7 @@
 <p align="center"><b>Mapas bibliométricos para explorar a literatura científica.</b><br>
 Rede, sobreposição e densidade, a partir de Scopus, Web of Science, RIS, OpenAlex e Crossref.</p>
 
-O LitSpace cria mapas de co-ocorrência de palavras-chave, termos, autores, **acoplamento bibliográfico** e **cocitação**. Os itens são posicionados pela distância (itens que aparecem juntos ficam perto) e agrupados em clusters. O programa foi inspirado no [VOSviewer](https://www.vosviewer.com), mas **não é cópia nem tem relação com ele**; veja [Métodos](docs/metodos.md).
+O LitSpace cria mapas de coautoria, co-ocorrência de palavras-chave e termos, citação direta, **acoplamento bibliográfico** e **cocitação**, com análises do corpus (tempo, picos, qualidade dos clusters, itens-ponte e métricas). Os itens são posicionados pela distância (itens que aparecem juntos ficam perto) e agrupados em clusters. O programa foi inspirado no [VOSviewer](https://www.vosviewer.com), mas **não é cópia nem tem relação com ele**; veja [Métodos](docs/metodos.md).
 
 **Versão web (sem instalar nada):** https://gerlansilva.github.io/LitSpace/ · **Manual interativo:** https://gerlansilva.github.io/LitSpace/manual/
 
@@ -15,24 +15,26 @@ O fluxo completo está no [guia de uso](docs/guia-de-uso.md). Em resumo:
 
 | Passo | O que fazer | Tela |
 |---|---|---|
-| **1. Começar** | Abra o programa. A tela inicial oferece **Criar…**, **Abrir…** e **Abrir exemplo**. Também dá para arrastar arquivos para a janela. | ![início](docs/img/inicio.png) |
+| **1. Começar** | Abra o programa. A tela inicial oferece **Criar…**, **Abrir…** e **Abrir exemplo**. Também dá para arrastar arquivos para a janela. O painel à esquerda troca de análise sem reimportar. | ![início](docs/img/inicio.png) ![painel](docs/img/painel.png) |
 | **2. Criar o mapa** | Em **Criar…**, escolha o arquivo (Scopus, Web of Science, RIS, JSON, texto) ou faça uma busca online no OpenAlex ou no Crossref. Defina o tipo de análise e o mínimo de ocorrências. | ![criar](docs/img/criar.png) |
 | **3. Ler a rede** | Cada círculo é um item; a cor é o cluster; a distância indica a força da relação. Clique na legenda para isolar um cluster, duplo clique para renomeá-lo. | ![rede](docs/img/rede.png) |
-| **4. Trocar de visualização** | **Sobreposição** colore os itens por uma pontuação (ano médio, citações médias). **Densidade** mostra onde há mais itens. | ![sobreposição](docs/img/sobreposicao.png) ![densidade](docs/img/densidade.png) |
+| **4. Trocar de visualização** | A barra acima do mapa alterna **Rede**, **Sobreposição** e **Densidade**. A sobreposição colore os itens por uma pontuação (ano médio, citações médias). **Densidade** mostra onde há mais itens. | ![sobreposição](docs/img/sobreposicao.png) ![densidade](docs/img/densidade.png) |
 | **5. Explorar um item** | Clique num item para ver detalhes, vizinhos e documentos (com DOI). Renomeie ou mescle sinônimos. | ![detalhe](docs/img/detalhe.png) |
-| **6. Ver os clusters separados** | O botão **Clusters** abre cada grupo ampliado, com suas ligações internas. | ![clusters separados](docs/img/separados.png) |
+| **6. Ver os clusters separados** | Em **Análises do corpus**, no painel à esquerda, **Clusters** abre cada grupo ampliado, com suas ligações internas. | ![clusters separados](docs/img/separados.png) |
 | **7. Comparar períodos** | Em **Arquivo > Comparar**, divida os documentos num ano de corte e veja o que saiu, o que surgiu e o que permaneceu. | ![comparar](docs/img/comparar.png) |
 | **8. Consultar a tabela** | A tecla **T** abre a tabela de itens ou de documentos, ordenável, filtrável e exportável em CSV. | ![tabela](docs/img/tabela.png) |
 | **9. Entender o mapa** | A tecla **?** abre o painel "Como ler este mapa", adaptado à aba e aos dados. | ![como ler](docs/img/como-ler.png) |
-| **10. Exportar** | **Salvar mapa e rede…** grava os arquivos de texto; **Exportar imagem** gera PNG (resolução dobrada, com legenda) e SVG. | |
+| **10. Analisar o corpus** | Em **Análises do corpus**: **Tempo** (timeline por cluster, zonas de tempo ou por item), **Picos**, **Qualidade**, **Pontes** (intermediação, autovetor e PageRank) e **Métricas do corpus** (estatísticas descritivas). | ![timeline por cluster](docs/img/tempo-cluster.png) ![zonas de tempo](docs/img/tempo-zonas.png) ![pontes](docs/img/pontes.png) ![estatísticas](docs/img/estatisticas.png) |
+| **11. Exportar** | Na aba **Exportar**: PNG de 8,5 cm e 17 cm (300 dpi), SVG, CSV, GraphML e formato VOSviewer. | |
 
 ## Recursos
 
 - **Importação:** Scopus (CSV), Web of Science (tabulado e texto simples), RIS, JSON do OpenAlex e do Crossref, texto com um documento por linha, e os arquivos de mapa e rede do VOSviewer. Busca online no OpenAlex e no Crossref. Veja [Formatos](docs/formatos.md).
-- **Análises:** palavras-chave, termos de título e resumo (com extração em português e inglês), coautoria, acoplamento bibliográfico e cocitação.
+- **Análises:** coautoria (autores, instituições, países), co-ocorrência (palavras-chave, termos de título e resumo, em português e inglês), citação direta, acoplamento bibliográfico (documentos, fontes, autores, instituições, países) e cocitação (referências, fontes, autores), com contagem inteira ou fracionada.
+- **Análises do corpus:** timeline por cluster, zonas de tempo, picos de atividade (Kleinberg), qualidade dos clusters (silhueta e modularidade), itens-ponte com centralidades de intermediação, autovetor e PageRank, e métricas do corpus (produção anual, h e g, rankings, colaboração).
 - **Posicionamento e agrupamento:** método VOS com normalização por força de associação e agrupamento por modularidade; modo exato e modo aproximado para mapas grandes.
 - **Exploração:** painel de detalhes, tabelas ordenáveis, clusters separados, renomear clusters, mesclar sinônimos (tesauro), comparação de dois períodos, desfazer e refazer.
-- **Aparência:** paleta própria de clusters (Tinta, Aurora, Terra, Noite, Clássica e uma para daltonismo), escalas contínuas (Maré, Brasa, Jade e as clássicas), halos por cluster, controle de linhas e de rótulos. Veja [Identidade visual](docs/identidade-visual.md).
+- **Aparência:** paleta própria de clusters (Tinta, Aurora, Terra, Noite, Clássica e uma para daltonismo), escalas contínuas (Maré, Brasa, Jade e as clássicas), halos opcionais por cluster, controle de linhas e de rótulos. Veja [Identidade visual](docs/identidade-visual.md).
 - **Desktop e web:** versão web (Vite) e aplicativo desktop (Tauri) para macOS, Windows e Linux.
 
 ## Como executar

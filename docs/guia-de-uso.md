@@ -21,18 +21,18 @@ Este guia percorre o LitSpace do primeiro mapa à exportação. Os nomes entre a
 
 ![Tela inicial](img/inicio.png)
 
-A janela tem três áreas:
+A janela tem quatro áreas:
 
-- **Fita de opções**, uma única linha de 40 px acima do mapa: à esquerda o ícone do painel lateral e a marca (tela inicial e créditos), depois as abas **Arquivo**, **Visualização** e **Exportar**; ao lado delas ficam os botões de ícone da aba ativa e, no canto direito, **?** (como ler o mapa), desfazer e refazer. Passe o mouse sobre um ícone para ver o nome e o atalho. O rótulo só aparece onde o ícone sozinho seria ambíguo (por exemplo, **Criar**, os formatos de exportação e a visualização ativa).
+- **Fita de opções**, uma única linha de 40 px acima do mapa: à esquerda o ícone do painel lateral e a marca (tela inicial e créditos), depois as abas **Arquivo** e **Exportar**; ao lado delas ficam os botões de ícone da aba ativa e, no canto direito, **?** (como ler o mapa), desfazer e refazer. Passe o mouse sobre um ícone para ver o nome e o atalho. O rótulo só aparece onde o ícone sozinho seria ambíguo (por exemplo, **Criar**, os formatos de exportação e a visualização ativa).
 - **Painel esquerdo** (recolhível pelo primeiro ícone da fita), com três abas em ícones: **Estilo** (controles deslizantes, caixas e listas para escala, rótulos, linhas, clusters e cores; a miniatura no alto move a vista), **Itens** (busca e lista; o ícone de camadas liga ou desliga o agrupamento por cluster) e **Cálculo** (layout, agrupamento, girar e espelhar). A aba ativa mostra o nome. Nas linhas do painel, passe o mouse sobre o rótulo curto para ver a descrição completa.
-- **Área central**, com o mapa; a legenda de clusters (canto superior direito) pode ser recolhida pelo título, e os ícones **+**, **−** e de ajuste à janela ficam no canto inferior direito.
+- **Painel de análises** (à esquerda, fixo), com a miniatura do mapa, as análises por família (coautoria, coocorrência, citação, acoplamento, cocitação) e a lista **Análises do corpus** (Tempo, Picos, Qualidade, Pontes, Tabela, Clusters, Métricas do corpus).
+- **Área central**, com o mapa e, acima dele, a barra **Rede / Sobreposição / Densidade**; a legenda de clusters (canto superior direito) pode ser recolhida pelo título, e os ícones **+**, **−** e de ajuste à janela ficam no canto inferior direito.
 
 Ícones principais da fita:
 
 | Aba | Ícones |
 |---|---|
 | Arquivo | Criar mapa (com rótulo), abrir arquivo, abrir exemplo, comparar períodos, salvar projeto |
-| Visualização | Rede, sobreposição e densidade (o ativo mostra o nome), clusters separados, tabela |
 | Exportar | PNG 8,5 cm e 17 cm, SVG, CSV, GraphML, formato VOSviewer; o último ícone abre a janela de opções |
 
 Nas janelas, o ícone **i** mostra ou esconde a explicação da análise, o **×** fecha (ou use **Esc**) e as saídas de figura e tabela são grupos de ícones (PNG, SVG, CSV, copiar).
@@ -96,7 +96,7 @@ A cor mostra onde há mais itens de peso alto: do tom mais escuro (poucos) ao ma
 
 ![Painel de detalhes](img/detalhe.png)
 
-**Clusters separados.** O botão **Clusters** mostra cada grupo ampliado, só com seus itens e ligações internas. Clique num quadro para isolá-lo no mapa.
+**Clusters separados.** Em **Análises do corpus**, o item **Clusters** mostra cada grupo ampliado, só com seus itens e ligações internas. Clique num quadro para isolá-lo no mapa.
 
 ![Clusters separados](img/separados.png)
 
@@ -211,9 +211,15 @@ Em **Exportar > Projeto** (ou em **Arquivo > Projeto**), o botão grava um únic
 Com um mapa criado a partir de documentos (Scopus, Web of Science, RIS ou OpenAlex), os itens Tempo, Picos, Qualidade e Pontes de "Análises do corpus" (painel à esquerda do mapa) abrem quatro telas:
 
 - **Linha do tempo**: por padrão, uma faixa horizontal por cluster (como no CiteSpace); cada item fica no ano em que surge (em mapas de cocitação, o ano da referência), com tamanho pelo peso, arcos curvos entre itens ligados e anel vermelho nos picos de Kleinberg. Os ícones no topo alternam para as zonas de tempo (uma coluna por ano) ou a visão por item (uma linha por item) e exportam PNG (17 cm, 300 dpi) ou SVG.
+
+![Timeline por cluster](img/tempo-cluster.png)
+
+![Zonas de tempo](img/tempo-zonas.png)
 - **Picos de atividade**: itens cuja frequência subiu de forma abrupta em relação ao total de documentos de cada ano (Kleinberg, 2002). As barras vermelhas marcam o período do pico.
 - **Qualidade dos clusters**: silhueta de cada cluster e do mapa, e modularidade (Q). Valores perto de 1 indicam clusters coesos e bem separados.
 - **Itens-ponte**: itens com maior intermediação, que ligam clusters diferentes, com centralidade de autovetor e PageRank ao lado. As duas medidas também aparecem como colunas da Tabela e do CSV dos itens, em Tamanho (peso) e em Cor por valor na Sobreposição.
+
+![Itens-ponte](img/pontes.png)
 
 ## Poda de ligações
 
@@ -252,7 +258,11 @@ O ícone de gráfico na barra do mapa (ou "Métricas do corpus" no painel à esq
 
 Os índices h e g valem só para os documentos do corpus carregado. Países e instituições vêm do campo de afiliações, hoje só do Scopus; a instituição é reconhecida pelo nome (universidade, instituto etc.), então vale conferir variações do mesmo nome. Em "Criar", as análises "Coautoria de países" e "Coautoria de instituições" geram as redes correspondentes.
 
+![Métricas do corpus](img/estatisticas.png)
+
 
 ## Trocar de análise sem reimportar
 
-Com um mapa criado de documentos (Scopus, Web of Science, RIS, OpenAlex, Crossref), use o painel à esquerda do mapa: cada grupo (coautoria, coocorrência, citação, acoplamento, cocitação) mostra suas unidades (autores, instituições, países, fontes, documentos, referências) como botões, e o **?** do grupo explica a análise. Cada análise guarda os próprios parâmetros, no painel à direita, aba **Análise** (aberto por padrão; o ícone do canto superior direito o fecha). Ctrl+Z desfaz a troca.
+Com um mapa criado de documentos (Scopus, Web of Science, RIS, OpenAlex, Crossref), use o painel à esquerda do mapa: cada grupo (coautoria, coocorrência, citação, acoplamento, cocitação) mostra suas unidades (autores, instituições, países, fontes, documentos, referências) como botões, e o **?** do grupo explica a análise. ![Painel de análises](img/painel.png)
+
+Cada análise guarda os próprios parâmetros, no painel à direita, aba **Análise** (aberto por padrão; o ícone do canto superior direito o fecha). Ctrl+Z desfaz a troca.

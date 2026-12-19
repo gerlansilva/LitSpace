@@ -1,5 +1,7 @@
 # Changelog
 
+- **Manual, README e guia de uso atualizados** à interface atual: todas as capturas de tela (docs/img, miniaturas dos exemplos e a imagem do manual) foram refeitas com exemplos públicos; novas capturas de painel, timeline por cluster, zonas de tempo, pontes e estatísticas; manual com a barra acima do mapa, as três visões do Tempo, autovetor, PageRank e estatísticas, e glossário com 52 termos.
+- Corrigido: autovetor e PageRank apareciam duas vezes no painel de detalhes e na dica ao passar o mouse.
 - **Centralidades de autovetor e PageRank**: calculadas na rede ponderada (autovetor por componente, PageRank com amortecimento 0,85) e disponíveis como colunas da Tabela e do CSV dos itens, na lista de Pontes, no tamanho dos itens (Peso) e na cor por valor da Sobreposição; recalculadas ao mesclar, excluir ou refazer o mapa.
 - **Estatísticas descritivas completas**: nova aba **Tipos** (tipo de documento, lido de Scopus, WoS, RIS, OpenAlex e Crossref), coluna de percentual em todos os rankings, ordenação clicando no título das colunas e percentual das citações nos mais citados. O seletor "Ordem" foi removido.
 - **Timeline por cluster** na janela Tempo (estilo CiteSpace): uma faixa por cluster com o rótulo "#N nome" à direita, anos no topo, itens empilhados no ano de origem, arcos curvos entre itens ligados (até 600, na cor do item mais antigo), anéis vermelhos nos itens com pico e rótulos dos principais. Dois ícones alternam com a visão por item; exporta PNG 17 cm/300 dpi e SVG.

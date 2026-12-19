@@ -7,7 +7,7 @@ title: Glossário
 Todos os termos que aparecem no LitSpace e neste manual, com uma explicação curta e o link para a página que aprofunda o assunto. Digite para filtrar por termo, texto ou categoria; o filtro é ao vivo.
 
 <div class="lab">
-  <p class="lab-intro">Filtro ao vivo · 49 termos</p>
+  <p class="lab-intro">Filtro ao vivo · 52 termos</p>
 </div>
 
 <LabGlossario />

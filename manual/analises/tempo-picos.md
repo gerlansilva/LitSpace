@@ -8,18 +8,16 @@ Dois olhares do LitSpace tratam o tempo: a **Linha do tempo**, que mostra em que
 
 ## Linha do tempo
 
-Na tela **Tempo**, cada cluster vira uma faixa horizontal e cada item é uma linha dentro da faixa. Em cada linha:
+A tela **Tempo** tem três vistas, escolhidas pelos ícones no alto da janela. Todas usam os documentos do recorte atual e a mesma regra para o ano de cada item: o da primeira aparição (em cocitação de referências, o ano está no próprio rótulo).
 
-- as **bolhas** marcam os anos em que o item aparece; o tamanho da bolha é o número de documentos daquele item naquele ano;
-- um **traço horizontal** liga o primeiro ao último ano em que o item aparece;
-- os itens da faixa são os de maior peso (até 14 por cluster), ordenados pela **primeira aparição** e, no empate, pelo peso. Assim, o que é antigo fica em cima e o que é recente fica embaixo.
+- **Por cluster** (padrão). Uma faixa horizontal por cluster, ordenadas pelo tamanho, com o rótulo "#N nome" à direita. Cada item é um círculo no ano de origem (itens do mesmo ano se empilham; o tamanho é o peso). **Arcos** curvos ligam itens relacionados, na cor do mais antigo, e os arcos entre clusters são mais claros. Um **anel vermelho** marca os itens com pico de atividade, e só os principais de cada cluster têm rótulo. É a vista no estilo da *timeline* do CiteSpace.
+- **Zonas de tempo.** Uma coluna por ano; cada item fica na coluna do ano em que surge, com os itens ligados próximos entre si, e as ligações cruzam as colunas. Mostra de onde cada ideia veio e como se espalhou.
+- **Por item.** Cada cluster é uma faixa e cada item, uma linha, com bolhas nos anos em que aparece (tamanho = documentos no ano) e um traço do primeiro ao último ano. Entram até 14 itens por cluster, ordenados pela primeira aparição.
 
-É a maneira mais direta de ver se um cluster é antigo, recente ou espalhado no tempo, e se há uma progressão de temas dentro dele. Passe o mouse ou toque em uma bolha para ver o item, o ano, o número de documentos e a fatia que ele representa no total daquele ano. Clique em um cluster no topo para destacar a faixa e esmaecer as outras; **Esc** limpa o foco.
-
-A linha do tempo usa todos os documentos do recorte atual, não só os anos em que há itens no topo. Para colorir os mesmos itens pelo ano médio de publicação, veja [Sobreposição e densidade](../conceitos/sobreposicao-densidade).
+É a maneira mais direta de ver se um cluster é antigo, recente ou espalhado no tempo. Na vista por item, passe o mouse ou toque numa bolha para ver o item, o ano e o número de documentos; clique num cluster para destacar a faixa (**Esc** limpa). As três vistas exportam em PNG (17 cm, 300 dpi) e SVG. Para colorir os itens pelo ano médio de publicação, veja [Sobreposição e densidade](../conceitos/sobreposicao-densidade).
 
 <div class="lab">
-  <p class="lab-intro">Laboratório ao vivo · linha do tempo por cluster · palavras-chave, mínimo 3</p>
+  <p class="lab-intro">Laboratório ao vivo · vista por item · palavras-chave, mínimo 3</p>
 </div>
 
 <LabTempo />

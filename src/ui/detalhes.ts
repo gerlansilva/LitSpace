@@ -55,7 +55,7 @@ export function renderDetalhe(e: Estado, alvo: HTMLElement, selecionar: (i: numb
   const metricas = [
     it.cluster !== undefined ? esc(nomeDoCluster(e, it.cluster)) : "",
     ...Object.entries(it.pesos).map(([k, v]) => `${esc(k)}: <b>${fmt(v)}</b>`),
-    ...Object.entries(it.pontuacoes).map(([k, v]) => `${esc(k)}: <b>${fmt(v)}</b>`),
+    ...Object.entries(it.pontuacoes).filter(([k]) => !(k in it.pesos)).map(([k, v]) => `${esc(k)}: <b>${fmt(v)}</b>`),
   ].filter(Boolean);
   alvo.append(topo, el("div", { class: "detalhe-met" }, metricas.join(" · ")));
   if (acoes) {

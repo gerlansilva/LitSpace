@@ -1303,7 +1303,7 @@ export function iniciar(raiz: HTMLElement) {
   function mostrarInfo(i: number | null, x = 0, y = 0) {
     if (i === null || !e.mapa) return void info.classList.remove("on");
     const it = e.mapa.itens[i];
-    const linhas = [...e.mapa.nomesPesos.map((p) => [p, it.pesos[p]] as const), ...e.mapa.nomesPontuacoes.map((p) => [p, it.pontuacoes[p]] as const)]
+    const linhas = [...e.mapa.nomesPesos.map((p) => [p, it.pesos[p]] as const), ...e.mapa.nomesPontuacoes.filter((p) => !e.mapa!.nomesPesos.includes(p)).map((p) => [p, it.pontuacoes[p]] as const)]
       .filter(([, v]) => v !== undefined)
       .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${(v as number).toLocaleString("pt-BR", { maximumFractionDigits: 3 })}</td></tr>`)
       .join("");

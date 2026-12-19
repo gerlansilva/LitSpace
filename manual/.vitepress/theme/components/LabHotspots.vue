@@ -20,7 +20,7 @@ const pontos: Ponto[] = [
     y: 3.2,
     kicker: "Fita de opções",
     titulo: "Uma linha para comandar tudo",
-    texto: "À esquerda ficam o botão do painel lateral e as abas Arquivo, Visualização e Exportar. Em Arquivo estão Criar…, Abrir…, Exemplo, Comparar, Projeto e Salvar mapa e rede. Em Exportar ficam os formatos de figura e dados. Os ícones de desfazer e refazer ficam no canto direito.",
+    texto: "Duas abas: Arquivo (Criar…, Abrir…, Comparar dois períodos, Projeto e Salvar mapa e rede) e Exportar (figuras PNG e SVG, tabelas CSV, GraphML e formato VOSviewer). No canto direito ficam a ajuda, desfazer e refazer e o botão que recolhe o painel de ajustes.",
     href: "/comecando/tela",
     link: "Ver a tela e os painéis",
   },
@@ -28,9 +28,9 @@ const pontos: Ponto[] = [
     id: "vistas",
     x: 27,
     y: 7.9,
-    kicker: "Visualização",
+    kicker: "Barra acima do mapa",
     titulo: "Rede, Sobreposição e Densidade",
-    texto: "As três visões usam o mesmo mapa: a posição dos itens não muda. Rede colore por cluster; Sobreposição colore por uma pontuação (como ano médio ou citações médias); Densidade mostra onde se concentram os itens de maior peso. O botão ativo mostra o nome da visão.",
+    texto: "As três visões usam o mesmo mapa e ficam logo acima dele: a posição dos itens não muda. Rede colore por cluster; Sobreposição colore por uma pontuação (como ano médio ou citações médias); Densidade mostra onde se concentram os itens de maior peso. ",
     href: "/mapa/como-ler",
     link: "Como ler cada visão",
   },
@@ -114,7 +114,7 @@ const ativo = computed(() => pontos.find((p) => p.id === ativoId.value) ?? ponto
   <div class="lab lab-hotspots">
     <div class="hotspots-grade">
       <figure class="hotspots-figura">
-        <img :src="withBase('/img/interface.webp')" alt="Tela do LitSpace com um mapa de coautoria aberto, painel de análises à esquerda e painel de ajustes à direita" width="1440" height="900" loading="lazy" />
+        <img :src="withBase('/img/interface.webp')" alt="Tela do LitSpace com um mapa de termos aberto, o painel de análises à esquerda e o painel de ajustes à direita" width="1440" height="900" loading="lazy" />
         <button
           v-for="(p, k) in pontos"
           :key="p.id"

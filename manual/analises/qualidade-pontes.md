@@ -43,6 +43,13 @@ O **item-ponte** é aquele que liga comunidades diferentes. O LitSpace combina d
 
 No laboratório, os oito itens com maior intermediação e ligações a dois ou mais clusters aparecem listados com o valor de intermediação e o número de clusters ligados.
 
+No aplicativo, a tela **Pontes** mostra também duas medidas de centralidade, que respondem a perguntas diferentes:
+
+- **Autovetor.** Um item é central quando se liga a itens também centrais. Vai de 0 a 1, calculado em cada componente conexo da rede, e destaca o núcleo coeso do mapa.
+- **PageRank.** A probabilidade de um passeio aleatório pela rede (com amortecimento 0,85, ponderado pela força das ligações) estar no item. A soma dos itens é 1, e valores pequenos são normais.
+
+As duas colunas, junto com a intermediação, aparecem na **Tabela** e no CSV de itens, e podem ser usadas como **peso** (tamanho do item) ou como **pontuação** (cor, na Sobreposição).
+
 ## Usando qualidade no artigo
 
 - **Para justificar os clusters:** informe resolução, silhueta geral, silhueta por cluster e modularidade. Se a silhueta for baixa, discuta o resultado como contínuo em vez de apresentar grupos discretos.

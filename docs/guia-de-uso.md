@@ -210,7 +210,7 @@ Em **Exportar > Projeto** (ou em **Arquivo > Projeto**), o botão grava um únic
 
 Com um mapa criado a partir de documentos (Scopus, Web of Science, RIS ou OpenAlex), os itens Tempo, Picos, Qualidade e Pontes de "Análises do corpus" (painel à esquerda do mapa) abrem quatro telas:
 
-- **Linha do tempo**: uma faixa por cluster; cada item fica no ano médio dos documentos em que aparece. O tamanho indica o peso, e as curvas ligam os itens mais associados.
+- **Linha do tempo**: por padrão, uma faixa horizontal por cluster (como no CiteSpace); cada item fica no ano em que surge (em mapas de cocitação, o ano da referência), com tamanho pelo peso, arcos curvos entre itens ligados e anel vermelho nos picos de Kleinberg. Os ícones no topo alternam para a visão por item (uma linha por item) e exportam PNG (17 cm, 300 dpi) ou SVG.
 - **Picos de atividade**: itens cuja frequência subiu de forma abrupta em relação ao total de documentos de cada ano (Kleinberg, 2002). As barras vermelhas marcam o período do pico.
 - **Qualidade dos clusters**: silhueta de cada cluster e do mapa, e modularidade (Q). Valores perto de 1 indicam clusters coesos e bem separados.
 - **Itens-ponte**: itens com maior intermediação, que ligam clusters diferentes.

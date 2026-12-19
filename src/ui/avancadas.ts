@@ -7,6 +7,7 @@ import { nomeDoCluster, type Estado } from "./estado";
 import { corCluster, css } from "./paletas";
 import { svgParaPng } from "./metricas";
 import { salvarArquivo } from "./arquivos";
+import { anoDoRotulo, layoutTimeline } from "../core/timeline";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const norm = (t: string) => " " + t.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[^a-z0-9]+/g, " ").trim() + " ";
@@ -96,6 +97,42 @@ function linhaDoTempo(e: Estado, t: DadosTempo): string {
   return partes.join("");
 }
 
+/** Timeline por cluster (estilo CiteSpace): uma faixa por cluster, itens no ano de origem, arcos entre itens ligados, anéis vermelhos nos picos. */
+function figuraTimeline(e: Estado, t: DadosTempo): string | null {
+  const m = e.mapa!;
+  const refs = (m.config?.analise ?? "").startsWith("cocitacao");
+  const pesoNome = e.opcoes.peso || m.nomesPesos[0];
+  const bursts = m.itens.map((_, i) => { const p = picosKleinberg(t.anos, t.porAno[i], t.totalPorAno); return p.length ? Math.max(...p.map((q) => q.peso)) : 0; });
+  const itens = m.itens.map((it, i) => {
+    const pri = primeiro(t, i);
+    const ano = (refs ? anoDoRotulo(it.rotulo) : null) ?? (Number.isFinite(pri) ? pri : t.media[i] !== null ? Math.round(t.media[i]!) : null);
+    return { ano, cluster: it.cluster, peso: it.pesos[pesoNome] ?? 1, rotulo: it.rotulo, burst: bursts[i] };
+  });
+  const W = 1180, ml = 40, mr = 240, topo = 40;
+  const L = layoutTimeline({ itens, links: m.links }, { W, ml, mr, topo, maxArcos: 600, rotulosPorCluster: 3 });
+  if (!L) return null;
+  const cor = (c: number) => css(corCluster(c, e.opcoes.coresCluster));
+  const f = 'font-family="Open Sans, Inter, Arial, sans-serif"';
+  const bMax = Math.max(1e-9, ...bursts);
+  const xa0 = L.xAno(L.anos[0]);
+  const passo = Math.max(1, Math.ceil(L.anos.length / 18));
+  const o: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${L.H}" width="${W}" height="${L.H}"><rect width="${W}" height="${L.H}" fill="#fff"/>`];
+  L.anos.forEach((a, k) => { if (k % passo) return; const x = L.xAno(a); o.push(`<line x1="${x}" x2="${x}" y1="${topo - 8}" y2="${L.H - 4}" stroke="#eceff4"/><text x="${x}" y="${topo - 14}" text-anchor="middle" ${f} font-size="11.5" font-weight="700" fill="#1f2937">${a}</text>`); });
+  for (const fx of L.faixas) o.push(`<line x1="${xa0 - 18}" x2="${W - mr + 6}" y1="${fx.y}" y2="${fx.y}" stroke="${cor(fx.cluster)}" stroke-opacity="0.45"/><text x="${W - mr + 16}" y="${fx.y + 4}" ${f} font-size="13" font-weight="700" fill="${cor(fx.cluster)}">#${fx.cluster} ${esc(cortaNome(nomeDoCluster(e, fx.cluster), 27))}</text>`);
+  for (const a of [...L.arcos].sort((p, q) => +q.entre - +p.entre)) o.push(`<path d="${a.d}" fill="none" stroke="${cor(a.cor)}" stroke-opacity="${a.entre ? a.op * 0.7 : a.op}" stroke-width="${a.larg.toFixed(2)}"/>`);
+  for (const n of L.nos) o.push(`<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${n.r.toFixed(1)}" fill="${cor(n.cluster)}" fill-opacity="0.85"><title>${esc(m.itens[n.i].rotulo)} · ${n.ano}</title></circle>`);
+  for (const n of L.nos) if (n.burst > 0) o.push(`<circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${(n.r + 2.6).toFixed(1)}" fill="none" stroke="#d64545" stroke-width="${(0.9 + 1.6 * n.burst / bMax).toFixed(2)}"/>`);
+  for (const r of L.rotulos) o.push(`<text x="${r.x.toFixed(1)}" y="${r.y.toFixed(1)}" text-anchor="${r.ancora}" ${f} font-size="10.5" font-weight="${r.forte ? 700 : 400}" fill="${r.forte ? "#111827" : "#4b5563"}">${esc(r.texto)}</text>`);
+  return o.join("") + "</svg>";
+}
+
+const cortaNome = (t: string, n: number) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
+
+function dimensionada(svg: string): string {
+  const v = /viewBox="[-\d.]+ [-\d.]+ ([\d.]+) ([\d.]+)"/.exec(svg)!;
+  return svg.replace(/<svg [^>]*>/, (tag) => `<svg width="${v[1]}" height="${v[2]}" ` + tag.slice(5).replace(/ (width|height)="[^"]*"/g, ""));
+}
+
 function primeiro(t: DadosTempo, i: number): number {
   const k = t.porAno[i].findIndex((n) => n > 0);
   return k < 0 ? Infinity : t.anos[k];
@@ -180,6 +217,7 @@ export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
   const nomes: [AbaAv, string][] = [["tempo", "Tempo"], ["picos", "Picos"], ["qualidade", "Qualidade"], ["pontes", "Pontes"]];
   let tempo: DadosTempo | null | undefined;
   let atual: AbaAv = aba;
+  let visaoTempo: "cluster" | "item" = "cluster";
   const dadosT = () => (tempo === undefined ? (tempo = dadosTempo(m!)) : tempo);
   const semAnos = '<p class="sobre">Esta análise precisa de documentos com ano de publicação (mapas criados a partir de Scopus, Web of Science, RIS ou OpenAlex).</p>';
 
@@ -200,8 +238,22 @@ export function abrirAnalises(e: Estado, aba: AbaAv = "tempo") {
     abas.append(acoesBox);
     if (a === "tempo") {
       const t = dadosT();
-      info("Cada faixa é um cluster; cada linha, um item (por ordem de primeira aparição). Bolhas: anos em que o item aparece (tamanho = nº de documentos). Em cada cluster, os itens de maior peso.");
-      corpo.innerHTML = t ? linhaDoTempo(e, t) : semAnos;
+      info("Visão por cluster: cada faixa é um cluster; cada círculo, um item no ano em que surge (tamanho = peso); arcos = ligações; anel vermelho = pico (Kleinberg). Visão por item: uma linha por item, com bolhas nos anos em que aparece.");
+      if (!t) { corpo.innerHTML = semAnos; return; }
+      const porCl = visaoTempo === "cluster" ? figuraTimeline(e, t) : null;
+      const svg = porCl ?? linhaDoTempo(e, t);
+      const alvo = visaoTempo === "cluster" && !porCl ? "item" : visaoTempo;
+      acoesBox.append(
+        grupoSeg(
+          Object.assign(botaoIcone(ICONES.clusters, "Por cluster", () => { visaoTempo = "cluster"; mostrar("tempo"); }), { className: "ib" + (alvo === "cluster" ? " ativo" : "") }),
+          Object.assign(botaoIcone(ICONES.lista, "Por item", () => { visaoTempo = "item"; mostrar("tempo"); }), { className: "ib" + (alvo === "item" ? " ativo" : "") }),
+        ),
+        grupoSeg(
+          botaoIcone(ICONES.imagem, "Figura PNG, 17 cm, 300 dpi", async () => void salvarArquivo("timeline-17cm-300dpi.png", await svgParaPng(dimensionada(svg), 17, 300), "image/png"), "", "PNG"),
+          botaoIcone(ICONES.vetor, "Figura SVG (vetorial)", () => void salvarArquivo("timeline.svg", `<?xml version="1.0" encoding="UTF-8"?>\n${dimensionada(svg)}`, "image/svg+xml"), "", "SVG"),
+        ),
+      );
+      corpo.innerHTML = alvo === "cluster" ? `<div class="fig-timeline">${svg}</div>` : svg;
     } else if (a === "picos") {
       const t = dadosT();
       info("Itens cuja frequência subiu de forma abrupta em certo período, em relação ao total de documentos de cada ano (método de Kleinberg, 2002). Barras vermelhas: o pico.");

@@ -559,3 +559,5 @@ input[type=checkbox] { width:14px; height:14px; }
 .dup-efeito b { color:var(--texto); font-weight:600; }
 .dup-badge { display:inline-block; margin-left:6px; padding:1px 6px; border-radius:999px; background:#fef3c7; color:#92400e; font-size:11px; font-weight:600; vertical-align:middle; white-space:nowrap; line-height:1.5; }
 .tabela .dup-badge { margin-left:5px; }
+.fig-timeline { max-height:70vh; overflow:auto; border:1px solid var(--borda); border-radius:10px; }
+.fig-timeline svg { width:100%; height:auto; display:block; }

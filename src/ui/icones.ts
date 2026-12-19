@@ -42,6 +42,7 @@ export const ICONES = {
   inicio: tr('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>'),
   painel: tr('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>'),
   estilo: tr('<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>'),
+  zonas: tr('<path d="M4 4v16M10 4v16M16 4v16M22 4v16"/><circle cx="7" cy="9" r="1.6"/><circle cx="13" cy="15" r="1.6"/><circle cx="19" cy="8" r="1.6"/>'),
   lista: tr('<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>'),
   calculo: tr('<rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/>'),
   agrupar: tr('<path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/>'),
